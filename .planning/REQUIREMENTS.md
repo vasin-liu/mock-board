@@ -98,12 +98,39 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| （待路线图填充） | — | Pending |
+| DATA-01 | Phase 1 | Pending |
+| DATA-02 | Phase 1 | Pending |
+| DATA-03 | Phase 1 | Pending |
+| EP-01 | Phase 2 | Pending |
+| EP-04 | Phase 2 | Pending |
+| RESP-04 | Phase 2 | Pending |
+| LIVE-01 | Phase 2 | Pending |
+| MATCH-01 | Phase 3 | Pending |
+| MATCH-02 | Phase 3 | Pending |
+| MATCH-03 | Phase 3 | Pending |
+| MATCH-04 | Phase 3 | Pending |
+| MATCH-05 | Phase 3 | Pending |
+| MATCH-06 | Phase 3 | Pending |
+| MATCH-07 | Phase 3 | Pending |
+| LIVE-02 | Phase 3 | Pending |
+| EP-02 | Phase 4 | Pending |
+| EP-03 | Phase 4 | Pending |
+| RESP-01 | Phase 4 | Pending |
+| RESP-02 | Phase 4 | Pending |
+| RESP-03 | Phase 4 | Pending |
+| DYN-01 | Phase 5 | Pending |
+| DYN-02 | Phase 5 | Pending |
+| FAULT-01 | Phase 6 | Pending |
+| FAULT-02 | Phase 6 | Pending |
+| FAULT-03 | Phase 6 | Pending |
+| LOG-01 | Phase 7 | Pending |
+| LOG-02 | Phase 7 | Pending |
+| LOG-03 | Phase 7 | Pending |
 
 **Coverage:**
 - v1 requirements: 28 total
-- Mapped to phases: 0 ⚠️（待路线图）
-- Unmapped: 28 ⚠️
+- Mapped to phases: 28 ✓
+- Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-06-19*
