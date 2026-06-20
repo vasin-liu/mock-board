@@ -1,8 +1,8 @@
 ---
 phase: 1
 slug: persistence-foundation
-status: draft
-nyquist_compliant: false
+status: approved
+nyquist_compliant: true
 wave_0_complete: false
 created: 2026-06-20
 ---
@@ -36,14 +36,26 @@ created: 2026-06-20
 
 ## Per-Task Verification Map
 
-| Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
-|---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
-| 1-01-xx | 01 | 1 | DATA-01 | T-1-xx / — | App boots on JDK 21 + Boot 4.1; Actuator health 200 | integration | `mvn -q verify` | ❌ W0 | ⬜ pending |
-| 1-02-xx | 02 | 2 | DATA-02 | T-1-xx / — | Entity persists to H2 (JSON column), survives restart | integration | `mvn -q -Dtest=*RepositoryTest test` | ❌ W0 | ⬜ pending |
-| 1-03-xx | 03 | 2 | DATA-03 | T-1-xx / — | Flyway migration passes on real PG via Testcontainers | integration | `mvn -q verify` | ❌ W0 | ⬜ pending |
+| Task | Plan | Wave | Requirement | Secure Behavior | Test Type | Automated Command | Status |
+|------|------|------|-------------|-----------------|-----------|-------------------|--------|
+| T1 toolchain | 01-01 | 1 | DATA-03 | JDK 21 + Boot 4.1 工具链就位 | cli | `mvn -version` | ⬜ pending |
+| T2 scaffold | 01-01 | 1 | DATA-03 | 应用编译通过 | build | `mvn -q -DskipTests compile` | ⬜ pending |
+| T3 yaml+health | 01-01 | 1 | DATA-03 | Actuator health 200;敏感端点不暴露 | integration | `mvn -q -Dtest=HealthCheckTest test` | ⬜ pending |
+| T1 entity/repo/V1 | 01-02 | 2 | DATA-01, DATA-02 | 实体经 JPA 写入 H2(JSON 列) | integration | `mvn -q -Dtest=MockEndpointRepositoryH2Test test` | ⬜ pending |
+| T2 /api endpoints | 01-02 | 2 | DATA-01 | `/api` 读写;ProblemDetail 错误体 | integration | `mvn -q -Dtest=MockEndpointApiTest test` | ⬜ pending |
+| T3 restart | 01-02 | 2 | DATA-02 | 重启后数据仍保留 | integration | `mvn -q -Dtest=PersistenceRestartTest test` | ⬜ pending |
+| T1 connector | 01-03 | 2 | DATA-03 | 第二连接器预留(不挂 catch-all) | build | `mvn -q -DskipTests compile` | ⬜ pending |
+| T2 dual-port | 01-03 | 2 | DATA-03 | 双端口启动,第二端口可建立 TCP | integration | `mvn -q -Dtest=DualConnectorStartupTest test` | ⬜ pending |
+| T1 ProblemDetail | 01-04 | 3 | DATA-03 | RFC 7807 错误体,不泄露堆栈 | integration | `mvn -q -Dtest=OpenApiAndProblemDetailTest test` | ⬜ pending |
+| T2 OpenAPI | 01-04 | 3 | DATA-03 | OpenAPI/Swagger 暴露 | integration | `mvn -q -Dtest=OpenApiAndProblemDetailTest test` | ⬜ pending |
+| T1 PG IT | 01-05 | 3 | DATA-02 | 同套迁移在真实 PG 通过 | integration (Docker/CI) | `mvn -q verify` | ⬜ pending |
+| T2 CI yaml | 01-05 | 3 | DATA-02 | CI workflow 合法 | cli | `python -c "import yaml; ..."` | ⬜ pending |
+| T1 npm gate | 01-06 | 2 | DATA-03 | 前端依赖合法性人工闸门 | checkpoint:human-verify | — | ⬜ pending |
+| T2 frontend/jar | 01-06 | 2 | DATA-03 | 前端产物打入单 jar(static/) | build | `mvn -q -DskipTests package` | ⬜ pending |
+| T3 Dockerfile | 01-06 | 2 | DATA-03 | GraalVM-JDK21 镜像可构建(CI) | build | `mvn -q -DskipTests package` | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
-*Task IDs are placeholders — finalize against the planner's PLAN.md task numbering during execution.*
+*Task IDs reflect the planner's PLAN.md task numbering (plan-task). Refine if the executor renumbers during Wave 0.*
 
 ---
 
@@ -69,11 +81,11 @@ created: 2026-06-20
 
 ## Validation Sign-Off
 
-- [ ] All tasks have `<automated>` verify or Wave 0 dependencies
-- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
-- [ ] Wave 0 covers all MISSING references
-- [ ] No watch-mode flags
-- [ ] Feedback latency < 180s
-- [ ] `nyquist_compliant: true` set in frontmatter
+- [x] All tasks have `<automated>` verify or Wave 0 dependencies
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify
+- [x] Wave 0 covers all MISSING references (tests authored inline; no MISSING refs)
+- [x] No watch-mode flags
+- [x] Feedback latency < 180s
+- [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending
+**Approval:** approved 2026-06-20 (plan-check: 0 blockers, Dimension 8 PASS)

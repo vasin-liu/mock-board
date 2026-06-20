@@ -7,6 +7,7 @@
 ## Phases
 
 **Phase Numbering:**
+
 - Integer phases (1, 2, 3): Planned milestone work
 - Decimal phases (2.1, 2.2): Urgent insertions (marked with INSERTED)
 
@@ -21,124 +22,167 @@
 ## Phase Details
 
 ### Phase 1: 持久化地基与工程骨架
+
 **Goal**: 建立 JDK 21 + Spring Boot 4.1 工程骨架与持久化地基,Mock 配置经存储抽象写入 H2 并可被团队共享访问。
 **Mode:** mvp
 **Depends on**: Nothing (first phase)
 **Requirements**: DATA-01, DATA-02, DATA-03
 **Success Criteria** (what must be TRUE):
+
   1. 应用以 JDK 21 + Spring Boot 4.1 启动,Actuator 健康检查可用
   2. Mock 配置实体经 JPA/Repository 写入 H2(文件模式,MODE=PostgreSQL),重启后仍保留
   3. Flyway 迁移可在 H2 与真实 PostgreSQL(Testcontainers)上运行通过
   4. 服务部署后,团队成员可通过浏览器访问同一后端、共享同一套配置
-**Plans**: TBD
 
-Plans:
-- [ ] 01-01: 工程脚手架(Maven、Spring Boot 4.1、JDK21、虚拟线程开关、Actuator)
-- [ ] 01-02: 领域实体与 JPA Repository 存储抽象(endpoint/branch/match-rule/fault)
-- [ ] 01-03: Flyway 迁移 + H2(MODE=PostgreSQL) + Testcontainers-PG CI
+**Plans**: 6 plans
+Plans:
+**Wave 1**
+
+- [ ] 01-01-PLAN.md — 工程脚手架、JDK21 工具链、全栈 application.yml 与 Actuator 健康检查(Wave 1)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
+- [ ] 01-02-PLAN.md — Mock 配置聚合根 + JPA 存储抽象 + Flyway V1(jsonb+种子)+ 持久化读写切片与重启保留(Wave 2)
+- [ ] 01-03-PLAN.md — 双连接器端口隔离地基 + 0.0.0.0 团队可达(Wave 2)
+- [ ] 01-06-PLAN.md — 单一可部署 jar + 前端 Vite/React 骨架 + GraalVM Dockerfile(Wave 2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+
+- [ ] 01-04-PLAN.md — ProblemDetail(RFC 7807)+ OpenAPI/Swagger + 错误硬化(Wave 3)
+- [ ] 01-05-PLAN.md — Flyway 迁移在真实 PostgreSQL(Testcontainers-PG)验证 + CI(Wave 3)
 
 ### Phase 2: 端到端最小骨架
+
 **Goal**: 用户能在 UI 新建一个固定 method+path 的接口并配置静态响应体,保存后无需重启即可被调通。
 **Mode:** mvp
 **Depends on**: Phase 1
 **Requirements**: EP-01, EP-04, RESP-04, LIVE-01
 **Success Criteria** (what must be TRUE):
+
   1. 用户在 UI 新建接口(method + path + 静态响应体),并在列表中浏览/搜索
   2. 向该接口发送请求,返回所配置的静态响应体
   3. catch-all 分发面与管理 API/UI 物理隔离,管理面不被 Mock 路径吞掉
   4. 保存后立即生效,无需重启
+
 **Plans**: TBD
 
 Plans:
+
 - [ ] 02-01: catch-all 分发器(独立连接器/端口)+ 不可变路由快照骨架
 - [ ] 02-02: 端点 CRUD-创建/列表 后端 API + 静态响应返回
 - [ ] 02-03: 最小 React 管理 UI(新建/列表)接通后端,保存即生效
+
 **UI hint**: yes
 
 ### Phase 3: 多维匹配引擎与优先级
+
 **Goal**: 引擎能按 method、path(精确/路径参数/正则)、query、header、body 多维匹配,并以显式优先级确定性命中;无匹配走可配置兜底。
 **Mode:** mvp
 **Depends on**: Phase 2
 **Requirements**: MATCH-01, MATCH-02, MATCH-03, MATCH-04, MATCH-05, MATCH-06, MATCH-07, LIVE-02
 **Success Criteria** (what must be TRUE):
+
   1. 用户可为接口设置 path(精确 / `/users/{id}` / 正则)、query、header、body(JSON 语义/JSONPath/包含/正则)匹配条件
   2. 多条候选匹配时按显式优先级确定性命中,优先级与平局规则可见且稳定
   3. 无匹配时返回可配置的默认/兜底响应(非堆栈异常)
   4. body 匹配按 JSON 语义处理,正确处理字符集与大体积(有上限,不 OOM)
   5. 配置变更在持续读流量下安全切换(不可变快照,不读到半更新状态)
+
 **Plans**: TBD
 
 Plans:
+
 - [ ] 03-01: 匹配器链(method/path/query/header)+ 优先级与确定性排序
 - [ ] 03-02: body 语义匹配(JSONPath/包含/正则)+ 体积上限与字符集
 - [ ] 03-03: 兜底响应 + 并发安全快照切换(AtomicReference)
 - [ ] 03-04: UI 匹配条件编辑器
+
 **UI hint**: yes
 
 ### Phase 4: 多响应分支与接口编辑
+
 **Goal**: 一个接口下可配置多个响应分支,按命中分支返回对应状态码/头/体;接口与分支可编辑删除。
 **Mode:** mvp
 **Depends on**: Phase 3
 **Requirements**: EP-02, EP-03, RESP-01, RESP-02, RESP-03
 **Success Criteria** (what must be TRUE):
+
   1. 用户可在一个接口下新增/编辑/删除多个响应分支,每个分支绑定匹配条件
   2. 请求按命中的分支返回对应的状态码、header 与响应体
   3. 用户可编辑与删除已有接口
+
 **Plans**: TBD
 
 Plans:
+
 - [ ] 04-01: 响应分支数据模型与分支选择(复用匹配引擎)
 - [ ] 04-02: 状态码/header 配置 + 接口/分支编辑删除 API
 - [ ] 04-03: UI 多分支管理界面
+
 **UI hint**: yes
 
 ### Phase 5: 模板化动态响应
+
 **Goal**: 响应体可用模板引用请求变量并生成假数据,降低动态响应门槛。
 **Mode:** mvp
 **Depends on**: Phase 4
 **Requirements**: DYN-01, DYN-02
 **Success Criteria** (what must be TRUE):
+
   1. 响应体可引用请求变量(path/query/header/body)动态渲染
   2. 模板可调用内置函数与 Faker 生成假数据
   3. UI 提供带语法高亮的模板编辑器,编译后的模板按版本缓存
+
 **Plans**: TBD
 
 Plans:
+
 - [ ] 05-01: Handlebars 模板渲染管线 + 请求变量上下文 + 编译缓存
 - [ ] 05-02: Datafaker 与内置函数 helper
 - [ ] 05-03: UI 模板编辑器(Monaco)
+
 **UI hint**: yes
 
 ### Phase 6: 故障注入
+
 **Goal**: 可为响应配置延迟与错误,且延迟以异步实现,绝不阻塞服务线程。
 **Mode:** mvp
 **Depends on**: Phase 5
 **Requirements**: FAULT-01, FAULT-02, FAULT-03
 **Success Criteria** (what must be TRUE):
+
   1. 用户可为响应配置固定延迟,调用时按延迟返回
   2. 用户可注入自定义错误码/异常响应
   3. 高并发延迟请求下不发生线程/虚拟线程载体饥饿(异步调度 + 隔离线程池)
+
 **Plans**: TBD
 
 Plans:
+
 - [ ] 06-01: 异步延迟调度(不阻塞服务线程)+ 隔离 bulkhead 平台线程池
 - [ ] 06-02: 错误码/异常响应注入 + UI 故障配置
+
 **UI hint**: yes
 
 ### Phase 7: 调用日志与命中归因
+
 **Goal**: UI 可查看调用日志、命中的响应分支与原因,日志异步写入且有界。
 **Mode:** mvp
 **Depends on**: Phase 6
 **Requirements**: LOG-01, LOG-02, LOG-03
 **Success Criteria** (what must be TRUE):
+
   1. UI 可查看每次调用的请求记录(分页)
   2. 日志展示本次命中的响应分支及匹配原因("为何命中")
   3. 日志异步写入、有容量上限与保留策略,不影响响应性能
+
 **Plans**: TBD
 
 Plans:
+
 - [ ] 07-01: 异步有界日志写入 + 保留/轮转 + 命中分支归因记录
 - [ ] 07-02: UI 日志/检视视图(分页、过滤、归因展示)
+
 **UI hint**: yes
 
 ## Progress
@@ -148,7 +192,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. 持久化地基与工程骨架 | 0/3 | Not started | - |
+| 1. 持久化地基与工程骨架 | 0/6 | Not started | - |
 | 2. 端到端最小骨架 | 0/3 | Not started | - |
 | 3. 多维匹配引擎与优先级 | 0/4 | Not started | - |
 | 4. 多响应分支与接口编辑 | 0/3 | Not started | - |

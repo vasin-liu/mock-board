@@ -497,27 +497,31 @@ ENTRYPOINT ["java","-jar","/app/app.jar"]
 
 **说明:** 以上为 LOW 置信项,planner/discuss 应在锁定前确认(尤其 A1/A2 的具体版本与镜像许可)。核心技术路径(Boot 4.1、JPA、Flyway、JSON 列、Testcontainers、双连接器)均为 VERIFIED/CITED。
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **JDK 21 运行时尚未就绪(本机阻塞项)**
    - What we know:本机默认 `java` 为 JDK 8(JAVA_HOME 指向 Zulu 8),Maven 3.9.3 当前也跑在 JDK 8 上;未发现已安装的 JDK 21/GraalVM 21。
    - What's unclear:开发/CI 环境是否会安装 GraalVM-for-JDK 21。
    - Recommendation:Phase 1 计划首个任务即"安装并指向 JDK 21(GraalVM 优先)"——设置 `JAVA_HOME`/Maven toolchains;否则后续所有构建/测试都无法进行。
+   - **RESOLVED:** 计划 01-01 Task 1 首个动作即安装并指向 JDK 21(GraalVM 优先)+ Maven toolchains。
 
 2. **Docker 不在 PATH(影响 D-05 Testcontainers 与 D-10 镜像构建的本地验证)**
    - What we know:本机 `docker` 命令不可用。
    - What's unclear:CI runner 是否提供 Docker(通常是);本地是否需装 Docker Desktop。
    - Recommendation:Testcontainers-PG 测试归类为"集成测试",可只在 CI(有 Docker)跑;本地以 H2 单测为主。Dockerfile 构建同理。planner 应在验证步骤标注 Docker 依赖与回退。
+   - **RESOLVED:** 计划 01-05(`*IT`/Failsafe)与 01-06(镜像构建)均归 CI;本地验收不硬性要求 Docker,以 H2 单测覆盖快速回归。
 
 3. **Spring 7 测试上下文作用域变更(`@Nested` 测试)**
    - What we know:Spring Framework 7 的 `SpringExtension` 改用**方法级** `ExtensionContext`;`@Nested` 层级测试在升级后可能失败。
    - What's unclear:本项目是否会用 `@Nested`。
    - Recommendation:若遇到,设 `spring.test.extension.context.scope=test_class`(或 `@SpringExtensionConfig(useTestClassScopedExtensionContext=true)`)。Phase 1 测试简单,风险低,记录备查。
+   - **RESOLVED:** Phase 1 测试不使用 `@Nested`(风险低);缓解项已记录备查,无需计划动作。
 
 4. **双连接器在 Phase 1 的验证边界**
    - What we know:Phase 1 仅"预留"第二连接器、不挂 catch-all。
    - What's unclear:成功标准未显式要求验证第二端口已监听。
    - Recommendation:Phase 1 验证"应用以两个端口启动且第二端口可建立 TCP 连接(返回 404/空亦可)";真正的路由隔离断言留给 Phase 2。
+   - **RESOLVED:** 计划 01-03 Task 2(`DualConnectorStartupTest`)验证第二端口已监听;路由隔离断言留给 Phase 2。
 
 ## Environment Availability
 
