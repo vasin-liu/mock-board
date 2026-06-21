@@ -3,7 +3,7 @@
 -- stable and indexable. JSONB is a PostgreSQL native type; under H2 it is provided via the
 -- INIT-time domain alias (CREATE DOMAIN JSONB AS JSON) so the same DDL runs on both engines.
 CREATE TABLE mock_endpoint (
-    id         UUID         NOT NULL DEFAULT RANDOM_UUID() PRIMARY KEY,
+    id         UUID         NOT NULL PRIMARY KEY,
     method     VARCHAR(16)  NOT NULL,
     path       VARCHAR(512) NOT NULL,
     priority   INTEGER      NOT NULL DEFAULT 5,
@@ -26,6 +26,6 @@ CREATE INDEX idx_mock_endpoint_enabled ON mock_endpoint (enabled);
 -- `FORMAT JSON` value-expression syntax, so there the placeholder resolves to empty.
 --   H2  : spring.flyway.placeholders.jsonFormat = "FORMAT JSON"  (application.yml default)
 --   PG  : spring.flyway.placeholders.jsonFormat = ""            (overridden by the 01-05 PG IT)
-INSERT INTO mock_endpoint (method, path, priority, enabled, config, version, created_at, updated_at, updated_by)
-VALUES ('GET', '/hello', 5, TRUE, '{"description":"walking skeleton seed endpoint"}' ${jsonFormat}, 0,
+INSERT INTO mock_endpoint (id, method, path, priority, enabled, config, version, created_at, updated_at, updated_by)
+VALUES ('00000000-0000-0000-0000-000000000001', 'GET', '/hello', 5, TRUE, '{"description":"walking skeleton seed endpoint"}' ${jsonFormat}, 0,
         CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 'flyway-seed');
