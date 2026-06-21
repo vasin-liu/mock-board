@@ -1,0 +1,40 @@
+mock:
+  # D-04: reserved dispatch-plane port. Phase 1 only reserves the key; the second
+  # Tomcat connector is added in 01-03 and no routes are mounted until Phase 2.
+  port: ${MOCK_PORT:8081}
+
+server:
+  # Binds 0.0.0.0 by default so the team can reach it from other machines (DATA-03).
+  port: ${SERVER_PORT:8080}
+  error:
+    # ASVS V7: never leak stack traces or internal messages in error responses.
+    include-stacktrace: never
+    include-message: never
+
+spring:
+  threads:
+    virtual:
+      enabled: true                 # JDK 21 virtual threads (Discretion)
+  datasource:
+    # DATA-01: H2 file mode (survives restart). D-09: path overridable via MOCKBOARD_DATA_DIR.
+    # Pitfall 2: INIT injects a JSONB->JSON domain alias so the single Flyway script is portable.
+    url: jdbc:h2:file:${MOCKBOARD_DATA_DIR:./data}/mockboard;MODE=PostgreSQL;DB_CLOSE_ON_EXIT=FALSE;INIT=CREATE DOMAIN IF NOT EXISTS JSONB AS JSON
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: validate            # Flyway owns the schema (Pattern 1); Hibernate only validates.
+    open-in-view: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration  # V1 migration arrives in 01-02; missing now is non-fatal.
+  h2:
+    console:
+      enabled: false                # ASVS V14: never expose the H2 web console.
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info        # Success criterion 1; do not expose sensitive endpoints.
