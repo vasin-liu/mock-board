@@ -38,7 +38,7 @@
 Plans:
 **Wave 1**
 
-- [ ] 01-01-PLAN.md — 工程脚手架、JDK21 工具链、全栈 application.yml 与 Actuator 健康检查(Wave 1)
+- [x] 01-01-PLAN.md — 工程脚手架、JDK21 工具链、全栈 application.yml 与 Actuator 健康检查(Wave 1)
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
@@ -192,7 +192,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. 持久化地基与工程骨架 | 0/6 | Not started | - |
+| 1. 持久化地基与工程骨架 | 1/6 | In Progress|  |
 | 2. 端到端最小骨架 | 0/3 | Not started | - |
 | 3. 多维匹配引擎与优先级 | 0/4 | Not started | - |
 | 4. 多响应分支与接口编辑 | 0/3 | Not started | - |

@@ -46,7 +46,7 @@
 
 - [ ] **DATA-01**: Mock 配置持久化到数据库（H2），重启后仍存在
 - [ ] **DATA-02**: 存储经抽象层（JPA/Repository + Flyway），预留切换 PostgreSQL
-- [ ] **DATA-03**: 团队成员通过浏览器访问、共享同一套配置
+- [x] **DATA-03**: 团队成员通过浏览器访问、共享同一套配置
 
 ### Live Reload（即时生效）
 
@@ -100,7 +100,7 @@
 |-------------|-------|--------|
 | DATA-01 | Phase 1 | Pending |
 | DATA-02 | Phase 1 | Pending |
-| DATA-03 | Phase 1 | Pending |
+| DATA-03 | Phase 1 | Complete |
 | EP-01 | Phase 2 | Pending |
 | EP-04 | Phase 2 | Pending |
 | RESP-04 | Phase 2 | Pending |
@@ -128,6 +128,7 @@
 | LOG-03 | Phase 7 | Pending |
 
 **Coverage:**
+
 - v1 requirements: 28 total
 - Mapped to phases: 28 ✓
 - Unmapped: 0 ✓
