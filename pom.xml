@@ -47,10 +47,13 @@
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
 
-        <!-- Flyway: versioned migrations across H2 + PostgreSQL (versions BOM-managed) -->
+        <!-- Flyway: versioned migrations across H2 + PostgreSQL (versions BOM-managed).
+             Boot 4 split autoconfig into per-tech modules: spring-boot-flyway carries the Flyway
+             auto-configuration (absent from the core spring-boot-autoconfigure jar) and pulls in
+             flyway-core transitively. Depending on flyway-core alone leaves migrations un-run. -->
         <dependency>
-            <groupId>org.flywaydb</groupId>
-            <artifactId>flyway-core</artifactId>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-flyway</artifactId>
         </dependency>
         <dependency>
             <groupId>org.flywaydb</groupId>

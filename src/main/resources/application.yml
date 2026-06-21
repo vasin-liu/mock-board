@@ -29,6 +29,10 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration  # V1 migration arrives in 01-02; missing now is non-fatal.
+    placeholders:
+      # H2 needs the SQL/JSON `FORMAT JSON` clause to parse a string literal into a JSON column
+      # (Pitfall 4). PostgreSQL parses literals natively, so the 01-05 PG IT overrides this to "".
+      jsonFormat: "FORMAT JSON"
   h2:
     console:
       enabled: false                # ASVS V14: never expose the H2 web console.
