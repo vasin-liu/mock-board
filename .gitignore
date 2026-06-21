@@ -33,6 +33,7 @@ data/
 
 # Frontend toolchain (mock-board-ui, added in 01-06)
 node_modules/
+src/main/resources/static/
 
 # IDE / editor
 .idea/

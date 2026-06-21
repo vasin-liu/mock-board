@@ -1,0 +1,10 @@
+target/
+mock-board-ui/node_modules/
+mock-board-ui/dist/
+.git/
+data/
+*.mv.db
+*.trace.db
+.idea/
+*.iml
+.vscode/
