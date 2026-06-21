@@ -15,7 +15,7 @@
 
 | Decision | Choice | Rationale |
 |---|---|---|
-| 语言/运行时 | JDK 21(本机 Azul Zulu 21.0.9 @ `E:\Home\vasin.GENSOKYO\sdk\zulu-jdk21.0.9`;GraalVM 偏好见 D-10/D-11) | 用户指定 LTS;虚拟线程;本地经进程级 JAVA_HOME + toolchains 指向该目录(不改全局);GraalVM 留作镜像基底与 v1.x 脚本引擎 |
+| 语言/运行时 | JDK 21(本机 GraalVM-for-JDK 21.0.11+9.1 @ `E:\Home\vasin.GENSOKYO\sdk\graalvm-jdk-21.0.11+9.1`,符合 D-10;Zulu 21.0.9 回退) | 用户指定 LTS;虚拟线程;本地经进程级 JAVA_HOME + toolchains 指向 GraalVM 目录(不改全局);GraalVM 兼作镜像基底与 v1.x 脚本引擎 |
 | 框架 | Spring Boot 4.1.0 + Spring MVC(servlet,非 WebFlux) | 当前 GA;Mock 匹配/模板/脚本天然阻塞,MVC + 虚拟线程足矣 |
 | 构建 | Maven 3.9.x + Spring Boot BOM;Monorepo 单 jar(D-03) | 前端产物入 `static/`,单命令可重现构建,部署最简 |
 | 数据层 | Spring Data JPA(Hibernate ORM 7.1)作为存储缝(DATA-02) | 所有 DB 访问只经 Repository,屏蔽 H2↔PG 方言 |

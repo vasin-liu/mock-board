@@ -134,7 +134,7 @@ npm create vite@latest mock-board-ui -- --template react-ts
 **Version verification:**
 - Spring Boot 4.1.0 → Spring Framework 7.0.8、Spring Security 7.1.0、Jackson 3、JUnit Jupiter 6 `[VERIFIED: github.com/spring-projects/spring-boot/releases/tag/v4.1.0]`
 - springdoc-openapi v3.0.x 兼容矩阵:Boot 4.0.x / Spring 7.x / Java 17+ → `springdoc-openapi v3.0.x`(Boot 3.x 须用 v2.8.x)`[VERIFIED: springdoc release notes + discussion #3156]`
-- 本机:Maven 3.9.3 ✓,Node v24.14.1 ✓,npm 11.13.0 ✓,Git 2.54 ✓;**JDK 21 已装(Azul Zulu 21.0.9 @ `E:\Home\vasin.GENSOKYO\sdk\zulu-jdk21.0.9`;默认 `java` 仍为 Zulu 8 → 经 build 脚本/toolchains 指向,不改全局 JAVA_HOME)**;**容器运行时 = Podman(已装)**(见 §Environment Availability)。`[VERIFIED: 本机探测 + 用户确认 2026-06-21]`
+- 本机:Maven 3.9.3 ✓,Node v24.14.1 ✓,npm 11.13.0 ✓,Git 2.54 ✓;**JDK 21 已装(GraalVM-for-JDK 21.0.11+9.1 @ `E:\Home\vasin.GENSOKYO\sdk\graalvm-jdk-21.0.11+9.1`,符合 D-10;Zulu 21.0.9 回退;默认 `java` 仍为 Zulu 8 → 经 build 脚本/toolchains 指向,不改全局 JAVA_HOME)**;**容器运行时 = Podman(已装)**(见 §Environment Availability)。`[VERIFIED: 本机探测 + 用户确认 2026-06-21]`
 
 ## Package Legitimacy Audit
 
@@ -499,9 +499,9 @@ ENTRYPOINT ["java","-jar","/app/app.jar"]
 
 ## Open Questions (RESOLVED)
 
-1. **JDK 21 运行时定位(已确定)**
-   - What we know:本机默认 `java` 为 Zulu 8;另已安装 **Azul Zulu 21.0.9** 于 `E:\Home\vasin.GENSOKYO\sdk\zulu-jdk21.0.9`。用户要求**不修改全局 JAVA_HOME**,由工程自行指向该目录。
-   - **RESOLVED(用户确认 2026-06-21):** 计划 01-01 Task 1 经 `build.ps1`/`build.sh` 设进程级 `JAVA_HOME` 指向该 Zulu 21 目录 + 仓库根 `toolchains.xml` `<jdkHome>` 锁定,使 Maven 核心与插件运行在 JDK 21;全局环境变量不变。Phase 1 用 Zulu 21 满足;GraalVM 偏好(D-10)留作容器镜像基底与 v1.x 脚本运行时。
+1. **JDK 21 运行时定位(已确定,GraalVM 符合 D-10)**
+   - What we know:本机默认 `java` 为 Zulu 8;另已安装 **GraalVM-for-JDK 21.0.11+9.1** 于 `E:\Home\vasin.GENSOKYO\sdk\graalvm-jdk-21.0.11+9.1`(及 Zulu 21.0.9 于 `...\zulu-jdk21.0.9` 作回退)。用户要求**不修改全局 JAVA_HOME**,由工程自行指向该目录。
+   - **RESOLVED(用户确认 2026-06-21):** 计划 01-01 Task 1 经 `build.ps1`/`build.sh` 设进程级 `JAVA_HOME` 指向 **GraalVM 21** 目录 + 仓库根 `toolchains.xml` `<jdkHome>`(vendor graalvm)锁定,使 Maven 核心与插件运行在 GraalVM JDK 21;全局环境变量不变。符合 D-10 偏好;容器镜像基底亦取 GraalVM(01-06)。
 
 2. **容器运行时(已确定为 Podman)**
    - What we know:本机已装 **Podman**(Docker 不在 PATH)。
@@ -523,8 +523,8 @@ ENTRYPOINT ["java","-jar","/app/app.jar"]
 
 | Dependency | Required By | Available | Version | Fallback |
 |------------|-------------|-----------|---------|----------|
-| JDK 21 | 编译/运行整个应用(成功标准 1) | ✓ | Azul Zulu 21.0.9 @ `E:\Home\vasin.GENSOKYO\sdk\zulu-jdk21.0.9`(默认 `java` 仍为 Zulu 8) | 构建经进程级 JAVA_HOME(build.ps1/build.sh)+ toolchains.xml 指向该目录,**不改全局 JAVA_HOME** |
-| Maven | 后端构建 | ✓ | 3.9.3 | 经 build 脚本使 Maven 核心运行在 Zulu 21(Boot 4 插件需 17+) |
+| JDK 21(GraalVM,D-10) | 编译/运行整个应用(成功标准 1) | ✓ | GraalVM-for-JDK 21.0.11+9.1 @ `E:\Home\vasin.GENSOKYO\sdk\graalvm-jdk-21.0.11+9.1`(默认 `java` 仍为 Zulu 8;Zulu 21.0.9 @ `...\zulu-jdk21.0.9` 为回退) | 构建经进程级 JAVA_HOME(build.ps1/build.sh)+ toolchains.xml 指向 GraalVM 目录,**不改全局 JAVA_HOME** |
+| Maven | 后端构建 | ✓ | 3.9.3 | 经 build 脚本使 Maven 核心运行在 GraalVM 21(Boot 4 插件需 17+) |
 | Podman(容器运行时) | Testcontainers-PG(D-05)、镜像构建(D-10) | ✓ | 本机已装 | Testcontainers 经 Podman socket(DOCKER_HOST→podman,rootless 置 TESTCONTAINERS_RYUK_DISABLED=true);镜像经 `podman build`(Dockerfile==Containerfile)。CI 用其容器运行时 |
 | Node.js | 前端 Vite 构建(D-03) | ✓ | v24.14.1(满足 Vite 8 的 ≥20.19/22.12) | frontend-maven-plugin 亦可下载固定版 Node |
 | npm | 前端依赖 | ✓ | 11.13.0 | — |
@@ -534,7 +534,7 @@ ENTRYPOINT ["java","-jar","/app/app.jar"]
 - 无 —— Phase 1 所需运行时(JDK 21、容器运行时 Podman、Node/npm、Maven、Git)在本机均已就绪。
 
 **Environment notes:**
-- **JDK 21(GraalVM 偏好)**:本机为 Azul **Zulu 21**(非 GraalVM)。Phase 1 本地工具链用 Zulu 21 即满足编译/运行;D-10 的 GraalVM 偏好是为 v1.x 脚本引擎运行时铺路,容器镜像基底按 D-10 仍取 GraalVM(01-06)。**不修改全局 JAVA_HOME**:经 build.ps1/build.sh 进程级设定 + toolchains.xml 直接指向 Zulu 21 目录。
+- **JDK 21(GraalVM,符合 D-10)**:本机已装 **GraalVM-for-JDK 21.0.11+9.1**(`...\graalvm-jdk-21.0.11+9.1`),作为 Phase 1 本地工具链(Zulu 21.0.9 为回退);容器镜像基底按 D-10 仍取 GraalVM(01-06)。**不修改全局 JAVA_HOME**:经 build.ps1/build.sh 进程级设定 + toolchains.xml 直接指向 GraalVM 21 目录(路径含 `+`,脚本内单引号包裹)。
 - **Podman**:本机已装,Testcontainers-PG 集成测试(D-05)与镜像构建(D-10)本地即可经 Podman 运行;CI 经其容器运行时执行。Windows 上需 `podman machine` 已启动并将 DOCKER_HOST 指向 podman socket。
 
 ## Validation Architecture

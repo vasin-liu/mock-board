@@ -19,7 +19,7 @@ created: 2026-06-20
 |----------|-------|
 | **Framework** | JUnit Jupiter 6 (backend) / Vitest (frontend) / Playwright (E2E) |
 | **Config file** | none — Wave 0 installs (pom.xml test deps, vitest.config, playwright.config) |
-| **Quick run command** | `./build.ps1 -q -Dtest=*Test test` (process-scoped JAVA_HOME → Zulu 21) |
+| **Quick run command** | `./build.ps1 -q -Dtest=*Test test` (process-scoped JAVA_HOME → GraalVM 21) |
 | **Full suite command** | `./build.ps1 -q verify` (includes Testcontainers-PG via local Podman) |
 | **Estimated runtime** | ~60–180 seconds (longer when Testcontainers/Podman pulls PG image) |
 
