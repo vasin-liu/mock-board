@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<toolchains xmlns="http://maven.apache.org/TOOLCHAINS/1.1.0"
+            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+            xsi:schemaLocation="http://maven.apache.org/TOOLCHAINS/1.1.0 https://maven.apache.org/xsd/toolchains-1.1.0.xsd">
+  <!-- mock-board JDK 21 toolchain (D-10). Pins compile/test to the locally installed
+       GraalVM-for-JDK 21 without touching the user's global JAVA_HOME. Invoke Maven with
+       `-t toolchains.xml` (build.ps1 / build.sh do this). Fallback: Azul Zulu 21.0.9. -->
+  <toolchain>
+    <type>jdk</type>
+    <provides>
+      <version>21</version>
+      <vendor>graalvm</vendor>
+    </provides>
+    <configuration>
+      <jdkHome>E:\Home\vasin.GENSOKYO\sdk\graalvm-jdk-21.0.11+9.1</jdkHome>
+    </configuration>
+  </toolchain>
+  <toolchain>
+    <type>jdk</type>
+    <provides>
+      <version>21</version>
+      <vendor>zulu</vendor>
+    </provides>
+    <configuration>
+      <jdkHome>E:\Home\vasin.GENSOKYO\sdk\zulu-jdk21.0.9</jdkHome>
+    </configuration>
+  </toolchain>
+</toolchains>
