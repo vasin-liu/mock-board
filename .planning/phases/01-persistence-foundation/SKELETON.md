@@ -15,7 +15,7 @@
 
 | Decision | Choice | Rationale |
 |---|---|---|
-| 语言/运行时 | JDK 21(GraalVM-for-JDK 21 优先,D-10/D-11) | 用户指定 LTS;虚拟线程;GraalVM 为 v1.x 脚本引擎铺路 |
+| 语言/运行时 | JDK 21(本机 Azul Zulu 21.0.9 @ `E:\Home\vasin.GENSOKYO\sdk\zulu-jdk21.0.9`;GraalVM 偏好见 D-10/D-11) | 用户指定 LTS;虚拟线程;本地经进程级 JAVA_HOME + toolchains 指向该目录(不改全局);GraalVM 留作镜像基底与 v1.x 脚本引擎 |
 | 框架 | Spring Boot 4.1.0 + Spring MVC(servlet,非 WebFlux) | 当前 GA;Mock 匹配/模板/脚本天然阻塞,MVC + 虚拟线程足矣 |
 | 构建 | Maven 3.9.x + Spring Boot BOM;Monorepo 单 jar(D-03) | 前端产物入 `static/`,单命令可重现构建,部署最简 |
 | 数据层 | Spring Data JPA(Hibernate ORM 7.1)作为存储缝(DATA-02) | 所有 DB 访问只经 Repository,屏蔽 H2↔PG 方言 |
@@ -36,7 +36,7 @@
 - [x] 路由 — 至少一条真实路由(`/api/endpoints` 管理 API + `/actuator/health`)— 01-01 / 01-02
 - [x] 数据库 — 至少一次真实读 **与** 一次真实写(JPA + Flyway + JSON 列往返,重启保留)— 01-02
 - [x] UI — 至少一处可交互元素接通 API(Phase 1 仅前端构建链 + 骨架页;真实建接口 UI 在 Phase 2)— 01-06
-- [x] 部署 — dev 环境可运行 + 文档化全栈本地运行命令(`mvn spring-boot:run` / 单 jar / Docker)— 01-01 / 01-06
+- [x] 部署 — dev 环境可运行 + 文档化全栈本地运行命令(`./build.ps1 spring-boot:run` / 单 jar / Podman 镜像)— 01-01 / 01-06
 
 ## Out of Scope (Deferred to Later Slices)
 

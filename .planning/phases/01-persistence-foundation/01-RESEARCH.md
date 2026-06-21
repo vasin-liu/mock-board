@@ -134,7 +134,7 @@ npm create vite@latest mock-board-ui -- --template react-ts
 **Version verification:**
 - Spring Boot 4.1.0 → Spring Framework 7.0.8、Spring Security 7.1.0、Jackson 3、JUnit Jupiter 6 `[VERIFIED: github.com/spring-projects/spring-boot/releases/tag/v4.1.0]`
 - springdoc-openapi v3.0.x 兼容矩阵:Boot 4.0.x / Spring 7.x / Java 17+ → `springdoc-openapi v3.0.x`(Boot 3.x 须用 v2.8.x)`[VERIFIED: springdoc release notes + discussion #3156]`
-- 本机:Maven 3.9.3 ✓,Node v24.14.1 ✓,npm 11.13.0 ✓,Git 2.54 ✓;**JDK 默认为 8(JAVA_HOME 指向 Zulu 8),需安装 JDK 21**;**Docker 不在 PATH**(见 §Environment Availability)。`[VERIFIED: 本机探测]`
+- 本机:Maven 3.9.3 ✓,Node v24.14.1 ✓,npm 11.13.0 ✓,Git 2.54 ✓;**JDK 21 已装(Azul Zulu 21.0.9 @ `E:\Home\vasin.GENSOKYO\sdk\zulu-jdk21.0.9`;默认 `java` 仍为 Zulu 8 → 经 build 脚本/toolchains 指向,不改全局 JAVA_HOME)**;**容器运行时 = Podman(已装)**(见 §Environment Availability)。`[VERIFIED: 本机探测 + 用户确认 2026-06-21]`
 
 ## Package Legitimacy Audit
 
@@ -499,17 +499,13 @@ ENTRYPOINT ["java","-jar","/app/app.jar"]
 
 ## Open Questions (RESOLVED)
 
-1. **JDK 21 运行时尚未就绪(本机阻塞项)**
-   - What we know:本机默认 `java` 为 JDK 8(JAVA_HOME 指向 Zulu 8),Maven 3.9.3 当前也跑在 JDK 8 上;未发现已安装的 JDK 21/GraalVM 21。
-   - What's unclear:开发/CI 环境是否会安装 GraalVM-for-JDK 21。
-   - Recommendation:Phase 1 计划首个任务即"安装并指向 JDK 21(GraalVM 优先)"——设置 `JAVA_HOME`/Maven toolchains;否则后续所有构建/测试都无法进行。
-   - **RESOLVED:** 计划 01-01 Task 1 首个动作即安装并指向 JDK 21(GraalVM 优先)+ Maven toolchains。
+1. **JDK 21 运行时定位(已确定)**
+   - What we know:本机默认 `java` 为 Zulu 8;另已安装 **Azul Zulu 21.0.9** 于 `E:\Home\vasin.GENSOKYO\sdk\zulu-jdk21.0.9`。用户要求**不修改全局 JAVA_HOME**,由工程自行指向该目录。
+   - **RESOLVED(用户确认 2026-06-21):** 计划 01-01 Task 1 经 `build.ps1`/`build.sh` 设进程级 `JAVA_HOME` 指向该 Zulu 21 目录 + 仓库根 `toolchains.xml` `<jdkHome>` 锁定,使 Maven 核心与插件运行在 JDK 21;全局环境变量不变。Phase 1 用 Zulu 21 满足;GraalVM 偏好(D-10)留作容器镜像基底与 v1.x 脚本运行时。
 
-2. **Docker 不在 PATH(影响 D-05 Testcontainers 与 D-10 镜像构建的本地验证)**
-   - What we know:本机 `docker` 命令不可用。
-   - What's unclear:CI runner 是否提供 Docker(通常是);本地是否需装 Docker Desktop。
-   - Recommendation:Testcontainers-PG 测试归类为"集成测试",可只在 CI(有 Docker)跑;本地以 H2 单测为主。Dockerfile 构建同理。planner 应在验证步骤标注 Docker 依赖与回退。
-   - **RESOLVED:** 计划 01-05(`*IT`/Failsafe)与 01-06(镜像构建)均归 CI;本地验收不硬性要求 Docker,以 H2 单测覆盖快速回归。
+2. **容器运行时(已确定为 Podman)**
+   - What we know:本机已装 **Podman**(Docker 不在 PATH)。
+   - **RESOLVED(用户确认 2026-06-21):** Testcontainers-PG(01-05)经 Podman socket 本地运行(DOCKER_HOST→podman,rootless 置 `TESTCONTAINERS_RYUK_DISABLED=true`);镜像(01-06)经 `podman build`/`podman run` 本地验证(Dockerfile==Containerfile)。集成测试仍归 `*IT`/Failsafe 与 H2 单测分离;CI 用其容器运行时。
 
 3. **Spring 7 测试上下文作用域变更(`@Nested` 测试)**
    - What we know:Spring Framework 7 的 `SpringExtension` 改用**方法级** `ExtensionContext`;`@Nested` 层级测试在升级后可能失败。
@@ -527,18 +523,19 @@ ENTRYPOINT ["java","-jar","/app/app.jar"]
 
 | Dependency | Required By | Available | Version | Fallback |
 |------------|-------------|-----------|---------|----------|
-| JDK 21(GraalVM 优先,D-10) | 编译/运行整个应用(成功标准 1) | ✗ | 默认 java=1.8.0_472(Zulu 8) | **无直接回退**——必须安装 JDK 21;可经 SDKMAN/官方安装包 |
-| Maven | 后端构建 | ✓ | 3.9.3 | — (但需指向 JDK 21) |
-| Docker | Testcontainers-PG(D-05)、Dockerfile 构建(D-10) | ✗(不在 PATH) | — | CI runner 提供 Docker;本地以 H2 单测为主、跳过 TC/镜像构建 |
+| JDK 21 | 编译/运行整个应用(成功标准 1) | ✓ | Azul Zulu 21.0.9 @ `E:\Home\vasin.GENSOKYO\sdk\zulu-jdk21.0.9`(默认 `java` 仍为 Zulu 8) | 构建经进程级 JAVA_HOME(build.ps1/build.sh)+ toolchains.xml 指向该目录,**不改全局 JAVA_HOME** |
+| Maven | 后端构建 | ✓ | 3.9.3 | 经 build 脚本使 Maven 核心运行在 Zulu 21(Boot 4 插件需 17+) |
+| Podman(容器运行时) | Testcontainers-PG(D-05)、镜像构建(D-10) | ✓ | 本机已装 | Testcontainers 经 Podman socket(DOCKER_HOST→podman,rootless 置 TESTCONTAINERS_RYUK_DISABLED=true);镜像经 `podman build`(Dockerfile==Containerfile)。CI 用其容器运行时 |
 | Node.js | 前端 Vite 构建(D-03) | ✓ | v24.14.1(满足 Vite 8 的 ≥20.19/22.12) | frontend-maven-plugin 亦可下载固定版 Node |
 | npm | 前端依赖 | ✓ | 11.13.0 | — |
 | Git | 版本控制/CI | ✓ | 2.54.0 | — |
 
 **Missing dependencies with no fallback:**
-- **JDK 21**:不安装则 Phase 1 无法编译/启动(成功标准 1 直接阻塞)。planner 必须把"安装并指向 JDK 21(GraalVM)"列为 Phase 1 第一个可执行任务。
+- 无 —— Phase 1 所需运行时(JDK 21、容器运行时 Podman、Node/npm、Maven、Git)在本机均已就绪。
 
-**Missing dependencies with fallback:**
-- **Docker**:本地缺失时,Testcontainers-PG 集成测试(D-05)与 Dockerfile 构建(D-10)在本地跳过、改由 CI(具备 Docker)执行;H2 单测覆盖本地快速回归。
+**Environment notes:**
+- **JDK 21(GraalVM 偏好)**:本机为 Azul **Zulu 21**(非 GraalVM)。Phase 1 本地工具链用 Zulu 21 即满足编译/运行;D-10 的 GraalVM 偏好是为 v1.x 脚本引擎运行时铺路,容器镜像基底按 D-10 仍取 GraalVM(01-06)。**不修改全局 JAVA_HOME**:经 build.ps1/build.sh 进程级设定 + toolchains.xml 直接指向 Zulu 21 目录。
+- **Podman**:本机已装,Testcontainers-PG 集成测试(D-05)与镜像构建(D-10)本地即可经 Podman 运行;CI 经其容器运行时执行。Windows 上需 `podman machine` 已启动并将 DOCKER_HOST 指向 podman socket。
 
 ## Validation Architecture
 

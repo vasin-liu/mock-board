@@ -19,9 +19,9 @@ created: 2026-06-20
 |----------|-------|
 | **Framework** | JUnit Jupiter 6 (backend) / Vitest (frontend) / Playwright (E2E) |
 | **Config file** | none — Wave 0 installs (pom.xml test deps, vitest.config, playwright.config) |
-| **Quick run command** | `mvn -q -Dtest=*Test test` |
-| **Full suite command** | `mvn -q verify` (includes Testcontainers-PG integration tests) |
-| **Estimated runtime** | ~60–180 seconds (longer when Testcontainers pulls PG image) |
+| **Quick run command** | `./build.ps1 -q -Dtest=*Test test` (process-scoped JAVA_HOME → Zulu 21) |
+| **Full suite command** | `./build.ps1 -q verify` (includes Testcontainers-PG via local Podman) |
+| **Estimated runtime** | ~60–180 seconds (longer when Testcontainers/Podman pulls PG image) |
 
 ---
 
@@ -48,7 +48,7 @@ created: 2026-06-20
 | T2 dual-port | 01-03 | 2 | DATA-03 | 双端口启动,第二端口可建立 TCP | integration | `mvn -q -Dtest=DualConnectorStartupTest test` | ⬜ pending |
 | T1 ProblemDetail | 01-04 | 3 | DATA-03 | RFC 7807 错误体,不泄露堆栈 | integration | `mvn -q -Dtest=OpenApiAndProblemDetailTest test` | ⬜ pending |
 | T2 OpenAPI | 01-04 | 3 | DATA-03 | OpenAPI/Swagger 暴露 | integration | `mvn -q -Dtest=OpenApiAndProblemDetailTest test` | ⬜ pending |
-| T1 PG IT | 01-05 | 3 | DATA-02 | 同套迁移在真实 PG 通过 | integration (Docker/CI) | `mvn -q verify` | ⬜ pending |
+| T1 PG IT | 01-05 | 3 | DATA-02 | 同套迁移在真实 PG 通过 | integration (Podman/CI) | `./build.ps1 -q verify` | ⬜ pending |
 | T2 CI yaml | 01-05 | 3 | DATA-02 | CI workflow 合法 | cli | `python -c "import yaml; ..."` | ⬜ pending |
 | T1 npm gate | 01-06 | 2 | DATA-03 | 前端依赖合法性人工闸门 | checkpoint:human-verify | — | ⬜ pending |
 | T2 frontend/jar | 01-06 | 2 | DATA-03 | 前端产物打入单 jar(static/) | build | `mvn -q -DskipTests package` | ⬜ pending |
