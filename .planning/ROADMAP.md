@@ -11,7 +11,7 @@
 - Integer phases (1, 2, 3): Planned milestone work
 - Decimal phases (2.1, 2.2): Urgent insertions (marked with INSERTED)
 
-- [ ] **Phase 1: 持久化地基与工程骨架** - Spring Boot 4.1/JDK21 骨架 + JPA/H2/Flyway 存储抽象,团队共享
+- [x] **Phase 1: 持久化地基与工程骨架** - Spring Boot 4.1/JDK21 骨架 + JPA/H2/Flyway 存储抽象,团队共享
 - [ ] **Phase 2: 端到端最小骨架** - UI 建简单接口 + catch-all 分发 + 静态响应 + 保存即生效
 - [ ] **Phase 3: 多维匹配引擎与优先级** - method/path/query/header/body 匹配 + 确定性优先级 + 兜底
 - [ ] **Phase 4: 多响应分支与接口编辑** - 一接口多分支按命中返回 + 状态/头 + 编辑删除
@@ -42,14 +42,14 @@
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
-- [ ] 01-02-PLAN.md — Mock 配置聚合根 + JPA 存储抽象 + Flyway V1(jsonb+种子)+ 持久化读写切片与重启保留(Wave 2)
-- [ ] 01-03-PLAN.md — 双连接器端口隔离地基 + 0.0.0.0 团队可达(Wave 2)
-- [ ] 01-06-PLAN.md — 单一可部署 jar + 前端 Vite/React 骨架 + GraalVM Dockerfile(Wave 2)
+- [x] 01-02-PLAN.md — Mock 配置聚合根 + JPA 存储抽象 + Flyway V1(jsonb+种子)+ 持久化读写切片与重启保留(Wave 2)
+- [x] 01-03-PLAN.md — 双连接器端口隔离地基 + 0.0.0.0 团队可达(Wave 2)
+- [x] 01-06-PLAN.md — 单一可部署 jar + 前端 Vite/React 骨架 + GraalVM Dockerfile(Wave 2)
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
-- [ ] 01-04-PLAN.md — ProblemDetail(RFC 7807)+ OpenAPI/Swagger + 错误硬化(Wave 3)
-- [ ] 01-05-PLAN.md — Flyway 迁移在真实 PostgreSQL(Testcontainers-PG)验证 + CI(Wave 3)
+- [x] 01-04-PLAN.md — ProblemDetail(RFC 7807)+ OpenAPI/Swagger + 错误硬化(Wave 3)
+- [x] 01-05-PLAN.md — Flyway 迁移在真实 PostgreSQL(Testcontainers-PG)验证 + CI(Wave 3)
 
 ### Phase 2: 端到端最小骨架
 

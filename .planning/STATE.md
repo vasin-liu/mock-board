@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: executing
-stopped_at: Phase 1 context gathered
-last_updated: "2026-06-21T04:59:26.534Z"
-last_activity: 2026-06-21 -- Phase 01 execution started
+status: phase_complete
+stopped_at: Phase 1 complete
+last_updated: "2026-06-21T15:55:00.000Z"
+last_activity: 2026-06-21 -- Phase 01 all 6 plans executed; mvn verify green
 progress:
   total_phases: 7
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 6
-  completed_plans: 1
-  percent: 0
+  completed_plans: 6
+  percent: 14
 ---
 
 # Project State
@@ -21,35 +21,35 @@ progress:
 See: .planning/PROJECT.md (updated 2026-06-19)
 
 **Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
-**Current focus:** Phase 01 — persistence-foundation
+**Current focus:** Phase 02 — end-to-end minimal skeleton
 
 ## Current Position
 
-Phase: 01 (persistence-foundation) — EXECUTING
-Plan: 2 of 6
-Status: Ready to execute
-Last activity: 2026-06-21 -- Phase 01 execution started
+Phase: 01 (persistence-foundation) — COMPLETE
+Plan: 6 of 6
+Status: Phase verified (`mvn verify` green locally with Podman)
+Last activity: 2026-06-21 -- Phase 01 all plans executed
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [█░░░░░░░░░] 14% (1/7 phases)
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 0
-- Average duration: — min
-- Total execution time: 0 hours
+- Total plans completed: 6
+- Average duration: ~45 min/plan (inline sequential)
+- Total execution time: ~4 hours (session)
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| - | - | - | - |
+| 01 | 6 | ~4h | ~40 min |
 
 **Recent Trend:**
 
-- Last 5 plans: —
-- Trend: —
+- Last 6 plans: 01-01 through 01-06 (inline execution)
+- Trend: Boot 4 generational drift required several Rule-3 deviations (Flyway autoconfig, test clients, Tomcat API, JSON seed portability)
 
 *Updated after each plan completion*
 
@@ -60,29 +60,28 @@ Progress: [░░░░░░░░░░] 0%
 Decisions are logged in PROJECT.md Key Decisions table.
 Recent decisions affecting current work:
 
-- 自研 Mock 引擎,借鉴 WireMock/Mockoon,不嵌入其库
-- v1 聚焦 REST/HTTP;脚本化响应移至 v1.x(沙箱为硬前置门槛)
-- 栈:JDK 21 + Spring Boot 4.1 + Spring MVC(虚拟线程)+ React/Monaco + H2(MODE=PostgreSQL,经抽象层预留 PG)
+- Flyway placeholder `${jsonFormat}`: `FORMAT JSON` on H2, empty on PG (single V1 script)
+- `spring-boot-flyway` module required for Boot 4 (not `flyway-core` alone)
+- Web integration tests use RANDOM_PORT + RestClient (MockMvc/TestRestTemplate relocated in Boot 4)
+- V1 seed uses explicit UUID; no `RANDOM_UUID()` default (PG incompatible)
 
 ### Pending Todos
 
-None yet.
+- Manual: retry `podman build -t mock-board:phase1 .` when ghcr pull network stable (01-06 Dockerfile)
 
 ### Blockers/Concerns
 
-- [Phase 2] catch-all 分发面必须与管理 API/UI 物理隔离(端口/前缀),否则管理面被吞
+- [Phase 2] catch-all 分发面必须与管理 API/UI 物理隔离(端口/前缀),否则管理面被吞 — **Phase 1 reserved mock.port connector (01-03)**
 - [Phase 6] JDK 21 虚拟线程下延迟必须异步,避免载体饥饿
 
 ## Deferred Items
 
-Items acknowledged and carried forward from previous milestone close:
-
 | Category | Item | Status | Deferred At |
 |----------|------|--------|-------------|
-| *(none)* | | | |
+| Deploy | Podman image build local verify | retry when network stable | Phase 1 01-06 |
 
 ## Session Continuity
 
-Last session: 2026-06-20T12:31:42.706Z
-Stopped at: Phase 1 context gathered
-Resume file: .planning/phases/01-persistence-foundation/01-CONTEXT.md
+Last session: 2026-06-21T15:55:00.000Z
+Stopped at: Phase 1 complete — ready for Phase 2
+Resume file: .planning/phases/02-*/ (TBD plans)
