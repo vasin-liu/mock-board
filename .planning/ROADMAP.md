@@ -64,13 +64,30 @@
   3. catch-all 分发面与管理 API/UI 物理隔离,管理面不被 Mock 路径吞掉
   4. 保存后立即生效,无需重启
 
-**Plans**: TBD
+**Plans**: 7 plans
 
 Plans:
+**Wave 1**
 
-- [ ] 02-01: catch-all 分发器(独立连接器/端口)+ 不可变路由快照骨架
-- [ ] 02-02: 端点 CRUD-创建/列表 后端 API + 静态响应返回
-- [ ] 02-03: 最小 React 管理 UI(新建/列表)接通后端,保存即生效
+- [ ] 02-01-PLAN.md — 失败优先的双端口集成测试骨架(RED:RESP-04/LIVE-01/D-03/平面隔离)(Wave 1)
+- [ ] 02-05-PLAN.md — AntD 安装合法性人工核验闸 + ConfigProvider/App 外壳(Wave 1)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
+- [ ] 02-02-PLAN.md — 路由脊柱:不可变 RoutingTable + AtomicReference + PathNormalizer + MockConfig 加 body/contentType(Wave 2)
+- [ ] 02-06-PLAN.md — fetch API 客户端 + AntD 列表/前端搜索 + 新建弹窗,保存后刷新列表(Wave 2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+
+- [ ] 02-03-PLAN.md — 端口隔离 catch-all 分发过滤器(命中写体/未命中 404 JSON)(Wave 3)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+
+- [ ] 02-04-PLAN.md — 新建 Service:归一化→保存→重建快照(即时生效)+ 409 + 校验(Wave 4)
+
+**Wave 5** *(blocked on Wave 4 + Wave 2 UI completion)*
+
+- [ ] 02-07-PLAN.md — Playwright「新建→调用→断言」端到端 + UI-SPEC 人工视觉签收(Wave 5)
 
 **UI hint**: yes
 
@@ -193,7 +210,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. 持久化地基与工程骨架 | 1/6 | In Progress|  |
-| 2. 端到端最小骨架 | 0/3 | Not started | - |
+| 2. 端到端最小骨架 | 0/7 | Not started | - |
 | 3. 多维匹配引擎与优先级 | 0/4 | Not started | - |
 | 4. 多响应分支与接口编辑 | 0/3 | Not started | - |
 | 5. 模板化动态响应 | 0/3 | Not started | - |

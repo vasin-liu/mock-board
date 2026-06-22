@@ -499,21 +499,24 @@ ProblemDetail handleDuplicate(DataIntegrityViolationException ex) {
 
 **The `antd@6.4.5` / TanStack / axios `too-new` SUS verdicts are recency false positives** (millions of weekly downloads, official repos) — they are not in the `[ASSUMED]` set above because their legitimacy is corroborated by Context7/official docs + registry signals; they are tracked in the Package Legitimacy Audit instead.
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Null `body`/`contentType` on the seeded `/hello` endpoint (and any pre-Phase-2 row).**
    - What we know: the Flyway seed config is `{"description":"walking skeleton seed endpoint"}` — no body/contentType. `V1__init.sql` is immutable (checksum).
    - What's unclear: what the mock plane should return when it matches a row with a null body.
    - Recommendation: at dispatch, treat null `body` as empty string and null `contentType` as a safe default (`application/json` or `text/plain`); optionally add a **V2** migration that gives `/hello` a real body. Do not edit V1. (Planner picks one; both are small.)
+   - **RESOLVED:** Plan 02-03 (MockDispatchFilter) null-coalesces a null `body` to empty string and a null `contentType` to `application/json` at dispatch; `V1__init.sql` is left untouched (no V2 migration added). Adopted as the recommendation's first option.
 
 2. **Inbound path source + URL-decoding.**
    - What we know: `getRequestURI()` excludes the query string (good for D-10) and includes the context path (empty here); it is not URL-decoded.
    - What's unclear: whether Phase 2 should decode percent-encoded paths before matching.
    - Recommendation: for Phase 2's exact ASCII paths, match on the raw normalized `getRequestURI()`; document that encoded/non-ASCII path matching is a Phase 3 concern. Verify a plain path round-trips in the dual-port test.
+   - **RESOLVED:** Plan 02-03 Task 1 matches on the normalized raw `getRequestURI()` (un-decoded) for Phase-2 ASCII paths; encoded/non-ASCII matching is explicitly deferred to Phase 3. Dual-port round-trip verified by `MockDispatchIT` (02-01).
 
 3. **Allowed HTTP methods + path/body validation envelope.**
    - What we know: D-10 is exact method match; the create DTO validates `@NotBlank` method/path today.
    - Recommendation: constrain `method` to a known verb set and add a `contentType` pattern + a `body` size cap at the DTO (Security V5) — see Security Domain. Final allow-list values are planner discretion.
+   - **RESOLVED:** Plan 02-04 Task 2 constrains `method` to a verb allow-list, validates `contentType` against `^[\w.+-]+/[\w.+-]+$` (rejects CRLF/control chars), and adds a `@Size` body cap on `CreateMockEndpointRequest` (Security V5 / T-02 threats).
 
 ## Environment Availability
 
