@@ -2,7 +2,6 @@ package com.mockboard.admin;
 
 import com.mockboard.admin.dto.CreateMockEndpointRequest;
 import com.mockboard.admin.dto.MockEndpointResponse;
-import com.mockboard.domain.MockConfig;
 import com.mockboard.domain.MockEndpoint;
 import com.mockboard.repository.MockEndpointRepository;
 import jakarta.persistence.EntityNotFoundException;
@@ -30,9 +29,11 @@ import java.util.UUID;
 public class MockEndpointController {
 
     private final MockEndpointRepository repository;
+    private final MockEndpointService service;
 
-    public MockEndpointController(MockEndpointRepository repository) {
+    public MockEndpointController(MockEndpointRepository repository, MockEndpointService service) {
         this.repository = repository;
+        this.service = service;
     }
 
     @GetMapping
@@ -50,15 +51,7 @@ public class MockEndpointController {
     @PostMapping
     public ResponseEntity<MockEndpointResponse> create(@Valid @RequestBody CreateMockEndpointRequest request,
                                                        UriComponentsBuilder uriBuilder) {
-        MockEndpoint endpoint = new MockEndpoint();
-        endpoint.setMethod(request.method());
-        endpoint.setPath(request.path());
-        endpoint.setPriority(request.priority() != null ? request.priority() : 5);
-        endpoint.setEnabled(request.enabled() != null ? request.enabled() : true);
-        endpoint.setConfig(request.config() != null ? request.config() : new MockConfig(null));
-        endpoint.setUpdatedBy("system");
-
-        MockEndpoint saved = repository.save(endpoint);
+        MockEndpoint saved = service.create(request);
         URI location = uriBuilder.path("/api/endpoints/{id}").buildAndExpand(saved.getId()).toUri();
         return ResponseEntity.created(location).body(MockEndpointResponse.from(saved));
     }

@@ -75,6 +75,60 @@ class MockEndpointApiTest {
     }
 
     @Test
+    void postPersistsBodyAndContentType() {
+        String path = "/persist-" + UUID.randomUUID();
+        MockConfig config = new MockConfig(null, "{\"ok\":true}", "application/json");
+        CreateMockEndpointRequest request =
+                new CreateMockEndpointRequest("GET", path, config, null, true);
+
+        ResponseEntity<MockEndpointResponse> created =
+                client.post().uri(base()).body(request).retrieve().toEntity(MockEndpointResponse.class);
+
+        assertThat(created.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(created.getBody()).isNotNull();
+        assertThat(created.getBody().config().body()).isEqualTo("{\"ok\":true}");
+        assertThat(created.getBody().config().contentType()).isEqualTo("application/json");
+    }
+
+    @Test
+    void duplicateMethodAndPathReturns409() {
+        String path = "/dup-" + UUID.randomUUID();
+        CreateMockEndpointRequest request =
+                new CreateMockEndpointRequest("POST", path, new MockConfig("dup"), null, true);
+
+        HttpStatusCode first = client.post().uri(base()).body(request)
+                .exchange((req, res) -> res.getStatusCode());
+        HttpStatusCode second = client.post().uri(base()).body(request)
+                .exchange((req, res) -> res.getStatusCode());
+
+        assertThat(first).isEqualTo(HttpStatus.CREATED);
+        assertThat(second).isEqualTo(HttpStatus.CONFLICT);
+    }
+
+    @Test
+    void postWithInvalidMethodIsRejected() {
+        CreateMockEndpointRequest invalid = new CreateMockEndpointRequest(
+                "FETCH", "/invalid-method", new MockConfig("x"), null, null);
+
+        HttpStatusCode status = client.post().uri(base()).body(invalid)
+                .exchange((req, res) -> res.getStatusCode());
+
+        assertThat(status).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void postWithInvalidContentTypeIsRejected() {
+        MockConfig badConfig = new MockConfig(null, "{}", "application/json\r\nX: y");
+        CreateMockEndpointRequest invalid = new CreateMockEndpointRequest(
+                "GET", "/bad-ct-" + UUID.randomUUID(), badConfig, null, null);
+
+        HttpStatusCode status = client.post().uri(base()).body(invalid)
+                .exchange((req, res) -> res.getStatusCode());
+
+        assertThat(status).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
     void getUnknownIdDoesNotReturnOk() {
         HttpStatusCode status = client.get().uri(base() + "/" + UUID.randomUUID())
                 .exchange((req, res) -> res.getStatusCode());
