@@ -69,7 +69,7 @@
 Plans:
 **Wave 1**
 
-- [ ] 02-01-PLAN.md — 失败优先的双端口集成测试骨架(RED:RESP-04/LIVE-01/D-03/平面隔离)(Wave 1)
+- [x] 02-01-PLAN.md — 失败优先的双端口集成测试骨架(RED:RESP-04/LIVE-01/D-03/平面隔离)(Wave 1)
 - [ ] 02-05-PLAN.md — AntD 安装合法性人工核验闸 + ConfigProvider/App 外壳(Wave 1)
 
 **Wave 2** *(blocked on Wave 1 completion)*
@@ -210,7 +210,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. 持久化地基与工程骨架 | 1/6 | In Progress|  |
-| 2. 端到端最小骨架 | 0/7 | Not started | - |
+| 2. 端到端最小骨架 | 1/7 | In Progress|  |
 | 3. 多维匹配引擎与优先级 | 0/4 | Not started | - |
 | 4. 多响应分支与接口编辑 | 0/3 | Not started | - |
 | 5. 模板化动态响应 | 0/3 | Not started | - |

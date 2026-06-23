@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: verifying
+status: executing
 stopped_at: Phase 2 UI-SPEC approved
-last_updated: "2026-06-22T14:30:26.639Z"
-last_activity: 2026-06-21 -- Phase 01 all plans executed
+last_updated: "2026-06-23T01:48:33.627Z"
+last_activity: 2026-06-23 -- Phase 02 execution started
 progress:
   total_phases: 7
   completed_phases: 1
-  total_plans: 6
-  completed_plans: 6
+  total_plans: 13
+  completed_plans: 7
   percent: 14
 ---
 
@@ -21,14 +21,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-06-19)
 
 **Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
-**Current focus:** Phase 02 — end-to-end minimal skeleton
+**Current focus:** Phase 02 — end-to-end-skeleton
 
 ## Current Position
 
-Phase: 01 (persistence-foundation) — COMPLETE
-Plan: 6 of 6
-Status: Phase verified (`mvn verify` green locally with Podman)
-Last activity: 2026-06-21 -- Phase 01 all plans executed
+Phase: 02 (end-to-end-skeleton) — EXECUTING
+Plan: 2 of 7
+Status: Ready to execute
+Last activity: 2026-06-23 -- Phase 02 execution started
 
 Progress: [█░░░░░░░░░] 14% (1/7 phases)
 
