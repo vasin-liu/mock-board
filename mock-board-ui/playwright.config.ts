@@ -11,8 +11,11 @@ const mockPort = process.env.MOCK_PORT ?? '18081'
 const adminBase = `http://127.0.0.1:${serverPort}`
 const vitePort = process.env.VITE_PORT ?? '15173'
 
+const reuseServer = !process.env.CI
+
 /**
  * Phase 2 capstone E2E: admin SPA (Vite dev + /api proxy) + backend on dedicated ports.
+ * Locally reuses an already-running dev stack on 18080 (from scripts/start-dev.ps1).
  */
 export default defineConfig({
   testDir: './e2e',
@@ -36,8 +39,8 @@ export default defineConfig({
     {
       command: process.platform === 'win32' ? 'mvn.cmd -q spring-boot:run' : 'mvn -q spring-boot:run',
       cwd: repoRoot,
-      url: `${adminBase}/actuator/health`,
-      reuseExistingServer: false,
+      url: `${adminBase}/api/endpoints`,
+      reuseExistingServer: reuseServer,
       timeout: 180_000,
       env: {
         ...process.env,
@@ -49,7 +52,7 @@ export default defineConfig({
       command: `npm run dev -- --host 127.0.0.1 --port ${vitePort}`,
       cwd: __dirname,
       url: `http://127.0.0.1:${vitePort}`,
-      reuseExistingServer: false,
+      reuseExistingServer: reuseServer,
       timeout: 60_000,
       env: {
         ...process.env,
