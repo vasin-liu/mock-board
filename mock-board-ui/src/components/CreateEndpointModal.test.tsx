@@ -68,7 +68,7 @@ describe('CreateEndpointModal', () => {
   it('closes and calls onCreated on 201', async () => {
     const user = userEvent.setup()
     const onCreated = vi.fn()
-    vi.spyOn(endpointsApi, 'createEndpoint').mockResolvedValue({ ok: true })
+    const createSpy = vi.spyOn(endpointsApi, 'createEndpoint').mockResolvedValue({ ok: true })
     renderModal(onCreated)
 
     await user.click(openButton())
@@ -76,10 +76,28 @@ describe('CreateEndpointModal', () => {
     fillBody('{"ok":true}')
     await user.click(saveButton())
 
-    await waitFor(() => expect(onCreated).toHaveBeenCalled())
+    await waitFor(() => expect(createSpy).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1))
     await waitFor(() =>
-      expect(screen.queryByRole('dialog', { name: '新建接口' })).not.toBeVisible(),
+      expect(screen.queryByRole('dialog', { name: '新建接口' })).toBeNull(),
     )
+  })
+
+  it('shows duplicate error only once on 409', async () => {
+    const user = userEvent.setup()
+    const createSpy = vi
+      .spyOn(endpointsApi, 'createEndpoint')
+      .mockResolvedValue({ ok: false, status: 409 })
+    renderModal()
+
+    await user.click(openButton())
+    await user.type(screen.getByLabelText('路径'), '/dup')
+    fillBody('{"dup":true}')
+    await user.click(saveButton())
+
+    expect(await screen.findByText('该「方法 + 路径」已存在，请修改后重试')).toBeInTheDocument()
+    expect(createSpy).toHaveBeenCalledTimes(1)
+    expect(screen.getAllByText('该「方法 + 路径」已存在，请修改后重试')).toHaveLength(1)
   })
 
   it('keeps modal open on 409 duplicate', async () => {
@@ -88,7 +106,7 @@ describe('CreateEndpointModal', () => {
     renderModal()
 
     await user.click(openButton())
-    await user.type(screen.getByLabelText('路径'), '/dup')
+    await user.type(screen.getByLabelText('路径'), '/dup-other')
     fillBody('{"dup":true}')
     await user.click(saveButton())
 

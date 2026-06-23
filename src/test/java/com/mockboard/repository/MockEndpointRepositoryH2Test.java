@@ -2,6 +2,7 @@ package com.mockboard.repository;
 
 import com.mockboard.domain.MockConfig;
 import com.mockboard.domain.MockEndpoint;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -29,7 +30,7 @@ class MockEndpointRepositoryH2Test {
     void jsonConfigRoundTripsWithoutDoubleEscaping() {
         MockEndpoint endpoint = new MockEndpoint();
         endpoint.setMethod("POST");
-        endpoint.setPath("/round-trip");
+        endpoint.setPath("/round-trip-" + UUID.randomUUID());
         endpoint.setConfig(new MockConfig("round trip config"));
         endpoint.setUpdatedBy("test");
 
@@ -44,7 +45,7 @@ class MockEndpointRepositoryH2Test {
     void auditFieldsArePopulatedOnSave() {
         MockEndpoint endpoint = new MockEndpoint();
         endpoint.setMethod("GET");
-        endpoint.setPath("/audit-check");
+        endpoint.setPath("/audit-check-" + UUID.randomUUID());
         endpoint.setConfig(new MockConfig("audit"));
         endpoint.setUpdatedBy("test");
 

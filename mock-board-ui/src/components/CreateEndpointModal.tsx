@@ -21,6 +21,9 @@ export function CreateEndpointModal({ onCreated }: CreateEndpointModalProps) {
   const [submitting, setSubmitting] = useState(false)
 
   const handleFinish = async (values: FormValues) => {
+    if (submitting) {
+      return
+    }
     setSubmitting(true)
     try {
       const result = await createEndpoint(values)
@@ -55,7 +58,7 @@ export function CreateEndpointModal({ onCreated }: CreateEndpointModalProps) {
         confirmLoading={submitting}
         onCancel={() => setOpen(false)}
         onOk={() => form.submit()}
-        okButtonProps={{ autoFocus: true, htmlType: 'submit' }}
+        okButtonProps={{ autoFocus: true, htmlType: 'button' }}
         modalRender={(dom) => (
           <Form
             layout="vertical"

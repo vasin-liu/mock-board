@@ -3,7 +3,7 @@ phase: 2
 slug: end-to-end-skeleton
 status: approved
 nyquist_compliant: true
-wave_0_complete: false
+wave_0_complete: true
 created: 2026-06-22
 ---
 
@@ -40,16 +40,16 @@ created: 2026-06-22
 
 | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
-| 02-01 | 1 | RESP-04 / D-03 | T-02 (info-disclosure) | Mock 404 is plain `{error,method,path}` JSON, no stack trace | integration | `mvn -q -Dtest=MockDispatchIT test` | ❌ W0 | ⬜ pending |
-| 02-01 | 1 | LIVE-01 | — | Create→immediate hit, no restart | integration | `mvn -q -Dtest=LiveReloadIT test` | ❌ W0 | ⬜ pending |
-| 02-01 | 1 | SC-3 | T-02 (EoP/plane isolation) | `/api/endpoints` on mock.port → 404 JSON, admin unreachable | integration | `mvn -q -Dtest=PlaneIsolationIT test` | ❌ W0 | ⬜ pending |
-| 02-02 | 2 | RESP-04 / LIVE-01 (D-08) | — | Immutable snapshot, no torn reads | unit | `mvn -q -Dtest=RoutingTableTest test` | ❌ W0 | ⬜ pending |
-| 02-02 | 2 | D-11 | — | Shared path normalization (store == dispatch) | unit | `mvn -q -Dtest=PathNormalizerTest test` | ❌ W0 | ⬜ pending |
-| 02-03 | 3 | RESP-04 / D-03 / SC-3 | T-02 (plane isolation, header-split) | Port-scoped filter; CRLF-safe contentType write | integration | `mvn -q -Dtest=MockDispatchIT test` | ❌ W0 | ⬜ pending |
-| 02-04 | 4 | EP-01 / LIVE-01 / D-12 | T-02-SC, T-02 (V5 input) | Verb allow-list, contentType pattern, body `@Size`, 409 ProblemDetail | integration | `mvn -q -Dtest=MockEndpointApiTest test` | ⚠ extend | ⬜ pending |
-| 02-05 | 1 | (UI shell, D-05) | T-02-SC | AntD npm legitimacy gated by human checkpoint | manual+build | `npm run build` | ⚠ extend | ⬜ pending |
-| 02-06 | 2 | EP-04 / EP-01 (D-06/D-07) | — | Client-side search; refetch-on-save | component | `npm test` (EndpointTable / CreateEndpointModal) | ❌ W0 | ⬜ pending |
-| 02-07 | 5 | EP-01 / EP-04 / RESP-04 / LIVE-01 | — | Full create→call→assert + UI-SPEC visual sign-off | e2e | `npx playwright test e2e/create-call.spec.ts` | ❌ W0 | ⬜ pending |
+| 02-01 | 1 | RESP-04 / D-03 | T-02 (info-disclosure) | Mock 404 is plain `{error,method,path}` JSON, no stack trace | integration | `mvn -q -Dtest=MockDispatchIT test` | ✅ | ✅ green |
+| 02-01 | 1 | LIVE-01 | — | Create→immediate hit, no restart | integration | `mvn -q -Dtest=LiveReloadIT test` | ✅ | ✅ green |
+| 02-01 | 1 | SC-3 | T-02 (EoP/plane isolation) | `/api/endpoints` on mock.port → 404 JSON, admin unreachable | integration | `mvn -q -Dtest=PlaneIsolationIT test` | ✅ | ✅ green |
+| 02-02 | 2 | RESP-04 / LIVE-01 (D-08) | — | Immutable snapshot, no torn reads | unit | `mvn -q -Dtest=RoutingTableTest test` | ✅ | ✅ green |
+| 02-02 | 2 | D-11 | — | Shared path normalization (store == dispatch) | unit | `mvn -q -Dtest=PathNormalizerTest test` | ✅ | ✅ green |
+| 02-03 | 3 | RESP-04 / D-03 / SC-3 | T-02 (plane isolation, header-split) | Port-scoped filter; CRLF-safe contentType write | integration | `mvn -q -Dtest=MockDispatchIT test` | ✅ | ✅ green |
+| 02-04 | 4 | EP-01 / LIVE-01 / D-12 | T-02-SC, T-02 (V5 input) | Verb allow-list, contentType pattern, body `@Size`, 409 ProblemDetail | integration | `mvn -q -Dtest=MockEndpointApiTest test` | ✅ | ✅ green |
+| 02-05 | 1 | (UI shell, D-05) | T-02-SC | AntD npm legitimacy gated by human checkpoint | manual+build | `npm run build` | ✅ | ✅ green |
+| 02-06 | 2 | EP-04 / EP-01 (D-06/D-07) | — | Client-side search; refetch-on-save | component | `npm test` (EndpointTable / CreateEndpointModal) | ✅ | ✅ green |
+| 02-07 | 5 | EP-01 / EP-04 / RESP-04 / LIVE-01 | — | Full create→call→assert + UI-SPEC visual sign-off | e2e | `npx playwright test e2e/create-call.spec.ts` | ✅ | ✅ green |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -57,15 +57,15 @@ created: 2026-06-22
 
 ## Wave 0 Requirements
 
-- [ ] `MockDispatchIT.java` — dual-port harness (reuse `DualConnectorStartupTest` free-port `@DynamicPropertySource` + `RestClient` on `mock.port`) — covers RESP-04, D-03
-- [ ] `LiveReloadIT.java` — create → immediate hit on `mock.port` (LIVE-01)
-- [ ] `PlaneIsolationIT.java` — `/api/endpoints` on mock.port → 404 JSON; admin unreachable (SC-3)
-- [ ] `PathNormalizerTest.java` — leading `/`, strip trailing `/`, case-sensitive (D-11)
-- [ ] `RoutingTableTest.java` — exact match + immutable rebuild (D-08)
-- [ ] Extend `MockEndpointApiTest` — body/contentType + 409 duplicate (D-12)
-- [ ] Frontend `EndpointTable.test.tsx` (search filter) + `CreateEndpointModal.test.tsx`
-- [ ] Playwright `e2e/create-call.spec.ts` + `playwright.config.ts`
-- [ ] Vite dev proxy `/api → http://localhost:8080` for component/dev runs (prod single-jar is same-origin)
+- [x] `MockDispatchIT.java` — dual-port harness (reuse `DualConnectorStartupTest` free-port `@DynamicPropertySource` + `RestClient` on `mock.port`) — covers RESP-04, D-03
+- [x] `LiveReloadIT.java` — create → immediate hit on `mock.port` (LIVE-01)
+- [x] `PlaneIsolationIT.java` — `/api/endpoints` on mock.port → 404 JSON; admin unreachable (SC-3)
+- [x] `PathNormalizerTest.java` — leading `/`, strip trailing `/`, case-sensitive (D-11)
+- [x] `RoutingTableTest.java` — exact match + immutable rebuild (D-08)
+- [x] Extend `MockEndpointApiTest` — body/contentType + 409 duplicate (D-12)
+- [x] Frontend `EndpointTable.test.tsx` (search filter) + `CreateEndpointModal.test.tsx`
+- [x] Playwright `e2e/create-call.spec.ts` + `playwright.config.ts`
+- [x] Vite dev proxy `/api → http://localhost:18080` for component/dev runs (prod single-jar is same-origin)
 
 ---
 

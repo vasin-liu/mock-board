@@ -1,0 +1,15 @@
+---
+description: Mandatory automated tests for all features and UI behavior
+alwaysApply: true
+---
+
+# Automated testing (mandatory)
+
+All new **features** and **UI behavior** must include automated tests in the same change.
+
+- **Backend**: JUnit (`*Test.java`), integration (`*IT.java` via failsafe)
+- **Frontend**: Vitest + RTL for components; Playwright for user journeys
+- **Not required**: pure visual style/layout verification (colors, spacing, typography)—use human UI-SPEC sign-off instead
+- **Still required**: any interactive behavior behind the UI (submit, validation, API errors, list refresh)
+
+Do not mark work complete without passing tests. When fixing bugs, add a regression test.

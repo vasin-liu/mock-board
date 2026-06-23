@@ -12,7 +12,7 @@
 - Decimal phases (2.1, 2.2): Urgent insertions (marked with INSERTED)
 
 - [x] **Phase 1: 持久化地基与工程骨架** - Spring Boot 4.1/JDK21 骨架 + JPA/H2/Flyway 存储抽象,团队共享
-- [ ] **Phase 2: 端到端最小骨架** - UI 建简单接口 + catch-all 分发 + 静态响应 + 保存即生效
+- [x] **Phase 2: 端到端最小骨架** - UI 建简单接口 + catch-all 分发 + 静态响应 + 保存即生效
 - [ ] **Phase 3: 多维匹配引擎与优先级** - method/path/query/header/body 匹配 + 确定性优先级 + 兜底
 - [ ] **Phase 4: 多响应分支与接口编辑** - 一接口多分支按命中返回 + 状态/头 + 编辑删除
 - [ ] **Phase 5: 模板化动态响应** - 引用请求变量 + Faker 假数据 + 模板编辑器
@@ -74,20 +74,20 @@ Plans:
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
-- [ ] 02-02-PLAN.md — 路由脊柱:不可变 RoutingTable + AtomicReference + PathNormalizer + MockConfig 加 body/contentType(Wave 2)
-- [ ] 02-06-PLAN.md — fetch API 客户端 + AntD 列表/前端搜索 + 新建弹窗,保存后刷新列表(Wave 2)
+- [x] 02-02-PLAN.md — 路由脊柱:不可变 RoutingTable + AtomicReference + PathNormalizer + MockConfig 加 body/contentType(Wave 2)
+- [x] 02-06-PLAN.md — fetch API 客户端 + AntD 列表/前端搜索 + 新建弹窗,保存后刷新列表(Wave 2)
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
-- [ ] 02-03-PLAN.md — 端口隔离 catch-all 分发过滤器(命中写体/未命中 404 JSON)(Wave 3)
+- [x] 02-03-PLAN.md — 端口隔离 catch-all 分发过滤器(命中写体/未命中 404 JSON)(Wave 3)
 
 **Wave 4** *(blocked on Wave 3 completion)*
 
-- [ ] 02-04-PLAN.md — 新建 Service:归一化→保存→重建快照(即时生效)+ 409 + 校验(Wave 4)
+- [x] 02-04-PLAN.md — 新建 Service:归一化→保存→重建快照(即时生效)+ 409 + 校验(Wave 4)
 
 **Wave 5** *(blocked on Wave 4 + Wave 2 UI completion)*
 
-- [ ] 02-07-PLAN.md — Playwright「新建→调用→断言」端到端 + UI-SPEC 人工视觉签收(Wave 5)
+- [x] 02-07-PLAN.md — Playwright「新建→调用→断言」端到端 + UI-SPEC 人工视觉签收(Wave 5)
 
 **UI hint**: yes
 
@@ -209,8 +209,8 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. 持久化地基与工程骨架 | 1/6 | In Progress|  |
-| 2. 端到端最小骨架 | 2/7 | In Progress|  |
+| 1. 持久化地基与工程骨架 | 6/6 | Complete | 2026-06-22 |
+| 2. 端到端最小骨架 | 7/7 | Complete | 2026-06-23 |
 | 3. 多维匹配引擎与优先级 | 0/4 | Not started | - |
 | 4. 多响应分支与接口编辑 | 0/3 | Not started | - |
 | 5. 模板化动态响应 | 0/3 | Not started | - |
