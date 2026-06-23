@@ -45,15 +45,18 @@ function Wait-MockBoardReady {
   return $false
 }
 
-if (Test-PortInUse -Port ([int]$ServerPort)) {
-  Write-Host "ERROR: Port $ServerPort is already in use. Stop the other process or set SERVER_PORT." -ForegroundColor Red
+if (Wait-MockBoardReady -Base $AdminBase -MaxSeconds 3) {
+  Write-Host "mock-board already running on $AdminBase — reusing existing backend." -ForegroundColor Green
+  $skipBackend = $true
+} elseif (Test-PortInUse -Port ([int]$ServerPort)) {
+  Write-Host "ERROR: Port $ServerPort is in use but /api/endpoints is not mock-board." -ForegroundColor Red
+  Write-Host "Run .\scripts\stop-dev.ps1 then retry, or set SERVER_PORT to a free port." -ForegroundColor Yellow
   exit 1
+} else {
+  $skipBackend = $false
 }
 
-if ((Test-PortInUse -Port 8080) -and $ServerPort -eq "8080") {
-  Write-Host "WARN: Port 8080 is in use — another app may be running (not mock-board)." -ForegroundColor Yellow
-}
-
+if (-not $skipBackend) {
 Write-Host "Starting mock-board backend (admin :$ServerPort, mock :$MockPort)..." -ForegroundColor Cyan
 Start-Process pwsh -ArgumentList @(
   "-NoExit",
@@ -71,8 +74,9 @@ mvn spring-boot:run
 Write-Host "Waiting for GET $AdminBase/api/endpoints (up to 180s)..."
 if (-not (Wait-MockBoardReady -Base $AdminBase)) {
   Write-Host "ERROR: mock-board API did not become ready. Check the backend window for errors." -ForegroundColor Red
-  Write-Host "If port 8080 is occupied by another service, keep the default 18080 or free the port." -ForegroundColor Yellow
+  Write-Host "H2 file lock? Run .\scripts\stop-dev.ps1 to stop stray Java processes, then retry." -ForegroundColor Yellow
   exit 1
+}
 }
 
 Write-Host "Starting Vite dev server (proxy /api -> $AdminBase)..." -ForegroundColor Cyan
