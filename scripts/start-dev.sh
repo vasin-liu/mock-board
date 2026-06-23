@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Start mock-board backend (8080 + 8081) and Vite admin UI (5173).
-# Requires: JDK 21 (JAVA_HOME), Node 20.19+, Maven on PATH.
+# Start mock-board backend and Vite admin UI.
+# Default ports 18080/18081 avoid conflicts with other apps on 8080.
 
 set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -10,9 +10,13 @@ if [[ -z "${JAVA_HOME:-}" ]]; then
   exit 1
 fi
 
-wait_for_health() {
-  local url="${1:-http://localhost:8080/actuator/health}"
-  local max="${2:-120}"
+SERVER_PORT="${SERVER_PORT:-18080}"
+MOCK_PORT="${MOCK_PORT:-18081}"
+ADMIN_BASE="http://localhost:${SERVER_PORT}"
+
+wait_for_api() {
+  local url="${ADMIN_BASE}/api/endpoints"
+  local max="${1:-180}"
   local i=0
   while (( i < max )); do
     if curl -sf "$url" >/dev/null 2>&1; then
@@ -24,21 +28,25 @@ wait_for_health() {
   return 1
 }
 
-echo "Starting backend (admin :8080, mock :8081)..."
+echo "Starting mock-board backend (admin :${SERVER_PORT}, mock :${MOCK_PORT})..."
 (
   cd "$REPO_ROOT"
+  export SERVER_PORT MOCK_PORT
   mvn -q spring-boot:run
 ) &
 BACKEND_PID=$!
 
-echo "Waiting for backend health (up to 120s)..."
-if ! wait_for_health; then
-  echo "WARN: Backend health check timed out." >&2
+echo "Waiting for ${ADMIN_BASE}/api/endpoints (up to 180s)..."
+if ! wait_for_api 180; then
+  echo "ERROR: mock-board API did not become ready." >&2
+  kill "$BACKEND_PID" 2>/dev/null || true
+  exit 1
 fi
 
-echo "Starting Vite dev server..."
+echo "Starting Vite dev server (proxy /api -> ${ADMIN_BASE})..."
 (
   cd "$REPO_ROOT/mock-board-ui"
+  export VITE_API_PROXY="$ADMIN_BASE"
   npm run dev
 ) &
 VITE_PID=$!
@@ -48,8 +56,8 @@ trap 'kill $BACKEND_PID $VITE_PID 2>/dev/null || true' EXIT INT TERM
 echo ""
 echo "Ready:"
 echo "  Admin UI:   http://localhost:5173"
-echo "  Admin API:  http://localhost:8080/api/endpoints"
-echo "  Mock plane: http://localhost:8081/<path>"
+echo "  Admin API:  ${ADMIN_BASE}/api/endpoints"
+echo "  Mock plane: http://localhost:${MOCK_PORT}/<path>"
 echo ""
 echo "Press Ctrl+C to stop both servers."
 
