@@ -15,12 +15,19 @@ import java.util.EnumSet;
 public class MockDispatchFilterConfig {
 
     @Bean
+    public RequestBodyReader requestBodyReader(
+            @Value("${mock.matching.request-body-max-bytes:1048576}") int maxBytes) {
+        return new RequestBodyReader(maxBytes);
+    }
+
+    @Bean
     public FilterRegistrationBean<MockDispatchFilter> mockDispatchFilter(
             @Value("${mock.port:8081}") int mockPort,
             RouteRegistry registry,
+            RequestBodyReader bodyReader,
             ObjectMapper objectMapper) {
         FilterRegistrationBean<MockDispatchFilter> registration = new FilterRegistrationBean<>();
-        registration.setFilter(new MockDispatchFilter(mockPort, registry, objectMapper));
+        registration.setFilter(new MockDispatchFilter(mockPort, registry, bodyReader, objectMapper));
         registration.addUrlPatterns("/*");
         registration.setOrder(Ordered.HIGHEST_PRECEDENCE);
         registration.setDispatcherTypes(EnumSet.of(DispatcherType.REQUEST, DispatcherType.ERROR));

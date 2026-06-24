@@ -1,8 +1,12 @@
 package com.mockboard.dispatch;
 
+import com.mockboard.dispatch.RequestBodyReader.BodySnapshot;
+import com.mockboard.engine.matching.FallbackConfig;
+import com.mockboard.engine.matching.MatchRequest;
+import com.mockboard.engine.matching.MatchResult;
 import com.mockboard.engine.routing.PathNormalizer;
-import com.mockboard.engine.routing.Route;
 import com.mockboard.engine.routing.RouteRegistry;
+import com.mockboard.engine.routing.RoutingTable;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -12,24 +16,34 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Enumeration;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Port-scoped catch-all dispatcher for the mock plane (Pattern 1, D-08/D-10).
  *
- * <p>On {@code mock.port} the filter terminates the chain: matched routes return 200 with body and
- * Content-Type; misses return the fixed D-03 JSON. Admin traffic on {@code server.port} passes
- * through untouched.
+ * <p>On {@code mock.port} the filter terminates the chain: matched routes return configured status,
+ * body and Content-Type; misses fall through catchall → global settings → fixed D-03 404 JSON. Admin
+ * traffic on {@code server.port} passes through untouched.
  */
 public class MockDispatchFilter extends OncePerRequestFilter {
 
+    static final String MATCHED_ENDPOINT_ID_ATTR = "mockboard.matchedEndpointId";
+
     private final int mockPort;
     private final RouteRegistry registry;
+    private final RequestBodyReader bodyReader;
     private final ObjectMapper objectMapper;
 
-    public MockDispatchFilter(int mockPort, RouteRegistry registry, ObjectMapper objectMapper) {
+    public MockDispatchFilter(
+            int mockPort, RouteRegistry registry, RequestBodyReader bodyReader, ObjectMapper objectMapper) {
         this.mockPort = mockPort;
         this.registry = registry;
+        this.bodyReader = bodyReader;
         this.objectMapper = objectMapper;
     }
 
@@ -43,15 +57,24 @@ public class MockDispatchFilter extends OncePerRequestFilter {
         }
 
         String method = request.getMethod();
-        String path = PathNormalizer.normalize(request.getRequestURI());
-        Route route = registry.current().match(method, path);
+        String path = PathNormalizer.normalizeDecode(request.getRequestURI());
+        RoutingTable table = registry.current();
+        BodySnapshot bodySnapshot = bodyReader.read(request);
+        MatchRequest matchRequest =
+                new MatchRequest(method, path, queryParams(request), headers(request), bodySnapshot);
 
-        if (route != null) {
-            response.setStatus(HttpServletResponse.SC_OK);
-            String contentType = route.contentType() != null ? route.contentType() : "application/json";
-            response.setContentType(contentType);
-            byte[] body = route.body() != null ? route.body().getBytes(StandardCharsets.UTF_8) : new byte[0];
-            response.getOutputStream().write(body);
+        Optional<MatchResult> hit = table.match(matchRequest);
+        if (hit.isPresent()) {
+            MatchResult result = hit.get();
+            request.setAttribute(MATCHED_ENDPOINT_ID_ATTR, result.endpointId());
+            writeResponse(response, HttpServletResponse.SC_OK, result.body(), result.contentType());
+            return;
+        }
+
+        FallbackConfig fallback = table.fallback();
+        if (fallback.configured()) {
+            int status = fallback.status() != null ? fallback.status() : HttpServletResponse.SC_OK;
+            writeResponse(response, status, fallback.body(), fallback.contentType());
             return;
         }
 
@@ -60,5 +83,38 @@ public class MockDispatchFilter extends OncePerRequestFilter {
         objectMapper.writeValue(
                 response.getOutputStream(),
                 Map.of("error", "no mock matched", "method", method, "path", path));
+    }
+
+    private static Map<String, List<String>> queryParams(HttpServletRequest request) {
+        Map<String, List<String>> params = new HashMap<>();
+        for (Map.Entry<String, String[]> entry : request.getParameterMap().entrySet()) {
+            String[] values = entry.getValue();
+            if (values == null || values.length == 0) {
+                params.put(entry.getKey(), List.of());
+            } else {
+                params.put(entry.getKey(), List.of(values));
+            }
+        }
+        return params;
+    }
+
+    private static Map<String, String> headers(HttpServletRequest request) {
+        Map<String, String> headers = new HashMap<>();
+        Enumeration<String> names = request.getHeaderNames();
+        if (names != null) {
+            while (names.hasMoreElements()) {
+                String name = names.nextElement();
+                headers.put(name.toLowerCase(Locale.ROOT), request.getHeader(name));
+            }
+        }
+        return headers;
+    }
+
+    private static void writeResponse(HttpServletResponse response, int status, String body, String contentType)
+            throws IOException {
+        response.setStatus(status);
+        response.setContentType(contentType != null ? contentType : "application/json");
+        byte[] bytes = body != null ? body.getBytes(StandardCharsets.UTF_8) : new byte[0];
+        response.getOutputStream().write(bytes);
     }
 }

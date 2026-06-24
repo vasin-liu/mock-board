@@ -1,7 +1,6 @@
 package com.mockboard.admin;
 
 import jakarta.persistence.EntityNotFoundException;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -25,14 +24,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ProblemDetail handleNotFound(EntityNotFoundException ex) {
         ProblemDetail detail = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
         detail.setTitle("Resource Not Found");
-        return detail;
-    }
-
-    @ExceptionHandler(DataIntegrityViolationException.class)
-    public ProblemDetail handleConflict(DataIntegrityViolationException ex) {
-        ProblemDetail detail = ProblemDetail.forStatusAndDetail(
-                HttpStatus.CONFLICT, "An endpoint with this method and path already exists.");
-        detail.setTitle("Conflict");
         return detail;
     }
 

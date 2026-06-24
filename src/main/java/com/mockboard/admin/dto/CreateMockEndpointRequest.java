@@ -14,7 +14,7 @@ import jakarta.validation.constraints.Size;
  */
 public record CreateMockEndpointRequest(
         @NotBlank
-        @Pattern(regexp = "^(GET|POST|PUT|DELETE|PATCH|HEAD|OPTIONS)$")
+        @Pattern(regexp = "^(GET|POST|PUT|DELETE|PATCH|HEAD|OPTIONS|ANY)$")
         String method,
         @NotBlank
         @Size(max = 512)

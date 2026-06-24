@@ -106,6 +106,18 @@ class MockEndpointApiTest {
     }
 
     @Test
+    void postWithAnyMethodIsAccepted() {
+        String path = "/any-" + UUID.randomUUID();
+        CreateMockEndpointRequest request =
+                new CreateMockEndpointRequest("ANY", path, new MockConfig("any method"), null, true);
+
+        HttpStatusCode status = client.post().uri(base()).body(request)
+                .exchange((req, res) -> res.getStatusCode());
+
+        assertThat(status).isEqualTo(HttpStatus.CREATED);
+    }
+
+    @Test
     void postWithInvalidMethodIsRejected() {
         CreateMockEndpointRequest invalid = new CreateMockEndpointRequest(
                 "FETCH", "/invalid-method", new MockConfig("x"), null, null);
