@@ -1,6 +1,7 @@
 package com.mockboard.admin;
 
 import com.mockboard.admin.dto.CreateMockEndpointRequest;
+import com.mockboard.admin.dto.MockEndpointCreateResponse;
 import com.mockboard.admin.dto.MockEndpointResponse;
 import com.mockboard.domain.MockEndpoint;
 import com.mockboard.repository.MockEndpointRepository;
@@ -49,10 +50,14 @@ public class MockEndpointController {
     }
 
     @PostMapping
-    public ResponseEntity<MockEndpointResponse> create(@Valid @RequestBody CreateMockEndpointRequest request,
-                                                       UriComponentsBuilder uriBuilder) {
-        MockEndpoint saved = service.create(request);
-        URI location = uriBuilder.path("/api/endpoints/{id}").buildAndExpand(saved.getId()).toUri();
-        return ResponseEntity.created(location).body(MockEndpointResponse.from(saved));
+    public ResponseEntity<MockEndpointCreateResponse> create(@Valid @RequestBody CreateMockEndpointRequest request,
+                                                             UriComponentsBuilder uriBuilder) {
+        MockEndpointService.CreateResult result = service.create(request);
+        URI location = uriBuilder.path("/api/endpoints/{id}")
+                .buildAndExpand(result.endpoint().getId())
+                .toUri();
+        MockEndpointCreateResponse body = MockEndpointCreateResponse.of(
+                MockEndpointResponse.from(result.endpoint()), result.duplicateWarning());
+        return ResponseEntity.created(location).body(body);
     }
 }

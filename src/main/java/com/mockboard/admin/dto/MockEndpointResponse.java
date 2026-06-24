@@ -2,6 +2,8 @@ package com.mockboard.admin.dto;
 
 import com.mockboard.domain.MockConfig;
 import com.mockboard.domain.MockEndpoint;
+import com.mockboard.engine.matching.PathPatternClassifier;
+import com.mockboard.engine.routing.PathNormalizer;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -14,6 +16,7 @@ public record MockEndpointResponse(
         UUID id,
         String method,
         String path,
+        String pathType,
         int priority,
         boolean enabled,
         MockConfig config,
@@ -23,10 +26,13 @@ public record MockEndpointResponse(
         String updatedBy) {
 
     public static MockEndpointResponse from(MockEndpoint e) {
+        String normalizedPath = PathNormalizer.normalize(e.getPath());
+        String pathType = PathPatternClassifier.classify(normalizedPath).name();
         return new MockEndpointResponse(
                 e.getId(),
                 e.getMethod(),
                 e.getPath(),
+                pathType,
                 e.getPriority(),
                 e.isEnabled(),
                 e.getConfig(),

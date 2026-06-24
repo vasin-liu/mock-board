@@ -3,6 +3,7 @@ package com.mockboard.admin;
 import com.mockboard.admin.dto.CreateMockEndpointRequest;
 import com.mockboard.domain.MockConfig;
 import com.mockboard.domain.MockEndpoint;
+import com.mockboard.engine.matching.PathPatternClassifier;
 import com.mockboard.engine.routing.PathNormalizer;
 import com.mockboard.engine.routing.RouteRegistry;
 import com.mockboard.repository.MockEndpointRepository;
@@ -23,10 +24,13 @@ public class MockEndpointService {
         this.registry = registry;
     }
 
-    public MockEndpoint create(CreateMockEndpointRequest request) {
+    public CreateResult create(CreateMockEndpointRequest request) {
+        String normalizedPath = PathNormalizer.normalize(request.path());
+        PathPatternClassifier.validate(normalizedPath);
+
         MockEndpoint endpoint = new MockEndpoint();
         endpoint.setMethod(request.method());
-        endpoint.setPath(PathNormalizer.normalize(request.path()));
+        endpoint.setPath(normalizedPath);
         endpoint.setPriority(request.priority() != null ? request.priority() : 5);
         endpoint.setEnabled(request.enabled() != null ? request.enabled() : true);
         endpoint.setConfig(request.config() != null ? request.config() : new MockConfig(null));
@@ -34,6 +38,11 @@ public class MockEndpointService {
 
         MockEndpoint saved = repository.save(endpoint);
         registry.rebuild();
-        return saved;
+
+        boolean duplicateWarning =
+                repository.findAllByMethodAndPath(saved.getMethod(), saved.getPath()).size() > 1;
+        return new CreateResult(saved, duplicateWarning);
     }
+
+    public record CreateResult(MockEndpoint endpoint, boolean duplicateWarning) {}
 }

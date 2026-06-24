@@ -16,4 +16,6 @@ public interface MockEndpointRepository extends JpaRepository<MockEndpoint, UUID
     Optional<MockEndpoint> findByMethodAndPath(String method, String path);
 
     List<MockEndpoint> findByEnabledTrue();
+
+    List<MockEndpoint> findAllByMethodAndPath(String method, String path);
 }

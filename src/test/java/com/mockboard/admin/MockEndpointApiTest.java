@@ -1,6 +1,7 @@
 package com.mockboard.admin;
 
 import com.mockboard.admin.dto.CreateMockEndpointRequest;
+import com.mockboard.admin.dto.MockEndpointCreateResponse;
 import com.mockboard.admin.dto.MockEndpointResponse;
 import com.mockboard.domain.MockConfig;
 import org.junit.jupiter.api.Test;
@@ -52,12 +53,13 @@ class MockEndpointApiTest {
         // accumulate rows and skew the count assertion on repeated suite execution.
         CreateMockEndpointRequest request = new CreateMockEndpointRequest(
                 "POST", "/orders-" + UUID.randomUUID(), new MockConfig("created via api"), 3, true);
-        ResponseEntity<MockEndpointResponse> created =
-                client.post().uri(base()).body(request).retrieve().toEntity(MockEndpointResponse.class);
+        ResponseEntity<MockEndpointCreateResponse> created =
+                client.post().uri(base()).body(request).retrieve().toEntity(MockEndpointCreateResponse.class);
 
         assertThat(created.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         assertThat(created.getBody()).isNotNull();
-        assertThat(created.getBody().id()).isNotNull();
+        assertThat(created.getBody().endpoint()).isNotNull();
+        assertThat(created.getBody().endpoint().id()).isNotNull();
         assertThat(created.getHeaders().getLocation()).isNotNull();
 
         assertThat(listEndpoints().length).isEqualTo(before + 1);
@@ -81,13 +83,63 @@ class MockEndpointApiTest {
         CreateMockEndpointRequest request =
                 new CreateMockEndpointRequest("GET", path, config, null, true);
 
-        ResponseEntity<MockEndpointResponse> created =
-                client.post().uri(base()).body(request).retrieve().toEntity(MockEndpointResponse.class);
+        ResponseEntity<MockEndpointCreateResponse> created =
+                client.post().uri(base()).body(request).retrieve().toEntity(MockEndpointCreateResponse.class);
 
         assertThat(created.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         assertThat(created.getBody()).isNotNull();
-        assertThat(created.getBody().config().body()).isEqualTo("{\"ok\":true}");
-        assertThat(created.getBody().config().contentType()).isEqualTo("application/json");
+        assertThat(created.getBody().endpoint().config().body()).isEqualTo("{\"ok\":true}");
+        assertThat(created.getBody().endpoint().config().contentType()).isEqualTo("application/json");
+    }
+
+    @Test
+    void duplicateMethodAndPathReturnsWarningHint() {
+        String path = "/dup-warn-" + UUID.randomUUID();
+        CreateMockEndpointRequest request =
+                new CreateMockEndpointRequest("POST", path, new MockConfig("dup"), null, true);
+
+        ResponseEntity<MockEndpointCreateResponse> first =
+                client.post().uri(base()).body(request).retrieve().toEntity(MockEndpointCreateResponse.class);
+        ResponseEntity<MockEndpointCreateResponse> second =
+                client.post().uri(base()).body(request).retrieve().toEntity(MockEndpointCreateResponse.class);
+
+        assertThat(first.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(second.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(first.getBody().warnings().duplicateMethodPath()).isFalse();
+        assertThat(second.getBody().warnings().duplicateMethodPath()).isTrue();
+    }
+
+    @Test
+    void invalidPathPatternReturns400() {
+        CreateMockEndpointRequest invalid = new CreateMockEndpointRequest(
+                "GET", "/users/{unclosed", new MockConfig("bad"), null, true);
+
+        HttpStatusCode status = client.post().uri(base()).body(invalid)
+                .exchange((req, res) -> res.getStatusCode());
+
+        assertThat(status).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void listIncludesPathType() {
+        String path = "/users/" + UUID.randomUUID();
+        CreateMockEndpointRequest request =
+                new CreateMockEndpointRequest("GET", path, new MockConfig("typed"), null, true);
+        client.post().uri(base()).body(request).retrieve().toBodilessEntity();
+
+        MockEndpointResponse[] endpoints = listEndpoints();
+        assertThat(endpoints).anyMatch(e -> path.equals(e.path()) && "EXACT".equals(e.pathType()));
+    }
+
+    @Test
+    void paramPathTypeIsClassified() {
+        String path = "/pets/{petId}-" + UUID.randomUUID();
+        CreateMockEndpointRequest request =
+                new CreateMockEndpointRequest("GET", path, new MockConfig("param"), null, true);
+        client.post().uri(base()).body(request).retrieve().toBodilessEntity();
+
+        MockEndpointResponse[] endpoints = listEndpoints();
+        assertThat(endpoints).anyMatch(e -> path.equals(e.path()) && "PARAM".equals(e.pathType()));
     }
 
     @Test

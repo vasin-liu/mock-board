@@ -11,7 +11,7 @@ public record GlobalSettingsResponse(
         Integer fallbackStatus, String fallbackBody, String fallbackContentType, Instant updatedAt) {
 
     public static GlobalSettingsResponse from(GlobalSettings settings) {
-        if (settings == null || settings.getId() == null) {
+        if (settings == null || settings.getUpdatedAt() == null) {
             return empty();
         }
         return new GlobalSettingsResponse(
