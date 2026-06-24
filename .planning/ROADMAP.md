@@ -115,7 +115,7 @@ Plans:
 **Wave 2** *(blocked on Wave 1 completion)*
 
 - [x] 03-02-PLAN.md — Matcher chain: PathMatcher + QueryMatcher + HeaderMatcher (Wave 2)
-- [ ] 03-03-PLAN.md — Body matching pipeline: RequestBodyReader + BodyMatcher (Wave 2)
+- [x] 03-03-PLAN.md — Body matching pipeline: RequestBodyReader + BodyMatcher (Wave 2)
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
@@ -228,7 +228,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7
 |-------|----------------|--------|-----------|
 | 1. 持久化地基与工程骨架 | 6/6 | Complete | 2026-06-22 |
 | 2. 端到端最小骨架 | 7/7 | Complete | 2026-06-23 |
-| 3. 多维匹配引擎与优先级 | 2/8 | In Progress|  |
+| 3. 多维匹配引擎与优先级 | 3/8 | In Progress|  |
 | 4. 多响应分支与接口编辑 | 0/3 | Not started | - |
 | 5. 模板化动态响应 | 0/3 | Not started | - |
 | 6. 故障注入 | 0/2 | Not started | - |
