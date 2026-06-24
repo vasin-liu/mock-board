@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
-import { Empty, Input, Table, Tag } from 'antd'
-import type { Endpoint } from '../api/endpoints'
+import { Empty, Input, Table, Tag, Tooltip } from 'antd'
+import type { ColumnsType } from 'antd/es/table'
+import type { Endpoint, PathType } from '../api/endpoints'
 
 const METHOD_COLORS: Record<string, string> = {
   GET: 'blue',
@@ -8,6 +9,21 @@ const METHOD_COLORS: Record<string, string> = {
   PUT: 'gold',
   PATCH: 'geekblue',
   DELETE: 'red',
+  ANY: 'purple',
+}
+
+const PATH_TYPE_LABELS: Record<PathType, string> = {
+  EXACT: '精确',
+  PARAM: '参数',
+  WILDCARD: '通配',
+  REGEX: '正则',
+}
+
+const PATH_TYPE_COLORS: Record<PathType, string> = {
+  EXACT: 'blue',
+  PARAM: 'cyan',
+  WILDCARD: 'orange',
+  REGEX: 'geekblue',
 }
 
 type EndpointTableProps = {
@@ -21,7 +37,11 @@ export function EndpointTable({ data, loading }: EndpointTableProps) {
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase()
     if (!term) {
-      return data
+      return [...data].sort((a, b) => {
+        const aTime = a.updatedAt ? Date.parse(a.updatedAt) : 0
+        const bTime = b.updatedAt ? Date.parse(b.updatedAt) : 0
+        return bTime - aTime
+      })
     }
     return data.filter(
       (row) =>
@@ -30,7 +50,7 @@ export function EndpointTable({ data, loading }: EndpointTableProps) {
     )
   }, [data, query])
 
-  const columns = [
+  const columns: ColumnsType<Endpoint> = [
     {
       title: '方法',
       dataIndex: 'method',
@@ -43,12 +63,37 @@ export function EndpointTable({ data, loading }: EndpointTableProps) {
       title: '路径',
       dataIndex: 'path',
       key: 'path',
-      render: (path: string) => <span style={{ fontFamily: 'monospace' }}>{path}</span>,
+      render: (path: string, row) => (
+        <span style={{ fontFamily: 'monospace' }}>
+          {path}{' '}
+          {row.pathType ? (
+            <Tag color={PATH_TYPE_COLORS[row.pathType] ?? 'default'}>
+              {PATH_TYPE_LABELS[row.pathType] ?? row.pathType}
+            </Tag>
+          ) : null}
+        </span>
+      ),
+    },
+    {
+      title: (
+        <Tooltip title="数字越小越优先">
+          <span>优先级</span>
+        </Tooltip>
+      ),
+      dataIndex: 'priority',
+      key: 'priority',
+      width: 88,
     },
     {
       title: 'Content-Type',
       key: 'contentType',
       render: (_: unknown, row: Endpoint) => row.config?.contentType ?? '—',
+    },
+    {
+      title: '更新时间',
+      key: 'updatedAt',
+      render: (_: unknown, row: Endpoint) =>
+        row.updatedAt ? new Date(row.updatedAt).toLocaleString('zh-CN') : '—',
     },
   ]
 

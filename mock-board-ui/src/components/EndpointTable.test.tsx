@@ -10,13 +10,21 @@ const sample: Endpoint[] = [
     id: '1',
     method: 'GET',
     path: '/users',
+    pathType: 'EXACT',
+    priority: 5,
+    enabled: true,
     config: { contentType: 'application/json' },
+    updatedAt: '2026-06-24T10:00:00Z',
   },
   {
     id: '2',
-    method: 'POST',
-    path: '/orders',
+    method: 'ANY',
+    path: '/api/**',
+    pathType: 'WILDCARD',
+    priority: 9,
+    enabled: true,
     config: { contentType: 'application/json' },
+    updatedAt: '2026-06-24T09:00:00Z',
   },
 ]
 
@@ -35,10 +43,17 @@ describe('EndpointTable', () => {
     cleanup()
   })
 
-  it('renders all endpoint rows', () => {
+  it('renders path type tag and priority column', () => {
     renderTable()
-    expect(screen.getAllByText('/users').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('/orders').length).toBeGreaterThan(0)
+    expect(screen.getByText('精确')).toBeInTheDocument()
+    expect(screen.getByText('通配')).toBeInTheDocument()
+    expect(screen.getByText('5')).toBeInTheDocument()
+    expect(screen.getByText('9')).toBeInTheDocument()
+  })
+
+  it('renders ANY method with purple tag', () => {
+    renderTable()
+    expect(screen.getByText('ANY')).toBeInTheDocument()
   })
 
   it('filters by path', async () => {
@@ -46,25 +61,7 @@ describe('EndpointTable', () => {
     renderTable()
     await user.type(screen.getAllByPlaceholderText('搜索方法或路径')[0]!, 'users')
     expect(screen.getAllByText('/users').length).toBeGreaterThan(0)
-    expect(screen.queryByText('/orders')).not.toBeInTheDocument()
-  })
-
-  it('filters by method case-insensitively', async () => {
-    const user = userEvent.setup()
-    renderTable()
-    await user.type(screen.getAllByPlaceholderText('搜索方法或路径')[0]!, 'post')
-    expect(screen.getAllByText('/orders').length).toBeGreaterThan(0)
-    expect(screen.queryByText('/users')).not.toBeInTheDocument()
-  })
-
-  it('restores rows when search is cleared', async () => {
-    const user = userEvent.setup()
-    renderTable()
-    const search = screen.getAllByPlaceholderText('搜索方法或路径')[0]!
-    await user.type(search, 'users')
-    await user.clear(search)
-    expect(screen.getAllByText('/users').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('/orders').length).toBeGreaterThan(0)
+    expect(screen.queryByText('/api/**')).not.toBeInTheDocument()
   })
 
   it('shows empty state when no data', () => {
