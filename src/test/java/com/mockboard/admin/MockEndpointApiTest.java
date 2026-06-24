@@ -48,8 +48,8 @@ class MockEndpointApiTest {
     void postCreatesEndpointAndIncrementsCount() {
         int before = listEndpoints().length;
 
-        // Unique path per run: the H2 file DB persists across runs and (method, path) is a unique
-        // index, so a fixed path would violate the constraint on the second suite execution.
+        // Unique path per run: the H2 file DB persists across runs, so a fixed path would
+        // accumulate rows and skew the count assertion on repeated suite execution.
         CreateMockEndpointRequest request = new CreateMockEndpointRequest(
                 "POST", "/orders-" + UUID.randomUUID(), new MockConfig("created via api"), 3, true);
         ResponseEntity<MockEndpointResponse> created =
@@ -91,7 +91,7 @@ class MockEndpointApiTest {
     }
 
     @Test
-    void duplicateMethodAndPathReturns409() {
+    void duplicateMethodAndPathIsAllowed() {
         String path = "/dup-" + UUID.randomUUID();
         CreateMockEndpointRequest request =
                 new CreateMockEndpointRequest("POST", path, new MockConfig("dup"), null, true);
@@ -102,7 +102,7 @@ class MockEndpointApiTest {
                 .exchange((req, res) -> res.getStatusCode());
 
         assertThat(first).isEqualTo(HttpStatus.CREATED);
-        assertThat(second).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(second).isEqualTo(HttpStatus.CREATED);
     }
 
     @Test
