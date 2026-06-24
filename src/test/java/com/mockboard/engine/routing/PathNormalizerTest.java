@@ -24,4 +24,15 @@ class PathNormalizerTest {
     void isCaseSensitive() {
         assertThat(PathNormalizer.normalize("/Orders")).isEqualTo("/Orders");
     }
+
+    @Test
+    void normalizeDecodeDecodesPercentEncoding() {
+        assertThat(PathNormalizer.normalizeDecode("/users%2F42")).isEqualTo("/users/42");
+        assertThat(PathNormalizer.normalizeDecode("/hello%20world")).isEqualTo("/hello world");
+    }
+
+    @Test
+    void normalizeDecodeCollapsesDuplicateSlashes() {
+        assertThat(PathNormalizer.normalizeDecode("//a//b")).isEqualTo("/a/b");
+    }
 }

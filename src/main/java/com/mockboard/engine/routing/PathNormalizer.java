@@ -1,5 +1,8 @@
 package com.mockboard.engine.routing;
 
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+
 /**
  * Normalizes mock endpoint paths for consistent storage and dispatch lookup (D-11).
  *
@@ -17,6 +20,23 @@ public final class PathNormalizer {
         if (!p.startsWith("/")) {
             p = "/" + p;
         }
+        if (p.length() > 1 && p.endsWith("/")) {
+            p = p.substring(0, p.length() - 1);
+        }
+        return p;
+    }
+
+    /**
+     * Normalizes then URL-decodes percent-encoded segments and collapses duplicate slashes (D-05).
+     */
+    public static String normalizeDecode(String raw) {
+        String p = normalize(raw);
+        try {
+            p = URLDecoder.decode(p, StandardCharsets.UTF_8);
+        } catch (IllegalArgumentException ignored) {
+            // Malformed %xx sequence — leave path as-is after normalize().
+        }
+        p = p.replaceAll("//+", "/");
         if (p.length() > 1 && p.endsWith("/")) {
             p = p.substring(0, p.length() - 1);
         }
