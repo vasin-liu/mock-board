@@ -80,6 +80,14 @@
             <version>${springdoc.version}</version>
         </dependency>
 
+        <!-- Jayway JsonPath 3.x — Jackson 3 providers for body JSONPath matching (MATCH-05, D-20).
+             Not BOM-managed; explicit version per STACK.md. -->
+        <dependency>
+            <groupId>com.jayway.jsonpath</groupId>
+            <artifactId>json-path</artifactId>
+            <version>3.0.0</version>
+        </dependency>
+
         <!-- ===== Test scope ===== -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
