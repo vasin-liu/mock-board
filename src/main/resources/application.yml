@@ -2,6 +2,9 @@ mock:
   # D-04: reserved dispatch-plane port. Phase 1 only reserves the key; the second
   # Tomcat connector is added in 01-03 and no routes are mounted until Phase 2.
   port: ${MOCK_PORT:8081}
+  matching:
+    # D-25: bounded body buffer for mock-plane body matching (default 1 MiB).
+    request-body-max-bytes: ${MOCK_REQUEST_BODY_MAX_BYTES:1048576}
 
 server:
   # Binds 0.0.0.0 by default so the team can reach it from other machines (DATA-03).
