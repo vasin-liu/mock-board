@@ -1,0 +1,65 @@
+package com.mockboard.engine.matching;
+
+import com.mockboard.domain.MockConfig;
+
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Pattern;
+
+/**
+ * Query-parameter dimension matcher (D-18/D-19/D-23).
+ */
+public final class QueryMatcher {
+
+    private QueryMatcher() {
+    }
+
+    /**
+     * Rule with optional pre-compiled regex (built at {@code rebuild()} time).
+     */
+    public record CompiledQueryRule(MockConfig.QueryRule rule, Pattern regexPattern) {
+
+        public static CompiledQueryRule from(MockConfig.QueryRule rule) {
+            Pattern pattern = null;
+            if (rule.type() == QueryMatchType.REGEX && rule.value() != null) {
+                pattern = Pattern.compile(rule.value());
+            }
+            return new CompiledQueryRule(rule, pattern);
+        }
+    }
+
+    public static boolean matches(List<CompiledQueryRule> rules, Map<String, List<String>> queryParams) {
+        if (rules == null || rules.isEmpty()) {
+            return true;
+        }
+        Map<String, List<String>> params = queryParams != null ? queryParams : Map.of();
+        for (CompiledQueryRule compiled : rules) {
+            if (!matchesRule(compiled, params)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean matchesRule(CompiledQueryRule compiled, Map<String, List<String>> queryParams) {
+        MockConfig.QueryRule rule = compiled.rule();
+        List<String> values = queryParams.get(rule.name());
+
+        return switch (rule.type()) {
+            case PRESENT -> hasPresentValue(values);
+            case ABSENT -> !hasPresentValue(values);
+            case EXACT -> values != null && values.stream().anyMatch(v -> rule.value().equals(v));
+            case REGEX -> {
+                Pattern pattern = compiled.regexPattern();
+                if (pattern == null || values == null) {
+                    yield false;
+                }
+                yield values.stream().anyMatch(v -> v != null && pattern.matcher(v).matches());
+            }
+        };
+    }
+
+    private static boolean hasPresentValue(List<String> values) {
+        return values != null && values.stream().anyMatch(v -> v != null);
+    }
+}
