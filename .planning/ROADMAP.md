@@ -105,14 +105,31 @@ Plans:
   4. body 匹配按 JSON 语义处理,正确处理字符集与大体积(有上限,不 OOM)
   5. 配置变更在持续读流量下安全切换(不可变快照,不读到半更新状态)
 
-**Plans**: TBD
+**Plans**: 8 plans
 
 Plans:
+**Wave 1**
 
-- [ ] 03-01: 匹配器链(method/path/query/header)+ 优先级与确定性排序
-- [ ] 03-02: body 语义匹配(JSONPath/包含/正则)+ 体积上限与字符集
-- [ ] 03-03: 兜底响应 + 并发安全快照切换(AtomicReference)
-- [ ] 03-04: UI 匹配条件编辑器
+- [ ] 03-01-PLAN.md — Schema migration + json-path dep + PathPatternClassifier + PathNormalizer decode (Wave 1)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
+- [ ] 03-02-PLAN.md — Matcher chain: PathMatcher + QueryMatcher + HeaderMatcher (Wave 2)
+- [ ] 03-03-PLAN.md — Body matching pipeline: RequestBodyReader + BodyMatcher (Wave 2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+
+- [ ] 03-04-PLAN.md — MatchScorer + IndexedRoute + RoutingTable upgrade to scored match (Wave 3)
+- [ ] 03-05-PLAN.md — MockDispatchFilter multidim dispatch + fallback chain + concurrency IT (Wave 3)
+- [ ] 03-06-PLAN.md — Admin API: global settings CRUD + endpoint pathType + duplicate warning (Wave 3)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+
+- [ ] 03-07-PLAN.md — UI: Drawer + Tabs matching editor + endpoint table columns (Wave 4)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+
+- [ ] 03-08-PLAN.md — UI: Global settings page + navigation + Playwright E2E (Wave 5)
 
 **UI hint**: yes
 
@@ -211,7 +228,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7
 |-------|----------------|--------|-----------|
 | 1. 持久化地基与工程骨架 | 6/6 | Complete | 2026-06-22 |
 | 2. 端到端最小骨架 | 7/7 | Complete | 2026-06-23 |
-| 3. 多维匹配引擎与优先级 | 0/4 | Not started | - |
+| 3. 多维匹配引擎与优先级 | 0/8 | Not started | - |
 | 4. 多响应分支与接口编辑 | 0/3 | Not started | - |
 | 5. 模板化动态响应 | 0/3 | Not started | - |
 | 6. 故障注入 | 0/2 | Not started | - |
