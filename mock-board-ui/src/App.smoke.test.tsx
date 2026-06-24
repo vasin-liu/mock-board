@@ -8,8 +8,18 @@ vi.mock('./api/endpoints', () => ({
   createEndpoint: vi.fn(),
 }))
 
+vi.mock('./api/settings', () => ({
+  getSettings: vi.fn().mockResolvedValue({
+    fallbackStatus: null,
+    fallbackBody: null,
+    fallbackContentType: null,
+    updatedAt: null,
+  }),
+  updateSettings: vi.fn(),
+}))
+
 describe('App smoke', () => {
-  it('renders the admin page title', () => {
+  it('renders the admin page title', async () => {
     render(
       <ConfigProvider>
         <AntApp>
@@ -17,6 +27,6 @@ describe('App smoke', () => {
         </AntApp>
       </ConfigProvider>,
     )
-    expect(screen.getByRole('heading', { name: 'Mock 接口管理' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Mock 接口管理' })).toBeInTheDocument()
   })
 })
