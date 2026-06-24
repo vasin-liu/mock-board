@@ -1,8 +1,12 @@
 package com.mockboard.domain;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.mockboard.engine.matching.HeaderMatchType;
+import com.mockboard.engine.matching.QueryMatchType;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+
+import java.util.List;
 
 /**
  * Structured payload persisted into the {@code jsonb} document column of {@link MockEndpoint}
@@ -22,9 +26,19 @@ public record MockConfig(
         @Size(max = 1_048_576)
         String body,
         @Pattern(regexp = "^[\\w.+-]+/[\\w.+-]+$")
-        String contentType) {
+        String contentType,
+        List<QueryRule> queryRules,
+        List<HeaderRule> headerRules) {
 
   public MockConfig(String description) {
-    this(description, null, null);
+    this(description, null, null, null, null);
   }
+
+  public MockConfig(String description, String body, String contentType) {
+    this(description, body, contentType, null, null);
+  }
+
+  public record QueryRule(String name, QueryMatchType type, @Size(max = 512) String value) {}
+
+  public record HeaderRule(String name, HeaderMatchType type, @Size(max = 512) String value) {}
 }
