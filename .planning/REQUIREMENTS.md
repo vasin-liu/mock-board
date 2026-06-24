@@ -16,13 +16,13 @@
 
 ### Request Matching（请求匹配）
 
-- [ ] **MATCH-01**: 支持按 HTTP method 匹配
-- [ ] **MATCH-02**: 支持按 path 匹配（精确、路径参数如 `/users/{id}`、正则）
-- [ ] **MATCH-03**: 支持按 query 参数匹配
-- [ ] **MATCH-04**: 支持按 header 匹配
-- [ ] **MATCH-05**: 支持按 body 匹配（JSON 语义 / JSONPath、包含、正则）
-- [ ] **MATCH-06**: 支持显式优先级与确定性命中排序，消除歧义
-- [ ] **MATCH-07**: 无匹配时返回可配置的默认/兜底响应
+- [x] **MATCH-01**: 支持按 HTTP method 匹配
+- [x] **MATCH-02**: 支持按 path 匹配（精确、路径参数如 `/users/{id}`、正则）
+- [x] **MATCH-03**: 支持按 query 参数匹配
+- [x] **MATCH-04**: 支持按 header 匹配
+- [x] **MATCH-05**: 支持按 body 匹配（JSON 语义 / JSONPath、包含、正则）
+- [x] **MATCH-06**: 支持显式优先级与确定性命中排序，消除歧义
+- [x] **MATCH-07**: 无匹配时返回可配置的默认/兜底响应
 
 ### Response Configuration（响应配置）
 
@@ -51,7 +51,7 @@
 ### Live Reload（即时生效）
 
 - [ ] **LIVE-01**: 保存配置后立即生效，无需重启
-- [ ] **LIVE-02**: 配置变更在并发请求下安全切换（不会读到半更新状态）
+- [x] **LIVE-02**: 配置变更在并发请求下安全切换（不会读到半更新状态）
 
 ### Observability（可观测）
 
@@ -105,14 +105,14 @@
 | EP-04 | Phase 2 | Pending |
 | RESP-04 | Phase 2 | Pending |
 | LIVE-01 | Phase 2 | Pending |
-| MATCH-01 | Phase 3 | Pending |
-| MATCH-02 | Phase 3 | Pending |
-| MATCH-03 | Phase 3 | Pending |
-| MATCH-04 | Phase 3 | Pending |
-| MATCH-05 | Phase 3 | Pending |
-| MATCH-06 | Phase 3 | Pending |
-| MATCH-07 | Phase 3 | Pending |
-| LIVE-02 | Phase 3 | Pending |
+| MATCH-01 | Phase 3 | Complete |
+| MATCH-02 | Phase 3 | Complete |
+| MATCH-03 | Phase 3 | Complete |
+| MATCH-04 | Phase 3 | Complete |
+| MATCH-05 | Phase 3 | Complete |
+| MATCH-06 | Phase 3 | Complete |
+| MATCH-07 | Phase 3 | Complete |
+| LIVE-02 | Phase 3 | Complete |
 | EP-02 | Phase 4 | Pending |
 | EP-03 | Phase 4 | Pending |
 | RESP-01 | Phase 4 | Pending |
