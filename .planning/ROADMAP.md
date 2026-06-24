@@ -13,7 +13,7 @@
 
 - [x] **Phase 1: 持久化地基与工程骨架** - Spring Boot 4.1/JDK21 骨架 + JPA/H2/Flyway 存储抽象,团队共享
 - [x] **Phase 2: 端到端最小骨架** - UI 建简单接口 + catch-all 分发 + 静态响应 + 保存即生效
-- [ ] **Phase 3: 多维匹配引擎与优先级** - method/path/query/header/body 匹配 + 确定性优先级 + 兜底
+- [x] **Phase 3: 多维匹配引擎与优先级** - method/path/query/header/body 匹配 + 确定性优先级 + 兜底 (completed 2026-06-24)
 - [ ] **Phase 4: 多响应分支与接口编辑** - 一接口多分支按命中返回 + 状态/头 + 编辑删除
 - [ ] **Phase 5: 模板化动态响应** - 引用请求变量 + Faker 假数据 + 模板编辑器
 - [ ] **Phase 6: 故障注入** - 延迟/错误注入,且延迟不阻塞服务线程
@@ -121,15 +121,15 @@ Plans:
 
 - [x] 03-04-PLAN.md — MatchScorer + IndexedRoute + RoutingTable upgrade to scored match (Wave 3)
 - [x] 03-05-PLAN.md — MockDispatchFilter multidim dispatch + fallback chain + concurrency IT (Wave 3)
-- [ ] 03-06-PLAN.md — Admin API: global settings CRUD + endpoint pathType + duplicate warning (Wave 3)
+- [x] 03-06-PLAN.md — Admin API: global settings CRUD + endpoint pathType + duplicate warning (Wave 3)
 
 **Wave 4** *(blocked on Wave 3 completion)*
 
-- [ ] 03-07-PLAN.md — UI: Drawer + Tabs matching editor + endpoint table columns (Wave 4)
+- [x] 03-07-PLAN.md — UI: Drawer + Tabs matching editor + endpoint table columns (Wave 4)
 
 **Wave 5** *(blocked on Wave 4 completion)*
 
-- [ ] 03-08-PLAN.md — UI: Global settings page + navigation + Playwright E2E (Wave 5)
+- [x] 03-08-PLAN.md — UI: Global settings page + navigation + Playwright E2E (Wave 5)
 
 **UI hint**: yes
 
@@ -228,7 +228,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7
 |-------|----------------|--------|-----------|
 | 1. 持久化地基与工程骨架 | 6/6 | Complete | 2026-06-22 |
 | 2. 端到端最小骨架 | 7/7 | Complete | 2026-06-23 |
-| 3. 多维匹配引擎与优先级 | 5/8 | In Progress|  |
+| 3. 多维匹配引擎与优先级 | 8/8 | Complete    | 2026-06-24 |
 | 4. 多响应分支与接口编辑 | 0/3 | Not started | - |
 | 5. 模板化动态响应 | 0/3 | Not started | - |
 | 6. 故障注入 | 0/2 | Not started | - |
