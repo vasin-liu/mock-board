@@ -1,6 +1,7 @@
 package com.mockboard.dispatch;
 
 import com.mockboard.dispatch.RequestBodyReader.BodySnapshot;
+import com.mockboard.domain.MockConfig;
 import com.mockboard.engine.matching.FallbackConfig;
 import com.mockboard.engine.matching.MatchRequest;
 import com.mockboard.engine.matching.MatchResult;
@@ -33,6 +34,7 @@ import java.util.Optional;
 public class MockDispatchFilter extends OncePerRequestFilter {
 
     static final String MATCHED_ENDPOINT_ID_ATTR = "mockboard.matchedEndpointId";
+    static final String MATCHED_BRANCH_ID_ATTR = "mockboard.matchedBranchId";
 
     private final int mockPort;
     private final RouteRegistry registry;
@@ -67,14 +69,20 @@ public class MockDispatchFilter extends OncePerRequestFilter {
         if (hit.isPresent()) {
             MatchResult result = hit.get();
             request.setAttribute(MATCHED_ENDPOINT_ID_ATTR, result.endpointId());
-            writeResponse(response, HttpServletResponse.SC_OK, result.body(), result.contentType());
+            request.setAttribute(MATCHED_BRANCH_ID_ATTR, result.branchId());
+            writeResponse(
+                    response,
+                    result.statusCode(),
+                    result.body(),
+                    result.contentType(),
+                    result.headers());
             return;
         }
 
         FallbackConfig fallback = table.fallback();
         if (fallback.configured()) {
             int status = fallback.status() != null ? fallback.status() : HttpServletResponse.SC_OK;
-            writeResponse(response, status, fallback.body(), fallback.contentType());
+            writeResponse(response, status, fallback.body(), fallback.contentType(), List.of());
             return;
         }
 
@@ -110,10 +118,20 @@ public class MockDispatchFilter extends OncePerRequestFilter {
         return headers;
     }
 
-    private static void writeResponse(HttpServletResponse response, int status, String body, String contentType)
+    private static void writeResponse(
+            HttpServletResponse response,
+            int status,
+            String body,
+            String contentType,
+            List<MockConfig.ResponseHeader> headers)
             throws IOException {
         response.setStatus(status);
         response.setContentType(contentType != null ? contentType : "application/json");
+        if (headers != null) {
+            for (MockConfig.ResponseHeader header : headers) {
+                response.addHeader(header.name(), header.value());
+            }
+        }
         byte[] bytes = body != null ? body.getBytes(StandardCharsets.UTF_8) : new byte[0];
         response.getOutputStream().write(bytes);
     }
