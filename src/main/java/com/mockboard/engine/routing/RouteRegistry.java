@@ -10,6 +10,7 @@ import com.mockboard.engine.matching.IndexedRoute;
 import com.mockboard.engine.matching.PathPatternClassifier;
 import com.mockboard.engine.matching.PathType;
 import com.mockboard.engine.matching.QueryMatcher;
+import com.mockboard.admin.EndpointMigrationRunner;
 import com.mockboard.repository.GlobalSettingsRepository;
 import com.mockboard.repository.MockEndpointRepository;
 import org.slf4j.Logger;
@@ -36,6 +37,7 @@ public class RouteRegistry {
 
     private final MockEndpointRepository repository;
     private final GlobalSettingsRepository globalSettingsRepository;
+    private final EndpointMigrationRunner migrationRunner;
     private final ObjectMapper objectMapper;
     private final AtomicReference<RoutingTable> routingRef =
             new AtomicReference<>(new RoutingTable(List.of(), new FallbackConfig(null, null, null), new ObjectMapper()));
@@ -43,9 +45,11 @@ public class RouteRegistry {
     public RouteRegistry(
             MockEndpointRepository repository,
             GlobalSettingsRepository globalSettingsRepository,
+            EndpointMigrationRunner migrationRunner,
             ObjectMapper objectMapper) {
         this.repository = repository;
         this.globalSettingsRepository = globalSettingsRepository;
+        this.migrationRunner = migrationRunner;
         this.objectMapper = objectMapper;
     }
 
@@ -55,6 +59,7 @@ public class RouteRegistry {
 
     @EventListener(ApplicationReadyEvent.class)
     public void onApplicationReady() {
+        migrationRunner.migrateLegacyRows();
         rebuild();
     }
 
@@ -95,16 +100,20 @@ public class RouteRegistry {
                 pathScore,
                 endpoint.getPriority(),
                 endpoint.getId().toString(),
-                config.queryRules() == null
+                config.effectiveQueryRules() == null
                         ? List.of()
-                        : config.queryRules().stream().map(QueryMatcher.CompiledQueryRule::from).toList(),
-                config.headerRules() == null
+                        : config.effectiveQueryRules().stream()
+                                .map(QueryMatcher.CompiledQueryRule::from)
+                                .toList(),
+                config.effectiveHeaderRules() == null
                         ? List.of()
-                        : config.headerRules().stream().map(HeaderMatcher.CompiledHeaderRule::from).toList(),
-                config.bodyRule(),
-                compileBodyRegex(config.bodyRule()),
-                config.body(),
-                config.contentType());
+                        : config.effectiveHeaderRules().stream()
+                                .map(HeaderMatcher.CompiledHeaderRule::from)
+                                .toList(),
+                config.effectiveBodyRule(),
+                compileBodyRegex(config.effectiveBodyRule()),
+                config.effectiveBody(),
+                config.effectiveContentType());
     }
 
     private FallbackConfig toFallback(GlobalSettings settings) {

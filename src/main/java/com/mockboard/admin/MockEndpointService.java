@@ -33,7 +33,10 @@ public class MockEndpointService {
         endpoint.setPath(normalizedPath);
         endpoint.setPriority(request.priority() != null ? request.priority() : 5);
         endpoint.setEnabled(request.enabled() != null ? request.enabled() : true);
-        endpoint.setConfig(request.config() != null ? request.config() : new MockConfig(null));
+        MockConfig config =
+                MockConfig.ensureResponses(
+                        request.config() != null ? request.config() : new MockConfig(null));
+        endpoint.setConfig(config);
         endpoint.setUpdatedBy("system");
 
         MockEndpoint saved = repository.save(endpoint);
