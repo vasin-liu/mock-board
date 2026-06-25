@@ -145,13 +145,31 @@ Plans:
   2. 请求按命中的分支返回对应的状态码、header 与响应体
   3. 用户可编辑与删除已有接口
 
-**Plans**: TBD
+**Plans**: 8 plans
 
 Plans:
+**Wave 1**
 
-- [ ] 04-01: 响应分支数据模型与分支选择(复用匹配引擎)
-- [ ] 04-02: 状态码/header 配置 + 接口/分支编辑删除 API
-- [ ] 04-03: UI 多分支管理界面
+- [ ] 04-01-PLAN.md — MockConfig responses[] schema + startup migration runner (Wave 1)
+- [ ] 04-02-PLAN.md — BranchScorer + BranchSelector unit tests (Wave 1)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
+- [ ] 04-03-PLAN.md — IndexedEndpoint + RoutingTable two-stage match + RouteRegistry refactor (Wave 2)
+- [ ] 04-04-PLAN.md — MockDispatchFilter branch status/headers + BranchDispatchIT (Wave 2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+
+- [ ] 04-05-PLAN.md — PUT/DELETE/PATCH admin API + optimistic lock 409 (Wave 3)
+- [ ] 04-06-PLAN.md — Response header validation + branch invariants on save (Wave 3)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+
+- [ ] 04-07-PLAN.md — EndpointDrawer 960px shell + branch sidebar + branch detail (Wave 4)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+
+- [ ] 04-08-PLAN.md — EndpointTable actions + API client + Playwright D-43 E2E (Wave 5)
 
 **UI hint**: yes
 
