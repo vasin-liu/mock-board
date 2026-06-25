@@ -1,6 +1,7 @@
 package com.mockboard.domain;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.mockboard.admin.validation.AssertNoDuplicateHeaderLines;
 import com.mockboard.engine.matching.BodyMatchType;
 import com.mockboard.engine.matching.HeaderMatchType;
 import com.mockboard.engine.matching.JsonSemanticMode;
@@ -158,7 +159,7 @@ public record MockConfig(
             BodyRule bodyRule,
             @Min(100) @Max(599) Integer statusCode,
             @Pattern(regexp = "^[\\w.+-]+/[\\w.+-]+$") String contentType,
-            @Valid List<ResponseHeader> headers,
+            @Valid @AssertNoDuplicateHeaderLines @Size(max = 64) List<ResponseHeader> headers,
             @Size(max = 1_048_576) String body) {}
 
     public record ResponseHeader(@NotBlank String name, @Size(max = 4096) String value) {}

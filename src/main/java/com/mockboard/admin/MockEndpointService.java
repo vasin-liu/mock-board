@@ -41,6 +41,7 @@ public class MockEndpointService {
         MockConfig config =
                 MockConfig.ensureResponses(
                         request.config() != null ? request.config() : new MockConfig(null));
+        BranchConfigValidator.validate(config.responses());
         endpoint.setConfig(config);
         endpoint.setUpdatedBy("system");
 
@@ -64,7 +65,7 @@ public class MockEndpointService {
         PathPatternClassifier.validate(normalizedPath);
 
         MockConfig config = MockConfig.ensureResponses(request.config() != null ? request.config() : new MockConfig(null));
-        validateExactlyOneDefaultBranch(config);
+        BranchConfigValidator.validate(config.responses());
 
         endpoint.setMethod(request.method());
         endpoint.setPath(normalizedPath);
@@ -94,14 +95,6 @@ public class MockEndpointService {
         MockEndpoint saved = repository.save(endpoint);
         registry.rebuild();
         return saved;
-    }
-
-    private static void validateExactlyOneDefaultBranch(MockConfig config) {
-        long defaultCount =
-                config.responses().stream().filter(MockConfig.ResponseBranch::isDefault).count();
-        if (defaultCount != 1) {
-            throw new IllegalArgumentException("Exactly one response branch must have isDefault=true");
-        }
     }
 
     public record CreateResult(MockEndpoint endpoint, boolean duplicateWarning) {}

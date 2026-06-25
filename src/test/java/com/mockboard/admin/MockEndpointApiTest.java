@@ -15,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
@@ -453,6 +454,189 @@ class MockEndpointApiTest {
         assertThat(status).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
+    @Test
+    void postWithZeroDefaultBranchesIsRejected() {
+        String path = "/zero-defaults-" + UUID.randomUUID();
+        String branchAId = UUID.randomUUID().toString();
+        String branchBId = UUID.randomUUID().toString();
+        MockConfig invalidConfig = new MockConfig(
+                null,
+                List.of(
+                        branch("A", branchAId, true, false, null, "{\"a\":1}"),
+                        branch("B", branchBId, true, false, null, "{\"b\":1}")),
+                null,
+                null,
+                null,
+                null,
+                null);
+
+        HttpStatusCode status = client.post().uri(base())
+                .body(new CreateMockEndpointRequest("GET", path, invalidConfig, null, true))
+                .exchange((req, res) -> res.getStatusCode());
+
+        assertThat(status).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void rejectsDuplicateHeaderLines() {
+        String path = "/dup-headers-" + UUID.randomUUID();
+        String branchId = UUID.randomUUID().toString();
+        List<MockConfig.ResponseHeader> duplicateHeaders =
+                List.of(
+                        new MockConfig.ResponseHeader("X", "1"),
+                        new MockConfig.ResponseHeader("X", "1"));
+        MockConfig invalidConfig = new MockConfig(
+                null,
+                List.of(branch("main", branchId, true, true, null, null, duplicateHeaders, 200, "ok")),
+                null,
+                null,
+                null,
+                null,
+                null);
+
+        HttpStatusCode status = client.post().uri(base())
+                .body(new CreateMockEndpointRequest("GET", path, invalidConfig, null, true))
+                .exchange((req, res) -> res.getStatusCode());
+
+        assertThat(status).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void allowsDuplicateHeaderNames() {
+        prepareDefaultMockMissFallback();
+        String path = "/multi-set-cookie-" + UUID.randomUUID();
+        String branchId = UUID.randomUUID().toString();
+        List<MockConfig.ResponseHeader> headers =
+                List.of(
+                        new MockConfig.ResponseHeader("Set-Cookie", "sid=1"),
+                        new MockConfig.ResponseHeader("Set-Cookie", "sid=2"));
+        MockConfig config = new MockConfig(
+                null,
+                List.of(branch("main", branchId, true, true, null, null, headers, 200, "ok")),
+                null,
+                null,
+                null,
+                null,
+                null);
+
+        ResponseEntity<MockEndpointCreateResponse> created =
+                client.post().uri(base())
+                        .body(new CreateMockEndpointRequest("GET", path, config, null, true))
+                        .retrieve()
+                        .toEntity(MockEndpointCreateResponse.class);
+
+        assertThat(created.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+
+        HeaderProbe probe =
+                mockClient().get().uri(path)
+                        .exchange((req, res) -> new HeaderProbe(res.getStatusCode(), res.getHeaders()));
+
+        assertThat(probe.status().value()).isEqualTo(200);
+        assertThat(probe.headers().get("Set-Cookie")).containsExactly("sid=1", "sid=2");
+    }
+
+    @Test
+    void rejectsInvalidStatusCode() {
+        String path = "/bad-status-" + UUID.randomUUID();
+        String branchId = UUID.randomUUID().toString();
+
+        HttpStatusCode tooLow = client.post().uri(base())
+                .body(new CreateMockEndpointRequest(
+                        "GET",
+                        path + "-low",
+                        new MockConfig(
+                                null,
+                                List.of(branch("main", branchId, true, true, null, null, null, 99, "x")),
+                                null,
+                                null,
+                                null,
+                                null,
+                                null),
+                        null,
+                        true))
+                .exchange((req, res) -> res.getStatusCode());
+        assertThat(tooLow).isEqualTo(HttpStatus.BAD_REQUEST);
+
+        HttpStatusCode tooHigh = client.post().uri(base())
+                .body(new CreateMockEndpointRequest(
+                        "GET",
+                        path + "-high",
+                        new MockConfig(
+                                null,
+                                List.of(
+                                        branch(
+                                                "main",
+                                                UUID.randomUUID().toString(),
+                                                true,
+                                                true,
+                                                null,
+                                                null,
+                                                null,
+                                                600,
+                                                "x")),
+                                null,
+                                null,
+                                null,
+                                null,
+                                null),
+                        null,
+                        true))
+                .exchange((req, res) -> res.getStatusCode());
+        assertThat(tooHigh).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void acceptsStatus204WithBody() {
+        String path = "/204-body-" + UUID.randomUUID();
+        String branchId = UUID.randomUUID().toString();
+        MockConfig config = new MockConfig(
+                null,
+                List.of(
+                        branch(
+                                "main",
+                                branchId,
+                                true,
+                                true,
+                                null,
+                                null,
+                                null,
+                                204,
+                                "{\"still\":\"here\"}")),
+                null,
+                null,
+                null,
+                null,
+                null);
+
+        HttpStatusCode status = client.post().uri(base())
+                .body(new CreateMockEndpointRequest("GET", path, config, null, true))
+                .exchange((req, res) -> res.getStatusCode());
+
+        assertThat(status).isEqualTo(HttpStatus.CREATED);
+    }
+
+    @Test
+    void rejectsHeaderNameWithCrlfInjection() {
+        String path = "/crlf-header-" + UUID.randomUUID();
+        String branchId = UUID.randomUUID().toString();
+        List<MockConfig.ResponseHeader> headers =
+                List.of(new MockConfig.ResponseHeader("X-Bad\r\nInject: evil", "value"));
+        MockConfig invalidConfig = new MockConfig(
+                null,
+                List.of(branch("main", branchId, true, true, null, null, headers, 200, "ok")),
+                null,
+                null,
+                null,
+                null,
+                null);
+
+        HttpStatusCode status = client.post().uri(base())
+                .body(new CreateMockEndpointRequest("GET", path, invalidConfig, null, true))
+                .exchange((req, res) -> res.getStatusCode());
+
+        assertThat(status).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
     private MockConfig.ResponseBranch branch(
             String name,
             String id,
@@ -460,12 +644,38 @@ class MockEndpointApiTest {
             boolean isDefault,
             List<MockConfig.QueryRule> queryRules,
             String body) {
+        return branch(name, id, enabled, isDefault, queryRules, body, null, null, body);
+    }
+
+    private MockConfig.ResponseBranch branch(
+            String name,
+            String id,
+            boolean enabled,
+            boolean isDefault,
+            List<MockConfig.QueryRule> queryRules,
+            String body,
+            List<MockConfig.ResponseHeader> headers,
+            Integer statusCode,
+            String responseBody) {
         return new MockConfig.ResponseBranch(
-                id, name, enabled, null, isDefault, queryRules, null, null, null, "application/json", null, body);
+                id,
+                name,
+                enabled,
+                null,
+                isDefault,
+                queryRules,
+                null,
+                null,
+                statusCode,
+                "application/json",
+                headers,
+                responseBody != null ? responseBody : body);
     }
 
     private record Hit(HttpStatusCode status, String body) {
     }
+
+    private record HeaderProbe(HttpStatusCode status, HttpHeaders headers) {}
 
     private record Probe(HttpStatusCode status, Map<String, Object> body) {
     }
