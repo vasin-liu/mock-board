@@ -247,7 +247,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7
 | 1. 持久化地基与工程骨架 | 6/6 | Complete | 2026-06-22 |
 | 2. 端到端最小骨架 | 7/7 | Complete | 2026-06-23 |
 | 3. 多维匹配引擎与优先级 | 8/8 | Complete    | 2026-06-24 |
-| 4. 多响应分支与接口编辑 | 0/3 | Not started | - |
+| 4. 多响应分支与接口编辑 | 0/8 | Planned    |  |
 | 5. 模板化动态响应 | 0/3 | Not started | - |
 | 6. 故障注入 | 0/2 | Not started | - |
 | 7. 调用日志与命中归因 | 0/2 | Not started | - |
