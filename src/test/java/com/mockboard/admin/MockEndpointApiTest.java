@@ -3,15 +3,30 @@ package com.mockboard.admin;
 import com.mockboard.admin.dto.CreateMockEndpointRequest;
 import com.mockboard.admin.dto.MockEndpointCreateResponse;
 import com.mockboard.admin.dto.MockEndpointResponse;
+import com.mockboard.admin.dto.PatchEndpointEnabledRequest;
+import com.mockboard.admin.dto.UpdateMockEndpointRequest;
 import com.mockboard.domain.MockConfig;
+import com.mockboard.engine.matching.QueryMatchType;
+import com.mockboard.engine.routing.RouteRegistry;
+import com.mockboard.repository.GlobalSettingsRepository;
+import com.mockboard.repository.MockEndpointRepository;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.web.client.RestClient;
 
+import java.io.IOException;
+import java.net.ServerSocket;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -25,13 +40,38 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class MockEndpointApiTest {
 
+    private static final ParameterizedTypeReference<Map<String, Object>> JSON_MAP =
+            new ParameterizedTypeReference<>() {
+            };
+
+    private static int mockPort;
+
+    @DynamicPropertySource
+    static void registerMockPort(DynamicPropertyRegistry registry) {
+        mockPort = findFreePort();
+        registry.add("mock.port", () -> mockPort);
+    }
+
     @Value("${local.server.port}")
     int port;
+
+    @Autowired
+    MockEndpointRepository repository;
+
+    @Autowired
+    RouteRegistry routeRegistry;
+
+    @Autowired
+    GlobalSettingsRepository globalSettingsRepository;
 
     private final RestClient client = RestClient.create();
 
     private String base() {
         return "http://localhost:" + port + "/api/endpoints";
+    }
+
+    private RestClient mockClient() {
+        return RestClient.create("http://localhost:" + mockPort);
     }
 
     @Test
@@ -200,7 +240,259 @@ class MockEndpointApiTest {
         assertThat(status.is2xxSuccessful()).isFalse();
     }
 
+    @Test
+    void putUpdatesEndpoint() {
+        String path = "/put-update-" + UUID.randomUUID();
+        String branchAId = UUID.randomUUID().toString();
+        String branchBId = UUID.randomUUID().toString();
+        MockConfig createConfig = new MockConfig(
+                null,
+                List.of(
+                        branch("A", branchAId, true, true, null, "{\"from\":\"A\"}"),
+                        branch(
+                                "B",
+                                branchBId,
+                                true,
+                                false,
+                                List.of(new MockConfig.QueryRule("tier", QueryMatchType.EXACT, "vip")),
+                                "{\"from\":\"B-old\"}")),
+                null,
+                null,
+                null,
+                null,
+                null);
+
+        ResponseEntity<MockEndpointCreateResponse> created =
+                client.post().uri(base())
+                        .body(new CreateMockEndpointRequest("GET", path, createConfig, 5, true))
+                        .retrieve()
+                        .toEntity(MockEndpointCreateResponse.class);
+
+        assertThat(created.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        MockEndpointResponse endpoint = created.getBody().endpoint();
+
+        MockConfig updatedConfig = new MockConfig(
+                null,
+                List.of(
+                        branch("A", branchAId, true, true, null, "{\"from\":\"A\"}"),
+                        branch(
+                                "B",
+                                branchBId,
+                                true,
+                                false,
+                                List.of(new MockConfig.QueryRule("tier", QueryMatchType.EXACT, "vip")),
+                                "{\"from\":\"B-new\"}")),
+                null,
+                null,
+                null,
+                null,
+                null);
+        UpdateMockEndpointRequest update = new UpdateMockEndpointRequest(
+                "GET", path, updatedConfig, 5, true, endpoint.version());
+
+        ResponseEntity<MockEndpointResponse> updated =
+                client.put().uri(base() + "/" + endpoint.id())
+                        .body(update)
+                        .retrieve()
+                        .toEntity(MockEndpointResponse.class);
+
+        assertThat(updated.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(updated.getBody().config().responses().stream()
+                        .filter(b -> branchBId.equals(b.id()))
+                        .findFirst()
+                        .orElseThrow()
+                        .body())
+                .isEqualTo("{\"from\":\"B-new\"}");
+
+        Hit hit = mockClient().get().uri(path + "?tier=vip")
+                .exchange((req, res) -> new Hit(res.getStatusCode(), res.bodyTo(String.class)));
+
+        assertThat(hit.status().value()).isEqualTo(200);
+        assertThat(hit.body()).isEqualTo("{\"from\":\"B-new\"}");
+    }
+
+    @Test
+    void putConflictReturns409() {
+        String path = "/put-conflict-" + UUID.randomUUID();
+        ResponseEntity<MockEndpointCreateResponse> created =
+                client.post().uri(base())
+                        .body(new CreateMockEndpointRequest(
+                                "GET", path, new MockConfig("conflict"), null, true))
+                        .retrieve()
+                        .toEntity(MockEndpointCreateResponse.class);
+
+        MockEndpointResponse endpoint = created.getBody().endpoint();
+        long staleVersion = 0L;
+
+        UpdateMockEndpointRequest successfulUpdate = new UpdateMockEndpointRequest(
+                "GET", path, new MockConfig("conflict v2"), null, true, endpoint.version());
+        client.put().uri(base() + "/" + endpoint.id())
+                .body(successfulUpdate)
+                .retrieve()
+                .toBodilessEntity();
+
+        ResponseEntity<String> conflict = client.put()
+                .uri(base() + "/" + endpoint.id())
+                .contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(new UpdateMockEndpointRequest(
+                        "GET", path, new MockConfig("conflict v3"), null, true, staleVersion))
+                .exchange((req, res) -> ResponseEntity
+                        .status(res.getStatusCode())
+                        .headers(res.getHeaders())
+                        .body(new String(res.getBody().readAllBytes())));
+
+        assertThat(conflict.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(conflict.getBody()).contains("\"code\":\"VERSION_CONFLICT\"");
+    }
+
+    @Test
+    void deleteEndpoint() {
+        prepareDefaultMockMissFallback();
+        String path = "/delete-me-" + UUID.randomUUID();
+        ResponseEntity<MockEndpointCreateResponse> created =
+                client.post().uri(base())
+                        .body(new CreateMockEndpointRequest(
+                                "GET", path, new MockConfig(null, "{\"gone\":true}", "application/json"), null, true))
+                        .retrieve()
+                        .toEntity(MockEndpointCreateResponse.class);
+
+        UUID id = created.getBody().endpoint().id();
+
+        Hit beforeDelete = mockClient().get().uri(path)
+                .exchange((req, res) -> new Hit(res.getStatusCode(), res.bodyTo(String.class)));
+        assertThat(beforeDelete.status().value()).isEqualTo(200);
+        assertThat(beforeDelete.body()).isEqualTo("{\"gone\":true}");
+
+        HttpStatusCode deleteStatus = client.delete().uri(base() + "/" + id)
+                .exchange((req, res) -> res.getStatusCode());
+        assertThat(deleteStatus).isEqualTo(HttpStatus.NO_CONTENT);
+
+        Probe afterDelete = mockClient().get().uri(path)
+                .exchange((req, res) -> new Probe(res.getStatusCode(), res.bodyTo(JSON_MAP)));
+        assertThat(afterDelete.status().value()).isEqualTo(404);
+        assertThat(afterDelete.body()).containsEntry("error", "no mock matched");
+
+        HttpStatusCode adminGet = client.get().uri(base() + "/" + id)
+                .exchange((req, res) -> res.getStatusCode());
+        assertThat(adminGet).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void patchEnabled() {
+        prepareDefaultMockMissFallback();
+        String path = "/patch-enabled-" + UUID.randomUUID();
+        ResponseEntity<MockEndpointCreateResponse> created =
+                client.post().uri(base())
+                        .body(new CreateMockEndpointRequest(
+                                "GET", path, new MockConfig(null, "{\"enabled\":true}", "application/json"), null, true))
+                        .retrieve()
+                        .toEntity(MockEndpointCreateResponse.class);
+
+        UUID id = created.getBody().endpoint().id();
+
+        Hit enabledHit = mockClient().get().uri(path)
+                .exchange((req, res) -> new Hit(res.getStatusCode(), res.bodyTo(String.class)));
+        assertThat(enabledHit.status().value()).isEqualTo(200);
+
+        ResponseEntity<MockEndpointResponse> disabled = client.patch()
+                .uri(base() + "/" + id)
+                .body(new PatchEndpointEnabledRequest(false))
+                .retrieve()
+                .toEntity(MockEndpointResponse.class);
+        assertThat(disabled.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(disabled.getBody().enabled()).isFalse();
+
+        Probe disabledHit = mockClient().get().uri(path)
+                .exchange((req, res) -> new Probe(res.getStatusCode(), res.bodyTo(JSON_MAP)));
+        assertThat(disabledHit.status().value()).isEqualTo(404);
+        assertThat(disabledHit.body()).containsEntry("error", "no mock matched");
+
+        ResponseEntity<MockEndpointResponse> reenabled = client.patch()
+                .uri(base() + "/" + id)
+                .body(new PatchEndpointEnabledRequest(true))
+                .retrieve()
+                .toEntity(MockEndpointResponse.class);
+        assertThat(reenabled.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(reenabled.getBody().enabled()).isTrue();
+
+        Hit enabledAgain = mockClient().get().uri(path)
+                .exchange((req, res) -> new Hit(res.getStatusCode(), res.bodyTo(String.class)));
+        assertThat(enabledAgain.status().value()).isEqualTo(200);
+        assertThat(enabledAgain.body()).isEqualTo("{\"enabled\":true}");
+    }
+
+    @Test
+    void putRequiresExactlyOneDefault() {
+        String path = "/two-defaults-" + UUID.randomUUID();
+        String branchAId = UUID.randomUUID().toString();
+        String branchBId = UUID.randomUUID().toString();
+        ResponseEntity<MockEndpointCreateResponse> created =
+                client.post().uri(base())
+                        .body(new CreateMockEndpointRequest(
+                                "GET", path, new MockConfig("single default"), null, true))
+                        .retrieve()
+                        .toEntity(MockEndpointCreateResponse.class);
+
+        MockEndpointResponse endpoint = created.getBody().endpoint();
+        MockConfig invalidConfig = new MockConfig(
+                null,
+                List.of(
+                        branch("A", branchAId, true, true, null, "{\"a\":1}"),
+                        branch("B", branchBId, true, true, null, "{\"b\":1}")),
+                null,
+                null,
+                null,
+                null,
+                null);
+
+        HttpStatusCode status = client.put().uri(base() + "/" + endpoint.id())
+                .body(new UpdateMockEndpointRequest("GET", path, invalidConfig, null, true, endpoint.version()))
+                .exchange((req, res) -> res.getStatusCode());
+
+        assertThat(status).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    private MockConfig.ResponseBranch branch(
+            String name,
+            String id,
+            boolean enabled,
+            boolean isDefault,
+            List<MockConfig.QueryRule> queryRules,
+            String body) {
+        return new MockConfig.ResponseBranch(
+                id, name, enabled, null, isDefault, queryRules, null, null, null, "application/json", null, body);
+    }
+
+    private record Hit(HttpStatusCode status, String body) {
+    }
+
+    private record Probe(HttpStatusCode status, Map<String, Object> body) {
+    }
+
+    private static int findFreePort() {
+        try (ServerSocket socket = new ServerSocket(0)) {
+            return socket.getLocalPort();
+        } catch (IOException e) {
+            throw new IllegalStateException("No free port for mock.port", e);
+        }
+    }
+
     private MockEndpointResponse[] listEndpoints() {
         return client.get().uri(base()).retrieve().toEntity(MockEndpointResponse[].class).getBody();
+    }
+
+    /** FallbackDispatchIT pollutes the shared file DB; reset before miss-path assertions. */
+    private void prepareDefaultMockMissFallback() {
+        repository.findAll().stream()
+                .filter(e -> "ANY".equals(e.getMethod()) && "/**".equals(e.getPath()))
+                .forEach(repository::delete);
+        globalSettingsRepository.findById(1L).ifPresent(settings -> {
+            settings.setFallbackStatus(null);
+            settings.setFallbackBody(null);
+            settings.setFallbackContentType(null);
+            globalSettingsRepository.save(settings);
+        });
+        routeRegistry.rebuild();
     }
 }

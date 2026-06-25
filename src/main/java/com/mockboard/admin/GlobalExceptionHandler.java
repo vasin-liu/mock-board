@@ -1,6 +1,7 @@
 package com.mockboard.admin;
 
 import jakarta.persistence.EntityNotFoundException;
+import jakarta.persistence.OptimisticLockException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -31,6 +32,15 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ProblemDetail handleNotFound(EntityNotFoundException ex) {
         ProblemDetail detail = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
         detail.setTitle("Resource Not Found");
+        return detail;
+    }
+
+    @ExceptionHandler(OptimisticLockException.class)
+    public ProblemDetail handleOptimisticLock(OptimisticLockException ex) {
+        ProblemDetail detail = ProblemDetail.forStatusAndDetail(
+                HttpStatus.CONFLICT, "Configuration was modified by another user");
+        detail.setTitle("Conflict");
+        detail.setProperty("code", "VERSION_CONFLICT");
         return detail;
     }
 
