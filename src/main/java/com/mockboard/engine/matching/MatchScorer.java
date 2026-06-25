@@ -17,10 +17,10 @@ public final class MatchScorer {
         return routeMethod.equalsIgnoreCase(requestMethod) ? 0 : Integer.MAX_VALUE;
     }
 
-    public static Comparator<IndexedRoute> winnerOrder(String requestMethod) {
-        return Comparator.comparingInt((IndexedRoute route) -> methodScore(route.method(), requestMethod))
-                .thenComparingInt(IndexedRoute::pathSpecificityScore)
-                .thenComparingInt(IndexedRoute::priority)
-                .thenComparing(IndexedRoute::sortId);
+    public static Comparator<IndexedEndpoint> winnerOrder(String requestMethod) {
+        return Comparator.comparingInt((IndexedEndpoint endpoint) -> methodScore(endpoint.method(), requestMethod))
+                .thenComparingInt(IndexedEndpoint::pathSpecificityScore)
+                .thenComparingInt(IndexedEndpoint::priority)
+                .thenComparing(IndexedEndpoint::sortId);
     }
 }

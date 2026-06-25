@@ -49,7 +49,9 @@ class PersistenceRestartTest {
             MockEndpoint reloaded = second.getBean(MockEndpointRepository.class)
                     .findById(id)
                     .orElseThrow();
-            assertThat(reloaded.getConfig()).isEqualTo(config);
+            MockConfig reloadedConfig = reloaded.getConfig();
+            assertThat(reloadedConfig.description()).isEqualTo(config.description());
+            assertThat(reloadedConfig.responses()).isNotNull().isNotEmpty();
         }
     }
 

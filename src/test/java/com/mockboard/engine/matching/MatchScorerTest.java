@@ -10,56 +10,57 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class MatchScorerTest {
 
-    private static final Comparator<IndexedRoute> GET_ORDER = MatchScorer.winnerOrder("GET");
+    private static final Comparator<IndexedEndpoint> GET_ORDER = MatchScorer.winnerOrder("GET");
 
     @Test
     void exactPathBeatsParamAtSamePriority() {
-        IndexedRoute exact = route("GET", "/users/me", 5, 0, "b");
-        IndexedRoute param = route("GET", "/users/{id}", 1, 20, "a");
+        IndexedEndpoint exact = route("GET", "/users/me", 5, 0, "b");
+        IndexedEndpoint param = route("GET", "/users/{id}", 1, 20, "a");
         assertThat(winner(GET_ORDER, exact, param)).isEqualTo(exact);
     }
 
     @Test
     void singleWildcardBeatsParamForUsers42() {
-        IndexedRoute star = route("GET", "/users/*", 1, 10, "a");
-        IndexedRoute param = route("GET", "/users/{id}", 5, 20, "b");
+        IndexedEndpoint star = route("GET", "/users/*", 1, 10, "a");
+        IndexedEndpoint param = route("GET", "/users/{id}", 5, 20, "b");
         assertThat(winner(GET_ORDER, star, param)).isEqualTo(star);
     }
 
     @Test
     void singleSegmentWildcardBeatsDoubleStar() {
-        IndexedRoute single = route("GET", "/a/*/c", 5, 30, "a");
-        IndexedRoute dbl = route("GET", "/a/**", 5, 50, "b");
+        IndexedEndpoint single = route("GET", "/a/*/c", 5, 30, "a");
+        IndexedEndpoint dbl = route("GET", "/a/**", 5, 50, "b");
         assertThat(winner(GET_ORDER, single, dbl)).isEqualTo(single);
     }
 
     @Test
     void exactMethodBeatsAny() {
-        IndexedRoute exactMethod = route("GET", "/x", 5, 0, "a");
-        IndexedRoute anyMethod = route("ANY", "/x", 5, 0, "b");
+        IndexedEndpoint exactMethod = route("GET", "/x", 5, 0, "a");
+        IndexedEndpoint anyMethod = route("ANY", "/x", 5, 0, "b");
         assertThat(winner(GET_ORDER, exactMethod, anyMethod)).isEqualTo(exactMethod);
     }
 
     @Test
     void uuidLexTieBreaksEqualScores() {
-        IndexedRoute a = route("GET", "/tie", 3, 0, "00000000-0000-0000-0000-00000000000b");
-        IndexedRoute b = route("GET", "/tie", 3, 0, "00000000-0000-0000-0000-00000000000a");
+        IndexedEndpoint a = route("GET", "/tie", 3, 0, "00000000-0000-0000-0000-00000000000b");
+        IndexedEndpoint b = route("GET", "/tie", 3, 0, "00000000-0000-0000-0000-00000000000a");
         assertThat(winner(GET_ORDER, a, b)).isEqualTo(b);
     }
 
     @Test
     void catchallAnyDoubleStarSortsAfterSpecificRoutes() {
-        IndexedRoute specific = route("GET", "/users/me", 5, 0, "a");
-        IndexedRoute catchall = route("ANY", "/**", 99, 50, "z");
+        IndexedEndpoint specific = route("GET", "/users/me", 5, 0, "a");
+        IndexedEndpoint catchall = route("ANY", "/**", 99, 50, "z");
         assertThat(winner(GET_ORDER, specific, catchall)).isEqualTo(specific);
     }
 
-    private static IndexedRoute winner(Comparator<IndexedRoute> order, IndexedRoute left, IndexedRoute right) {
+    private static IndexedEndpoint winner(
+            Comparator<IndexedEndpoint> order, IndexedEndpoint left, IndexedEndpoint right) {
         return order.compare(left, right) <= 0 ? left : right;
     }
 
-    private static IndexedRoute route(String method, String path, int priority, int pathScore, String sortId) {
-        return new IndexedRoute(
+    private static IndexedEndpoint route(String method, String path, int priority, int pathScore, String sortId) {
+        return new IndexedEndpoint(
                 UUID.randomUUID(),
                 method,
                 path,
@@ -68,11 +69,6 @@ class MatchScorerTest {
                 pathScore,
                 priority,
                 sortId,
-                List.of(),
-                List.of(),
-                null,
-                null,
-                null,
-                null);
+                List.of());
     }
 }

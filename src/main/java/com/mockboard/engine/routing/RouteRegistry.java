@@ -1,16 +1,17 @@
 package com.mockboard.engine.routing;
 
+import com.mockboard.admin.EndpointMigrationRunner;
 import com.mockboard.domain.GlobalSettings;
 import com.mockboard.domain.MockConfig;
 import com.mockboard.domain.MockEndpoint;
 import com.mockboard.engine.matching.BodyMatchType;
 import com.mockboard.engine.matching.FallbackConfig;
 import com.mockboard.engine.matching.HeaderMatcher;
-import com.mockboard.engine.matching.IndexedRoute;
+import com.mockboard.engine.matching.IndexedBranch;
+import com.mockboard.engine.matching.IndexedEndpoint;
 import com.mockboard.engine.matching.PathPatternClassifier;
 import com.mockboard.engine.matching.PathType;
 import com.mockboard.engine.matching.QueryMatcher;
-import com.mockboard.admin.EndpointMigrationRunner;
 import com.mockboard.repository.GlobalSettingsRepository;
 import com.mockboard.repository.MockEndpointRepository;
 import org.slf4j.Logger;
@@ -23,6 +24,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 import java.util.concurrent.atomic.AtomicReference;
@@ -64,34 +66,72 @@ public class RouteRegistry {
     }
 
     public void rebuild() {
-        List<IndexedRoute> routes = new ArrayList<>();
+        List<IndexedEndpoint> endpoints = new ArrayList<>();
         for (MockEndpoint endpoint : repository.findByEnabledTrue()) {
             try {
-                routes.add(toIndexedRoute(endpoint));
+                toIndexedEndpoint(endpoint).ifPresent(endpoints::add);
             } catch (IllegalArgumentException ex) {
                 log.error("Skipping endpoint {} due to invalid path pattern: {}", endpoint.getId(), ex.getMessage());
             }
         }
-        routes.sort(Comparator.comparingInt(IndexedRoute::pathSpecificityScore)
-                .thenComparingInt(IndexedRoute::priority)
-                .thenComparing(IndexedRoute::sortId));
+        endpoints.sort(Comparator.comparingInt(IndexedEndpoint::pathSpecificityScore)
+                .thenComparingInt(IndexedEndpoint::priority)
+                .thenComparing(IndexedEndpoint::sortId));
 
         FallbackConfig fallback = globalSettingsRepository.findById(1L)
                 .map(this::toFallback)
                 .orElse(new FallbackConfig(null, null, null));
 
-        routingRef.set(new RoutingTable(routes, fallback, objectMapper));
+        routingRef.set(new RoutingTable(endpoints, fallback, objectMapper));
     }
 
-    private IndexedRoute toIndexedRoute(MockEndpoint endpoint) {
+    private Optional<IndexedEndpoint> toIndexedEndpoint(MockEndpoint endpoint) {
+        MockConfig config = endpoint.getConfig() != null ? endpoint.getConfig() : new MockConfig(null);
+        List<MockConfig.ResponseBranch> responses =
+                config.responses() != null ? config.responses() : List.of();
+        if (responses.isEmpty()) {
+            log.warn("Skipping endpoint {} — no responses[] branches configured", endpoint.getId());
+            return Optional.empty();
+        }
+
+        boolean hasEnabledBranch = responses.stream().anyMatch(MockConfig.ResponseBranch::enabled);
+        if (!hasEnabledBranch) {
+            return Optional.empty();
+        }
+
         String normalizedPath = PathNormalizer.normalize(endpoint.getPath());
         PathType pathType = PathPatternClassifier.classify(normalizedPath);
         PathPatternClassifier.validate(normalizedPath);
         Object compiled = PathPatternClassifier.compile(normalizedPath, pathType);
         int pathScore = PathPatternClassifier.specificityScore(normalizedPath, pathType);
-        MockConfig config = endpoint.getConfig() != null ? endpoint.getConfig() : new MockConfig(null);
 
-        return new IndexedRoute(
+        List<IndexedBranch> branches = new ArrayList<>();
+        for (int i = 0; i < responses.size(); i++) {
+            MockConfig.ResponseBranch rb = responses.get(i);
+            branches.add(new IndexedBranch(
+                    rb.id(),
+                    i,
+                    rb.enabled(),
+                    rb.isDefault(),
+                    rb.queryRules() == null
+                            ? List.of()
+                            : rb.queryRules().stream()
+                                    .map(QueryMatcher.CompiledQueryRule::from)
+                                    .toList(),
+                    rb.headerRules() == null
+                            ? List.of()
+                            : rb.headerRules().stream()
+                                    .map(HeaderMatcher.CompiledHeaderRule::from)
+                                    .toList(),
+                    rb.bodyRule(),
+                    compileBodyRegex(rb.bodyRule()),
+                    rb.statusCode() != null ? rb.statusCode() : 200,
+                    rb.contentType(),
+                    rb.headers() != null ? List.copyOf(rb.headers()) : List.of(),
+                    rb.body()));
+        }
+
+        return Optional.of(new IndexedEndpoint(
                 endpoint.getId(),
                 endpoint.getMethod(),
                 normalizedPath,
@@ -100,20 +140,7 @@ public class RouteRegistry {
                 pathScore,
                 endpoint.getPriority(),
                 endpoint.getId().toString(),
-                config.effectiveQueryRules() == null
-                        ? List.of()
-                        : config.effectiveQueryRules().stream()
-                                .map(QueryMatcher.CompiledQueryRule::from)
-                                .toList(),
-                config.effectiveHeaderRules() == null
-                        ? List.of()
-                        : config.effectiveHeaderRules().stream()
-                                .map(HeaderMatcher.CompiledHeaderRule::from)
-                                .toList(),
-                config.effectiveBodyRule(),
-                compileBodyRegex(config.effectiveBodyRule()),
-                config.effectiveBody(),
-                config.effectiveContentType());
+                branches));
     }
 
     private FallbackConfig toFallback(GlobalSettings settings) {

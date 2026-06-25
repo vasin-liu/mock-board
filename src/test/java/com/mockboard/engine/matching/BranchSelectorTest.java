@@ -104,7 +104,16 @@ class BranchSelectorTest {
     }
 
     private Optional<IndexedBranch> select(List<IndexedBranch> branches, MatchRequest request) {
-        IndexedEndpoint endpoint = new IndexedEndpoint(UUID.randomUUID(), "GET", "/test", branches);
+        IndexedEndpoint endpoint = new IndexedEndpoint(
+                UUID.randomUUID(),
+                "GET",
+                "/test",
+                PathType.EXACT,
+                null,
+                0,
+                5,
+                UUID.randomUUID().toString(),
+                branches);
         return BranchSelector.select(endpoint, request, objectMapper);
     }
 

@@ -10,4 +10,14 @@ public record IndexedEndpoint(
         UUID endpointId,
         String method,
         String path,
-        List<IndexedBranch> branches) {}
+        PathType pathType,
+        Object compiledPathMatcher,
+        int pathSpecificityScore,
+        int priority,
+        String sortId,
+        List<IndexedBranch> branches) {
+
+    public IndexedEndpoint {
+        branches = List.copyOf(branches);
+    }
+}
