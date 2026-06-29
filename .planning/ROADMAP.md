@@ -14,7 +14,7 @@
 - [x] **Phase 1: 持久化地基与工程骨架** - Spring Boot 4.1/JDK21 骨架 + JPA/H2/Flyway 存储抽象,团队共享
 - [x] **Phase 2: 端到端最小骨架** - UI 建简单接口 + catch-all 分发 + 静态响应 + 保存即生效
 - [x] **Phase 3: 多维匹配引擎与优先级** - method/path/query/header/body 匹配 + 确定性优先级 + 兜底 (completed 2026-06-24)
-- [ ] **Phase 4: 多响应分支与接口编辑** - 一接口多分支按命中返回 + 状态/头 + 编辑删除
+- [x] **Phase 4: 多响应分支与接口编辑** - 一接口多分支按命中返回 + 状态/头 + 编辑删除 (completed 2026-06-25)
 - [ ] **Phase 5: 模板化动态响应** - 引用请求变量 + Faker 假数据 + 模板编辑器
 - [ ] **Phase 6: 故障注入** - 延迟/错误注入,且延迟不阻塞服务线程
 - [ ] **Phase 7: 调用日志与命中归因** - 异步有界日志 + "为何命中" 检视
@@ -150,26 +150,26 @@ Plans:
 Plans:
 **Wave 1**
 
-- [ ] 04-01-PLAN.md — MockConfig responses[] schema + startup migration runner (Wave 1)
-- [ ] 04-02-PLAN.md — BranchScorer + BranchSelector unit tests (Wave 1)
+- [x] 04-01-PLAN.md — MockConfig responses[] schema + startup migration runner (Wave 1)
+- [x] 04-02-PLAN.md — BranchScorer + BranchSelector unit tests (Wave 1)
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
-- [ ] 04-03-PLAN.md — IndexedEndpoint + RoutingTable two-stage match + RouteRegistry refactor (Wave 2)
-- [ ] 04-04-PLAN.md — MockDispatchFilter branch status/headers + BranchDispatchIT (Wave 2)
+- [x] 04-03-PLAN.md — IndexedEndpoint + RoutingTable two-stage match + RouteRegistry refactor (Wave 2)
+- [x] 04-04-PLAN.md — MockDispatchFilter branch status/headers + BranchDispatchIT (Wave 2)
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
-- [ ] 04-05-PLAN.md — PUT/DELETE/PATCH admin API + optimistic lock 409 (Wave 3)
-- [ ] 04-06-PLAN.md — Response header validation + branch invariants on save (Wave 3)
+- [x] 04-05-PLAN.md — PUT/DELETE/PATCH admin API + optimistic lock 409 (Wave 3)
+- [x] 04-06-PLAN.md — Response header validation + branch invariants on save (Wave 3)
 
 **Wave 4** *(blocked on Wave 3 completion)*
 
-- [ ] 04-07-PLAN.md — EndpointDrawer 960px shell + branch sidebar + branch detail (Wave 4)
+- [x] 04-07-PLAN.md — EndpointDrawer 960px shell + branch sidebar + branch detail (Wave 4)
 
 **Wave 5** *(blocked on Wave 4 completion)*
 
-- [ ] 04-08-PLAN.md — EndpointTable actions + API client + Playwright D-43 E2E (Wave 5)
+- [x] 04-08-PLAN.md — EndpointTable actions + API client + Playwright D-43 E2E (Wave 5)
 
 **UI hint**: yes
 
@@ -185,13 +185,25 @@ Plans:
   2. 模板可调用内置函数与 Faker 生成假数据
   3. UI 提供带语法高亮的模板编辑器,编译后的模板按版本缓存
 
-**Plans**: TBD
+**Plans**: 4 plans
 
 Plans:
 
-- [ ] 05-01: Handlebars 模板渲染管线 + 请求变量上下文 + 编译缓存
-- [ ] 05-02: Datafaker 与内置函数 helper
-- [ ] 05-03: UI 模板编辑器(Monaco)
+**Wave 1**
+
+- [ ] 05-01-PLAN.md — Handlebars pipeline + bodyMode + request helpers (query/header/body/method/path) + dispatch (Wave 1)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
+- [ ] 05-04-PLAN.md — urlParam path capture + PathMatcher extraction + extended dispatch IT (Wave 2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+
+- [ ] 05-02-PLAN.md — Faker + time helpers + render timeout + admin branchId ProblemDetail (Wave 3)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+
+- [ ] 05-03-PLAN.md — UI Segmented/Monaco/速查 + Playwright D-46–D-48 E2E (Wave 4)
 
 **UI hint**: yes
 
@@ -247,7 +259,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7
 | 1. 持久化地基与工程骨架 | 6/6 | Complete | 2026-06-22 |
 | 2. 端到端最小骨架 | 7/7 | Complete | 2026-06-23 |
 | 3. 多维匹配引擎与优先级 | 8/8 | Complete    | 2026-06-24 |
-| 4. 多响应分支与接口编辑 | 0/8 | Planned    |  |
+| 4. 多响应分支与接口编辑 | 8/8 | Complete    | 2026-06-25 |
 | 5. 模板化动态响应 | 0/3 | Not started | - |
 | 6. 故障注入 | 0/2 | Not started | - |
 | 7. 调用日志与命中归因 | 0/2 | Not started | - |
