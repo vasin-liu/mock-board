@@ -2,19 +2,19 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-current_phase: 6
-current_phase_name: 故障注入
+current_phase: 7
+current_phase_name: 调用日志与命中归因
 status: executing
 stopped_at: Phase 6 context gathered
-last_updated: "2026-06-30T06:36:36.272Z"
+last_updated: "2026-06-30T09:54:48.883Z"
 last_activity: 2026-06-30
-last_activity_desc: Phase 05 complete, transitioned to Phase 6
+last_activity_desc: Phase 6 complete, transitioned to Phase 7
 progress:
   total_phases: 7
-  completed_phases: 5
-  total_plans: 33
-  completed_plans: 33
-  percent: 71
+  completed_phases: 6
+  total_plans: 37
+  completed_plans: 37
+  percent: 86
 ---
 
 # Project State
@@ -24,14 +24,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-06-19)
 
 **Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
-**Current focus:** Phase 05 — template-dynamic-response
+**Current focus:** Phase 06 — fault-injection
 
 ## Current Position
 
-Phase: 6 — 故障注入
+Phase: 7 — 调用日志与命中归因
 Plan: Not started
-Status: Ready to execute
-Last activity: 2026-06-30 — Phase 05 complete, transitioned to Phase 6
+Status: Executing Phase 06
+Last activity: 2026-06-30 — Phase 6 complete, transitioned to Phase 7
 
 Progress: [██████████] Phase 2 complete (7/7 plans)
 

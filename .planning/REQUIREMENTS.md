@@ -38,9 +38,9 @@
 
 ### Fault Injection（故障注入）
 
-- [ ] **FAULT-01**: 可为响应配置固定延迟
-- [ ] **FAULT-02**: 可注入自定义错误码/异常响应
-- [ ] **FAULT-03**: 延迟实现不阻塞服务线程（异步，避免线程池/载体饥饿）
+- [x] **FAULT-01**: 可为响应配置固定延迟
+- [x] **FAULT-02**: 可注入自定义错误码/异常响应
+- [x] **FAULT-03**: 延迟实现不阻塞服务线程（异步，避免线程池/载体饥饿）
 
 ### Persistence & Sharing（持久化与共享）
 
@@ -120,9 +120,9 @@
 | RESP-03 | Phase 4 | Complete |
 | DYN-01 | Phase 5 | Complete |
 | DYN-02 | Phase 5 | Complete |
-| FAULT-01 | Phase 6 | Pending |
-| FAULT-02 | Phase 6 | Pending |
-| FAULT-03 | Phase 6 | Pending |
+| FAULT-01 | Phase 6 | Complete |
+| FAULT-02 | Phase 6 | Complete |
+| FAULT-03 | Phase 6 | Complete |
 | LOG-01 | Phase 7 | Pending |
 | LOG-02 | Phase 7 | Pending |
 | LOG-03 | Phase 7 | Pending |
