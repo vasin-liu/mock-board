@@ -11,6 +11,7 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -42,8 +43,15 @@ public final class RoutingTable {
                         ep.path(),
                         request.normalizedPath()))
                 .min(order)
-                .flatMap(ep -> BranchSelector.select(ep, request, objectMapper)
-                        .map(branch -> MatchResult.from(ep, branch)));
+                .flatMap(ep -> {
+                    Map<String, String> urlParams =
+                            PathMatcher.extractUrlParams(
+                                    ep.pathType(),
+                                    ep.compiledPathMatcher(),
+                                    request.normalizedPath());
+                    return BranchSelector.select(ep, request, objectMapper)
+                            .map(branch -> MatchResult.from(ep, branch, urlParams));
+                });
     }
 
     /** Backward-compatible exact-path bridge until dispatch filter migrates fully. */

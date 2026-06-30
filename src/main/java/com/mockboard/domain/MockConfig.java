@@ -1,11 +1,13 @@
 package com.mockboard.domain;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.mockboard.admin.validation.AssertNoDuplicateHeaderLines;
 import com.mockboard.engine.matching.BodyMatchType;
 import com.mockboard.engine.matching.HeaderMatchType;
 import com.mockboard.engine.matching.JsonSemanticMode;
 import com.mockboard.engine.matching.QueryMatchType;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -47,6 +49,18 @@ public record MockConfig(
         this(description, null, body, contentType, null, null, null);
     }
 
+    /** Response body interpretation: static literal or Handlebars template (D-02/D-03). */
+    public enum BodyMode {
+        @JsonProperty("static")
+        STATIC,
+        @JsonProperty("template")
+        TEMPLATE;
+
+        public static BodyMode normalize(BodyMode mode) {
+            return mode != null ? mode : STATIC;
+        }
+    }
+
     /** Single default branch used when clients omit {@code responses[]} on create (Open Q6). */
     public static ResponseBranch emptyDefaultBranch() {
         return new ResponseBranch(
@@ -55,6 +69,7 @@ public record MockConfig(
                 true,
                 null,
                 true,
+                null,
                 null,
                 null,
                 null,
@@ -85,6 +100,7 @@ public record MockConfig(
                         source.bodyRule(),
                         null,
                         source.contentType(),
+                        null,
                         null,
                         source.body());
         return new MockConfig(
@@ -160,7 +176,16 @@ public record MockConfig(
             @Min(100) @Max(599) Integer statusCode,
             @Pattern(regexp = "^[\\w.+-]+/[\\w.+-]+$") String contentType,
             @Valid @AssertNoDuplicateHeaderLines @Size(max = 64) List<ResponseHeader> headers,
-            @Size(max = 1_048_576) String body) {}
+            @Schema(
+                            description = "Response body mode: static literal or Handlebars template",
+                            allowableValues = {"static", "template"},
+                            example = "template")
+                    BodyMode bodyMode,
+            @Schema(
+                            description = "Response body; Handlebars when bodyMode=template",
+                            example = "{\"name\":\"{{faker 'name.fullName'}}\"}")
+                    @Size(max = 1_048_576)
+                    String body) {}
 
     public record ResponseHeader(@NotBlank String name, @Size(max = 4096) String value) {}
 

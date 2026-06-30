@@ -1,6 +1,7 @@
 package com.mockboard.dispatch;
 
 import com.mockboard.engine.routing.RouteRegistry;
+import com.mockboard.engine.template.TemplateRenderService;
 import jakarta.servlet.DispatcherType;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
@@ -25,9 +26,11 @@ public class MockDispatchFilterConfig {
             @Value("${mock.port:8081}") int mockPort,
             RouteRegistry registry,
             RequestBodyReader bodyReader,
+            TemplateRenderService templateRenderService,
             ObjectMapper objectMapper) {
         FilterRegistrationBean<MockDispatchFilter> registration = new FilterRegistrationBean<>();
-        registration.setFilter(new MockDispatchFilter(mockPort, registry, bodyReader, objectMapper));
+        registration.setFilter(
+                new MockDispatchFilter(mockPort, registry, bodyReader, templateRenderService, objectMapper));
         registration.addUrlPatterns("/*");
         registration.setOrder(Ordered.HIGHEST_PRECEDENCE);
         registration.setDispatcherTypes(EnumSet.of(DispatcherType.REQUEST, DispatcherType.ERROR));

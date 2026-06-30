@@ -8,10 +8,15 @@ import com.mockboard.engine.matching.MatchResult;
 import com.mockboard.engine.routing.PathNormalizer;
 import com.mockboard.engine.routing.RouteRegistry;
 import com.mockboard.engine.routing.RoutingTable;
+import com.mockboard.engine.template.TemplateContext;
+import com.mockboard.engine.template.TemplateRenderException;
+import com.mockboard.engine.template.TemplateRenderService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.web.filter.OncePerRequestFilter;
 import tools.jackson.databind.ObjectMapper;
 
@@ -33,19 +38,27 @@ import java.util.Optional;
  */
 public class MockDispatchFilter extends OncePerRequestFilter {
 
+    private static final Logger log = LoggerFactory.getLogger(MockDispatchFilter.class);
+
     static final String MATCHED_ENDPOINT_ID_ATTR = "mockboard.matchedEndpointId";
     static final String MATCHED_BRANCH_ID_ATTR = "mockboard.matchedBranchId";
 
     private final int mockPort;
     private final RouteRegistry registry;
     private final RequestBodyReader bodyReader;
+    private final TemplateRenderService templateRenderService;
     private final ObjectMapper objectMapper;
 
     public MockDispatchFilter(
-            int mockPort, RouteRegistry registry, RequestBodyReader bodyReader, ObjectMapper objectMapper) {
+            int mockPort,
+            RouteRegistry registry,
+            RequestBodyReader bodyReader,
+            TemplateRenderService templateRenderService,
+            ObjectMapper objectMapper) {
         this.mockPort = mockPort;
         this.registry = registry;
         this.bodyReader = bodyReader;
+        this.templateRenderService = templateRenderService;
         this.objectMapper = objectMapper;
     }
 
@@ -70,12 +83,26 @@ public class MockDispatchFilter extends OncePerRequestFilter {
             MatchResult result = hit.get();
             request.setAttribute(MATCHED_ENDPOINT_ID_ATTR, result.endpointId());
             request.setAttribute(MATCHED_BRANCH_ID_ATTR, result.branchId());
-            writeResponse(
-                    response,
-                    result.statusCode(),
-                    result.body(),
-                    result.contentType(),
-                    result.headers());
+            try {
+                String responseBody = resolveResponseBody(result, matchRequest);
+                writeResponse(
+                        response,
+                        result.statusCode(),
+                        responseBody,
+                        result.contentType(),
+                        result.headers());
+            } catch (TemplateRenderException ex) {
+                log.error(
+                        "Template render failed for endpoint {} branch {}",
+                        result.endpointId(),
+                        result.branchId(),
+                        ex);
+                response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                response.setContentType("application/json");
+                objectMapper.writeValue(
+                        response.getOutputStream(),
+                        Map.of("error", "template render failed", "message", ex.getMessage()));
+            }
             return;
         }
 
@@ -91,6 +118,24 @@ public class MockDispatchFilter extends OncePerRequestFilter {
         objectMapper.writeValue(
                 response.getOutputStream(),
                 Map.of("error", "no mock matched", "method", method, "path", path));
+    }
+
+    private String resolveResponseBody(MatchResult result, MatchRequest matchRequest) {
+        if (result.bodyMode() != MockConfig.BodyMode.TEMPLATE) {
+            return result.body();
+        }
+        try {
+            TemplateContext context = TemplateContext.of(matchRequest, result.urlParams());
+            return templateRenderService.render(
+                    result.endpointId(),
+                    result.endpointVersion(),
+                    result.branchId(),
+                    result.body(),
+                    context);
+        } catch (TemplateRenderException ex) {
+            log.error("Template render failed for endpoint {} branch {}", result.endpointId(), result.branchId(), ex);
+            throw ex;
+        }
     }
 
     private static Map<String, List<String>> queryParams(HttpServletRequest request) {
@@ -118,7 +163,7 @@ public class MockDispatchFilter extends OncePerRequestFilter {
         return headers;
     }
 
-    private static void writeResponse(
+    private void writeResponse(
             HttpServletResponse response,
             int status,
             String body,

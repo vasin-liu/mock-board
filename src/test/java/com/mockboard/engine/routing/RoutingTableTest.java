@@ -165,6 +165,7 @@ class RoutingTableTest {
             IndexedBranch... branches) {
         return new IndexedEndpoint(
                 UUID.randomUUID(),
+                1L,
                 method,
                 path,
                 type,
@@ -207,6 +208,7 @@ class RoutingTableTest {
                 200,
                 "application/json",
                 List.of(),
+                MockConfig.BodyMode.STATIC,
                 body);
     }
 

@@ -637,6 +637,92 @@ class MockEndpointApiTest {
         assertThat(status).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
+    @Test
+    void invalidTemplateReturns400WithBranchId() {
+        String path = "/invalid-template-" + UUID.randomUUID();
+        String branchId = UUID.randomUUID().toString();
+        MockConfig invalidConfig =
+                new MockConfig(
+                        null,
+                        List.of(
+                                new MockConfig.ResponseBranch(
+                                        branchId,
+                                        "main",
+                                        true,
+                                        null,
+                                        true,
+                                        null,
+                                        null,
+                                        null,
+                                        200,
+                                        "application/json",
+                                        null,
+                                        MockConfig.BodyMode.TEMPLATE,
+                                        "{{#if x}}y{{/if}}")),
+                        null,
+                        null,
+                        null,
+                        null,
+                        null);
+
+        ResponseEntity<String> response =
+                client.post()
+                        .uri(base())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .accept(MediaType.APPLICATION_PROBLEM_JSON)
+                        .body(new CreateMockEndpointRequest("GET", path, invalidConfig, null, true))
+                        .exchange(
+                                (req, res) ->
+                                        ResponseEntity.status(res.getStatusCode())
+                                                .body(new String(res.getBody().readAllBytes())));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).contains("\"branchId\":\"" + branchId + "\"");
+    }
+
+    @Test
+    void invalidFakerProviderReturns400WithBranchId() {
+        String path = "/invalid-faker-" + UUID.randomUUID();
+        String branchId = UUID.randomUUID().toString();
+        MockConfig invalidConfig =
+                new MockConfig(
+                        null,
+                        List.of(
+                                new MockConfig.ResponseBranch(
+                                        branchId,
+                                        "main",
+                                        true,
+                                        null,
+                                        true,
+                                        null,
+                                        null,
+                                        null,
+                                        200,
+                                        "application/json",
+                                        null,
+                                        MockConfig.BodyMode.TEMPLATE,
+                                        "{\"x\":\"{{faker 'evil.hack'}}\"}")),
+                        null,
+                        null,
+                        null,
+                        null,
+                        null);
+
+        ResponseEntity<String> response =
+                client.post()
+                        .uri(base())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .accept(MediaType.APPLICATION_PROBLEM_JSON)
+                        .body(new CreateMockEndpointRequest("GET", path, invalidConfig, null, true))
+                        .exchange(
+                                (req, res) ->
+                                        ResponseEntity.status(res.getStatusCode())
+                                                .body(new String(res.getBody().readAllBytes())));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).contains("\"branchId\":\"" + branchId + "\"");
+    }
+
     private MockConfig.ResponseBranch branch(
             String name,
             String id,
@@ -669,6 +755,7 @@ class MockEndpointApiTest {
                 statusCode,
                 "application/json",
                 headers,
+                null,
                 responseBody != null ? responseBody : body);
     }
 

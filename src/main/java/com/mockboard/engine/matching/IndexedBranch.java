@@ -20,4 +20,5 @@ public record IndexedBranch(
         int statusCode,
         String contentType,
         List<MockConfig.ResponseHeader> headers,
+        MockConfig.BodyMode bodyMode,
         String body) {}

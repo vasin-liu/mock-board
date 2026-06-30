@@ -23,10 +23,15 @@ public class MockEndpointService {
 
     private final MockEndpointRepository repository;
     private final RouteRegistry registry;
+    private final BranchConfigValidator branchConfigValidator;
 
-    public MockEndpointService(MockEndpointRepository repository, RouteRegistry registry) {
+    public MockEndpointService(
+            MockEndpointRepository repository,
+            RouteRegistry registry,
+            BranchConfigValidator branchConfigValidator) {
         this.repository = repository;
         this.registry = registry;
+        this.branchConfigValidator = branchConfigValidator;
     }
 
     public CreateResult create(CreateMockEndpointRequest request) {
@@ -41,7 +46,7 @@ public class MockEndpointService {
         MockConfig config =
                 MockConfig.ensureResponses(
                         request.config() != null ? request.config() : new MockConfig(null));
-        BranchConfigValidator.validate(config.responses());
+        branchConfigValidator.validate(config.responses());
         endpoint.setConfig(config);
         endpoint.setUpdatedBy("system");
 
@@ -65,7 +70,7 @@ public class MockEndpointService {
         PathPatternClassifier.validate(normalizedPath);
 
         MockConfig config = MockConfig.ensureResponses(request.config() != null ? request.config() : new MockConfig(null));
-        BranchConfigValidator.validate(config.responses());
+        branchConfigValidator.validate(config.responses());
 
         endpoint.setMethod(request.method());
         endpoint.setPath(normalizedPath);

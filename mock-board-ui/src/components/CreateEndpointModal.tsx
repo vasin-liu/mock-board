@@ -26,7 +26,16 @@ export function CreateEndpointModal({ onCreated }: CreateEndpointModalProps) {
     }
     setSubmitting(true)
     try {
-      const result = await createEndpoint(values)
+      const result = await createEndpoint({
+        method: values.method,
+        path: values.path,
+        priority: 5,
+        enabled: true,
+        config: {
+          contentType: values.contentType,
+          body: values.body,
+        },
+      })
       if (result.ok) {
         setOpen(false)
         form.resetFields()

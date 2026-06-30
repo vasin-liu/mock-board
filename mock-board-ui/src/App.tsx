@@ -3,8 +3,12 @@ import { SettingOutlined } from '@ant-design/icons'
 import { App as AntApp, Flex, Layout, Menu, Typography } from 'antd'
 import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router-dom'
 import './App.css'
-import { listEndpoints, type Endpoint } from './api/endpoints'
-import { CreateEndpointDrawer } from './components/CreateEndpointDrawer'
+import {
+  listEndpoints,
+  patchEndpointEnabled,
+  type Endpoint,
+} from './api/endpoints'
+import { CreateEndpointDrawerTrigger, EndpointDrawer } from './components/EndpointDrawer'
 import { EndpointTable } from './components/EndpointTable'
 import { GlobalFallbackSettings } from './components/GlobalFallbackSettings'
 
@@ -19,15 +23,44 @@ function EndpointsPage({
   loading: boolean
   refetch: () => void
 }) {
+  const [editing, setEditing] = useState<Endpoint | null>(null)
+
+  const handleToggleEnabled = useCallback(
+    async (id: string, enabled: boolean) => {
+      await patchEndpointEnabled(id, enabled)
+      await refetch()
+    },
+    [refetch],
+  )
+
   return (
     <>
       <Flex justify="space-between" align="center" style={{ marginBottom: 24 }}>
         <Typography.Title level={4} style={{ margin: 0 }}>
           Mock 接口管理
         </Typography.Title>
-        <CreateEndpointDrawer onCreated={refetch} existingEndpoints={data} />
+        <CreateEndpointDrawerTrigger onSaved={refetch} existingEndpoints={data} />
       </Flex>
-      <EndpointTable data={data} loading={loading} />
+      <EndpointTable
+        data={data}
+        loading={loading}
+        onEdit={setEditing}
+        onToggleEnabled={handleToggleEnabled}
+        onDeleted={refetch}
+      />
+      {editing ? (
+        <EndpointDrawer
+          mode="edit"
+          open
+          initialData={editing}
+          existingEndpoints={data}
+          onSaved={() => {
+            void refetch()
+            setEditing(null)
+          }}
+          onClose={() => setEditing(null)}
+        />
+      ) : null}
     </>
   )
 }

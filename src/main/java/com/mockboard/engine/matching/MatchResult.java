@@ -4,6 +4,7 @@ import com.mockboard.domain.MockConfig;
 import com.mockboard.engine.routing.Route;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -11,7 +12,10 @@ import java.util.UUID;
  */
 public record MatchResult(
         UUID endpointId,
+        long endpointVersion,
         String branchId,
+        MockConfig.BodyMode bodyMode,
+        Map<String, String> urlParams,
         int statusCode,
         String body,
         String contentType,
@@ -19,16 +23,24 @@ public record MatchResult(
 
     public MatchResult {
         headers = headers != null ? List.copyOf(headers) : List.of();
+        urlParams = urlParams != null ? Map.copyOf(urlParams) : Map.of();
     }
 
-    public static MatchResult from(IndexedEndpoint endpoint, IndexedBranch branch) {
+    public static MatchResult from(IndexedEndpoint endpoint, IndexedBranch branch, Map<String, String> urlParams) {
         return new MatchResult(
                 endpoint.endpointId(),
+                endpoint.endpointVersion(),
                 branch.branchId(),
+                branch.bodyMode(),
+                urlParams,
                 branch.statusCode(),
                 branch.body(),
                 branch.contentType(),
                 branch.headers() != null ? branch.headers() : List.of());
+    }
+
+    public static MatchResult from(IndexedEndpoint endpoint, IndexedBranch branch) {
+        return from(endpoint, branch, Map.of());
     }
 
     public Route toRoute() {

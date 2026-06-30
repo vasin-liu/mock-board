@@ -1,0 +1,976 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  ArrowDownOutlined,
+  ArrowUpOutlined,
+  CopyOutlined,
+  DeleteOutlined,
+  PlusOutlined,
+} from '@ant-design/icons'
+import {
+  Alert,
+  App,
+  Button,
+  Card,
+  Drawer,
+  Flex,
+  Form,
+  Input,
+  InputNumber,
+  Radio,
+  Select,
+  Segmented,
+  Switch,
+  Tag,
+  Typography,
+} from 'antd'
+import {
+  createEndpoint,
+  getEndpoint,
+  updateEndpoint,
+  type Endpoint,
+  type EndpointConfig,
+  type HeaderMatchType,
+  type QueryMatchType,
+  type ResponseBranch,
+  type ResponseHeader,
+} from '../api/endpoints'
+import {
+  bodyRuleToForm,
+  buildBodyRule,
+  buildHeaderRules,
+  buildQueryRules,
+  MatchingRuleFields,
+  type BodyMode,
+} from './MatchingRuleFields'
+import { TemplateBodyEditor } from './TemplateBodyEditor'
+import { TemplateHelperCheatSheet } from './TemplateHelperCheatSheet'
+import type { ResponseBodyMode } from '../api/endpoints'
+
+export type EndpointDrawerProps = {
+  mode: 'create' | 'edit'
+  open: boolean
+  initialData?: Endpoint
+  existingEndpoints?: Endpoint[]
+  onSaved: () => void
+  onClose: () => void
+}
+
+type PriorityPreset = 'high' | 'medium' | 'low' | 'custom'
+
+type BranchFormValues = {
+  id: string
+  name?: string
+  enabled: boolean
+  description?: string
+  isDefault: boolean
+  statusCode: number
+  contentType: string
+  body?: string
+  headers?: Array<{ name?: string; value?: string }>
+  queryRules?: Array<{ name?: string; type?: QueryMatchType; value?: string }>
+  headerRules?: Array<{ name?: string; type?: HeaderMatchType; value?: string }>
+  bodyMode?: BodyMode | ''
+  bodyValue?: string
+  responseBodyMode?: ResponseBodyMode
+}
+
+type FormValues = {
+  method: string
+  path: string
+  priorityPreset: PriorityPreset
+  priorityCustom?: number
+  description?: string
+  enabled: boolean
+  responses: BranchFormValues[]
+}
+
+const PRIORITY_PRESET_VALUES: Record<Exclude<PriorityPreset, 'custom'>, number> = {
+  high: 1,
+  medium: 5,
+  low: 9,
+}
+
+const STATUS_PRESETS = [200, 201, 400, 401, 404, 500]
+
+function resolvePriority(values: FormValues, showCustomPriority: boolean): number {
+  if (showCustomPriority && values.priorityCustom != null) {
+    return values.priorityCustom
+  }
+  if (values.priorityPreset === 'custom') {
+    return values.priorityCustom ?? 5
+  }
+  return PRIORITY_PRESET_VALUES[values.priorityPreset ?? 'medium']
+}
+
+function priorityToPreset(priority: number): { preset: PriorityPreset; custom?: number } {
+  const entry = Object.entries(PRIORITY_PRESET_VALUES).find(([, v]) => v === priority)
+  if (entry) {
+    return { preset: entry[0] as PriorityPreset }
+  }
+  return { preset: 'custom', custom: priority }
+}
+
+function statusTagColor(status: number): string {
+  if (status >= 500) return 'red'
+  if (status >= 400) return 'orange'
+  if (status >= 300) return 'cyan'
+  return 'green'
+}
+
+function createDefaultBranch(): BranchFormValues {
+  return {
+    id: crypto.randomUUID(),
+    enabled: true,
+    isDefault: true,
+    statusCode: 200,
+    contentType: 'application/json',
+    body: '',
+    headers: [],
+    queryRules: [],
+    headerRules: [],
+    bodyMode: '',
+    responseBodyMode: 'static',
+  }
+}
+
+function buildResponseHeaders(
+  rows?: Array<{ name?: string; value?: string }>,
+): ResponseHeader[] | undefined {
+  if (!rows?.length) {
+    return undefined
+  }
+  const headers = rows
+    .filter((row) => row.name?.trim())
+    .map((row) => ({
+      name: row.name!.trim(),
+      value: row.value ?? '',
+    }))
+  return headers.length > 0 ? headers : undefined
+}
+
+function hasDuplicateHeaders(rows?: Array<{ name?: string; value?: string }>): boolean {
+  if (!rows?.length) return false
+  const seen = new Set<string>()
+  for (const row of rows) {
+    const name = row.name?.trim()
+    if (!name) continue
+    const key = `${name.toLowerCase()}\0${row.value ?? ''}`
+    if (seen.has(key)) return true
+    seen.add(key)
+  }
+  return false
+}
+
+function branchToForm(branch: ResponseBranch): BranchFormValues {
+  const bodyForm = bodyRuleToForm(branch.bodyRule)
+  return {
+    id: branch.id,
+    name: branch.name,
+    enabled: branch.enabled,
+    description: branch.description,
+    isDefault: branch.isDefault,
+    statusCode: branch.statusCode ?? 200,
+    contentType: branch.contentType ?? 'application/json',
+    body: branch.body ?? '',
+    headers: branch.headers?.map((h) => ({ name: h.name, value: h.value })) ?? [],
+    queryRules: branch.queryRules?.map((r) => ({ ...r })) ?? [],
+    headerRules: branch.headerRules?.map((r) => ({ ...r })) ?? [],
+    bodyMode: bodyForm.bodyMode,
+    bodyValue: bodyForm.bodyValue,
+    responseBodyMode: branch.bodyMode ?? 'static',
+  }
+}
+
+function endpointToFormValues(endpoint: Endpoint): FormValues {
+  const { preset, custom } = priorityToPreset(endpoint.priority)
+  const responses =
+    endpoint.config.responses?.length
+      ? endpoint.config.responses.map(branchToForm)
+      : [createDefaultBranch()]
+
+  return {
+    method: endpoint.method,
+    path: endpoint.path,
+    priorityPreset: preset,
+    priorityCustom: custom,
+    description: endpoint.config.description,
+    enabled: endpoint.enabled,
+    responses,
+  }
+}
+
+function buildBranchPayload(branch: BranchFormValues): ResponseBranch {
+  return {
+    id: branch.id,
+    name: branch.name?.trim() || undefined,
+    enabled: branch.enabled,
+    description: branch.description?.trim() || undefined,
+    isDefault: branch.isDefault,
+    queryRules: buildQueryRules(branch.queryRules),
+    headerRules: buildHeaderRules(branch.headerRules),
+    bodyRule: buildBodyRule(branch.bodyMode, branch.bodyValue),
+    statusCode: branch.statusCode,
+    contentType: branch.contentType,
+    headers: buildResponseHeaders(branch.headers),
+    bodyMode: branch.responseBodyMode ?? 'static',
+    body: branch.body ?? '',
+  }
+}
+
+function buildConfig(values: FormValues): EndpointConfig {
+  return {
+    description: values.description?.trim() || undefined,
+    responses: values.responses.map(buildBranchPayload),
+  }
+}
+
+function createInitialValues(): FormValues {
+  return {
+    method: 'GET',
+    path: '',
+    priorityPreset: 'medium',
+    enabled: true,
+    responses: [createDefaultBranch()],
+  }
+}
+
+function mergeResponses(
+  state: BranchFormValues[],
+  formResponses?: BranchFormValues[],
+): BranchFormValues[] {
+  return state.map((stateBranch, index) => {
+    const formBranch = formResponses?.[index]
+    if (!formBranch) {
+      return stateBranch
+    }
+    return {
+      ...stateBranch,
+      ...formBranch,
+      id: formBranch.id ?? stateBranch.id,
+      enabled: formBranch.enabled ?? stateBranch.enabled,
+      isDefault: formBranch.isDefault ?? stateBranch.isDefault,
+    }
+  })
+}
+
+export function EndpointDrawer({
+  mode,
+  open,
+  initialData,
+  existingEndpoints = [],
+  onSaved,
+  onClose,
+}: EndpointDrawerProps) {
+  const { message, modal } = App.useApp()
+  const [form] = Form.useForm<FormValues>()
+  const [submitting, setSubmitting] = useState(false)
+  const [showCustomPriority, setShowCustomPriority] = useState(false)
+  const [selectedBranchIndex, setSelectedBranchIndex] = useState(0)
+  const [conflictVisible, setConflictVisible] = useState(false)
+  const [loadedVersion, setLoadedVersion] = useState<number | undefined>(initialData?.version)
+  const [isStacked, setIsStacked] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false,
+  )
+
+  const formDirtyRef = useRef(false)
+  const setFormDirty = (dirty: boolean) => {
+    formDirtyRef.current = dirty
+  }
+  const [responsesState, setResponsesState] = useState<BranchFormValues[]>(() =>
+    createInitialValues().responses,
+  )
+
+  const watchedResponses = Form.useWatch('responses', form) as BranchFormValues[] | undefined
+  const branchList = watchedResponses?.length
+    ? mergeResponses(responsesState, watchedResponses)
+    : responsesState
+
+  const currentResponses = useCallback((): BranchFormValues[] => {
+    const formResponses = form.getFieldValue('responses') as BranchFormValues[] | undefined
+    return mergeResponses(responsesState, formResponses)
+  }, [form, responsesState])
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)')
+    const handler = () => setIsStacked(mq.matches)
+    handler()
+    mq.addEventListener('change', handler)
+    return () => mq.removeEventListener('change', handler)
+  }, [])
+
+  useEffect(() => {
+    if (!open) {
+      return
+    }
+    if (mode === 'edit' && initialData) {
+      const values = endpointToFormValues(initialData)
+      form.setFieldsValue(values)
+      setResponsesState(values.responses)
+      setShowCustomPriority(values.priorityPreset === 'custom')
+      setLoadedVersion(initialData.version)
+      setSelectedBranchIndex(0)
+      setConflictVisible(false)
+      setFormDirty(false)
+    } else if (mode === 'create') {
+      const values = createInitialValues()
+      form.resetFields()
+      form.setFieldsValue(values)
+      setResponsesState(values.responses)
+      setShowCustomPriority(false)
+      setSelectedBranchIndex(0)
+      setConflictVisible(false)
+      setFormDirty(false)
+    }
+  }, [open, mode, initialData, form])
+
+  const drawerTitle = useMemo(() => {
+    if (mode === 'create') {
+      return '新建接口'
+    }
+    const method = initialData?.method ?? form.getFieldValue('method') ?? ''
+    const path = initialData?.path ?? form.getFieldValue('path') ?? ''
+    return `编辑接口 — ${method} ${path}`
+  }, [mode, initialData, form, open])
+
+  const handleClose = useCallback(() => {
+    const initialBranchCount =
+      mode === 'edit' && initialData
+        ? (initialData.config.responses?.length ?? 1)
+        : 1
+    const dirty =
+      formDirtyRef.current ||
+      form.isFieldsTouched(true) ||
+      responsesState.length !== initialBranchCount
+
+    if (dirty) {
+      modal.confirm({
+        title: '放弃未保存的更改？',
+        content: '关闭后将丢失未保存的修改。',
+        okText: '放弃更改',
+        cancelText: '继续编辑',
+        onOk: () => {
+          form.resetFields()
+          onClose()
+        },
+      })
+      return
+    }
+    onClose()
+  }, [form, initialData, mode, modal, onClose, responsesState])
+
+  const submitPayload = async (values: FormValues) => {
+    const responses = values.responses ?? []
+    for (const branch of responses) {
+      if (hasDuplicateHeaders(branch.headers)) {
+        message.error('存在完全相同的 Header 行')
+        return
+      }
+      if (branch.statusCode === 204 && branch.body?.trim()) {
+        message.warning('状态码 204 通常不包含响应体')
+      }
+    }
+
+    const config = buildConfig(values)
+    const payload = {
+      method: values.method,
+      path: values.path,
+      priority: resolvePriority(values, showCustomPriority),
+      enabled: values.enabled,
+      config,
+    }
+
+    setSubmitting(true)
+    try {
+      if (mode === 'create') {
+        const result = await createEndpoint(payload)
+        if (result.ok) {
+          message.success('接口已创建，已即时生效')
+          if (result.duplicateWarning) {
+            message.warning(
+              '已存在相同方法与路径的接口，请确认优先级与匹配条件是否正确',
+            )
+          }
+          form.resetFields()
+          onSaved()
+          onClose()
+          return
+        }
+        if (result.status === 400) {
+          if (result.branchId) {
+            applyTemplateSaveError(responses, result.branchId)
+            message.error('无法保存：存在模板语法错误')
+            return
+          }
+          message.error(result.detail ?? '请检查表单中的接口与分支配置')
+          return
+        }
+        message.error('保存失败，请稍后重试')
+        return
+      }
+
+      if (!initialData?.id) {
+        message.error('保存失败，请稍后重试')
+        return
+      }
+
+      const result = await updateEndpoint(initialData.id, {
+        ...payload,
+        version: loadedVersion ?? initialData.version ?? 0,
+      })
+
+      if (result.ok) {
+        message.success('接口已保存，已即时生效')
+        form.resetFields()
+        onSaved()
+        onClose()
+        return
+      }
+      if (result.conflict) {
+        setConflictVisible(true)
+        return
+      }
+      if (result.status === 400) {
+        if (result.branchId) {
+          applyTemplateSaveError(responses, result.branchId)
+          message.error('无法保存：存在模板语法错误')
+          return
+        }
+        message.error(result.detail ?? '请检查表单中的接口与分支配置')
+        return
+      }
+      message.error('保存失败，请稍后重试')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const handleFinish = async (values: FormValues) => {
+    const responses = currentResponses()
+    const merged: FormValues = { ...values, responses }
+
+    const excludeId = mode === 'edit' ? initialData?.id : undefined
+    const duplicate = existingEndpoints.some(
+      (e) => e.id !== excludeId && e.method === merged.method && e.path === merged.path,
+    )
+    if (duplicate) {
+      modal.confirm({
+        title: '存在相同方法与路径',
+        content: `${merged.method} ${merged.path}`,
+        okText: '继续保存',
+        cancelText: '返回修改',
+        onOk: () => submitPayload(merged),
+      })
+      return
+    }
+    await submitPayload(merged)
+  }
+
+  const handleReload = async () => {
+    if (!initialData?.id) return
+    try {
+      const fresh = await getEndpoint(initialData.id)
+      const values = endpointToFormValues(fresh)
+      form.setFieldsValue(values)
+      setResponsesState(values.responses)
+      setLoadedVersion(fresh.version)
+      setConflictVisible(false)
+      message.success('已重新加载')
+    } catch {
+      message.error('重新加载失败，请稍后重试')
+    }
+  }
+
+  const handleAddBranch = () => {
+    const current = currentResponses()
+    const newBranch: BranchFormValues = {
+      ...createDefaultBranch(),
+      isDefault: false,
+    }
+    const next = [...current, newBranch]
+    form.setFieldValue('responses', next)
+    setResponsesState(next)
+    setFormDirty(true)
+    setSelectedBranchIndex(current.length)
+  }
+
+  const handleCopyBranch = (index: number) => {
+    const current = currentResponses()
+    const source = current[index]
+    const copy: BranchFormValues = {
+      ...structuredClone(source),
+      id: crypto.randomUUID(),
+      isDefault: false,
+      name: source.name ? `${source.name} 副本` : undefined,
+    }
+    const next = [...current]
+    next.splice(index + 1, 0, copy)
+    form.setFieldValue('responses', next)
+    setResponsesState(next)
+    setSelectedBranchIndex(index + 1)
+  }
+
+  const handleDeleteBranch = (index: number) => {
+    const current = currentResponses()
+    if (current.length <= 1) {
+      message.warning('至少保留一个响应分支')
+      return
+    }
+    const branch = current[index]
+    const remove = () => {
+      const next = current.filter((_, i) => i !== index)
+      if (branch.isDefault && next.length > 0) {
+        next[0] = { ...next[0], isDefault: true }
+      }
+      form.setFieldValue('responses', next)
+      setResponsesState(next)
+      setSelectedBranchIndex(Math.min(selectedBranchIndex, Math.max(0, index - 1)))
+    }
+    if (branch.name?.trim()) {
+      modal.confirm({
+        title: `删除分支「${branch.name.trim()}」？`,
+        content: '删除后无法恢复。',
+        okText: '删除',
+        okButtonProps: { danger: true },
+        cancelText: '取消',
+        onOk: remove,
+      })
+      return
+    }
+    remove()
+  }
+
+  const handleMoveBranch = (index: number, direction: -1 | 1) => {
+    const target = index + direction
+    const current = currentResponses()
+    if (target < 0 || target >= current.length) return
+    const next = [...current]
+    ;[next[index], next[target]] = [next[target], next[index]]
+    form.setFieldValue('responses', next)
+    setResponsesState(next)
+    setSelectedBranchIndex(target)
+  }
+
+  const handleSetDefault = (index: number) => {
+    const current = currentResponses()
+    const next = current.map((b, i) => ({ ...b, isDefault: i === index }))
+    form.setFieldValue('responses', next)
+    setResponsesState(next)
+  }
+
+  const selectedBranch = branchList[selectedBranchIndex]
+  const responseBodyMode =
+    Form.useWatch(['responses', selectedBranchIndex, 'responseBodyMode'], form) ?? 'static'
+
+  const applyTemplateSaveError = (responses: BranchFormValues[], branchId?: string) => {
+    if (!branchId) return
+    const index = responses.findIndex((b) => b.id === branchId)
+    if (index < 0) return
+    setSelectedBranchIndex(index)
+    const branchName = responses[index].name?.trim() || `分支 ${index + 1}`
+    form.setFields([
+      {
+        name: ['responses', index, 'body'],
+        errors: [`分支「${branchName}」模板语法错误`],
+      },
+    ])
+  }
+
+  return (
+    <Drawer
+      open={open}
+      title={drawerTitle}
+      width={960}
+      destroyOnHidden
+      onClose={handleClose}
+      footer={
+        <Flex justify="flex-end" gap={12}>
+          <Button onClick={handleClose}>取消</Button>
+          <Button type="primary" loading={submitting} onClick={() => form.submit()}>
+            保存
+          </Button>
+        </Flex>
+      }
+    >
+      {conflictVisible ? (
+        <Alert
+          type="error"
+          showIcon
+          style={{ marginBottom: 16 }}
+          message="配置已被他人修改，请重新加载后再保存"
+          action={
+            <Button size="small" onClick={() => void handleReload()}>
+              重新加载
+            </Button>
+          }
+        />
+      ) : null}
+
+      <Form
+        form={form}
+        layout="vertical"
+        clearOnDestroy
+        initialValues={createInitialValues()}
+        onValuesChange={() => setFormDirty(true)}
+        onFinish={handleFinish}
+      >
+        <Typography.Title level={5} style={{ marginTop: 0 }}>
+          接口信息
+        </Typography.Title>
+        <Flex gap={16} wrap="wrap">
+          <Form.Item
+            name="method"
+            label="方法"
+            rules={[{ required: true, message: '请选择 HTTP 方法' }]}
+            style={{ minWidth: 120, flex: '0 0 120px' }}
+          >
+            <Select
+              options={['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'ANY'].map((m) => ({
+                value: m,
+                label: m,
+              }))}
+            />
+          </Form.Item>
+          <Form.Item
+            name="path"
+            label="路径"
+            rules={[
+              { required: true, message: '请输入路径' },
+              { pattern: /^\//, message: '路径需以 / 开头' },
+            ]}
+            style={{ flex: 1, minWidth: 200 }}
+          >
+            <Input placeholder="/users" />
+          </Form.Item>
+          <Form.Item name="enabled" label="启用" valuePropName="checked">
+            <Switch aria-label="启用接口" />
+          </Form.Item>
+        </Flex>
+
+        <Form.Item label="优先级" required>
+          <Flex vertical gap={8}>
+            <Form.Item name="priorityPreset" noStyle initialValue="medium">
+              <Segmented
+                options={[
+                  { label: '高', value: 'high' },
+                  { label: '中', value: 'medium' },
+                  { label: '低', value: 'low' },
+                ]}
+              />
+            </Form.Item>
+            {!showCustomPriority ? (
+              <Button
+                type="link"
+                style={{ padding: 0, width: 'fit-content' }}
+                onClick={() => {
+                  setShowCustomPriority(true)
+                  form.setFieldValue('priorityCustom', 5)
+                  form.setFieldValue('priorityPreset', 'custom')
+                }}
+              >
+                自定义数字
+              </Button>
+            ) : (
+              <Form.Item
+                name="priorityCustom"
+                label="精确优先级（1–99，越小越优先）"
+                rules={[
+                  { required: true, message: '请输入优先级' },
+                  { type: 'number', min: 1, max: 99, message: '优先级需在 1–99 之间' },
+                ]}
+              >
+                <InputNumber min={1} max={99} style={{ width: '100%' }} />
+              </Form.Item>
+            )}
+          </Flex>
+        </Form.Item>
+
+        <Form.Item name="description" label="描述">
+          <Input placeholder="可选，便于团队识别此接口用途" />
+        </Form.Item>
+
+        <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 16 }}>
+          示例：精确路径 /users · 路径参数 /users/&#123;id&#125; · 通配 /api/** · 正则 /users/\d+
+        </Typography.Text>
+
+        <Flex
+          gap={16}
+          style={{
+            flexDirection: isStacked ? 'column' : 'row',
+            alignItems: 'stretch',
+          }}
+        >
+          <div
+            style={{
+              width: isStacked ? '100%' : 240,
+              flexShrink: 0,
+              maxHeight: isStacked ? 200 : undefined,
+              overflowY: isStacked ? 'auto' : undefined,
+            }}
+          >
+            <Typography.Title level={5}>响应分支</Typography.Title>
+            <div role="listbox" aria-label="响应分支列表">
+              {branchList.map((branch, index) => {
+                if (!branch) return null
+                const displayName = branch.name?.trim() || `分支 ${index + 1}`
+                const isActive = index === selectedBranchIndex
+                return (
+                  <div
+                    key={branch.id}
+                    role="option"
+                    aria-selected={isActive}
+                    onClick={() => setSelectedBranchIndex(index)}
+                    style={{
+                      padding: '8px 12px',
+                      marginBottom: 4,
+                      cursor: 'pointer',
+                      borderLeft: isActive ? '2px solid #1677ff' : '2px solid transparent',
+                      opacity: branch.enabled ? 1 : 0.45,
+                      background: isActive ? '#f0f5ff' : 'transparent',
+                      borderRadius: 4,
+                    }}
+                  >
+                    <Flex justify="space-between" align="center">
+                      <Typography.Text strong>{displayName}</Typography.Text>
+                      <Flex gap={4}>
+                        <Tag color={statusTagColor(branch.statusCode ?? 200)}>
+                          {branch.statusCode ?? 200}
+                        </Tag>
+                        {branch.isDefault ? <Tag color="gold">默认</Tag> : null}
+                        {branch.responseBodyMode === 'template' ? (
+                          <Tag color="geekblue">模板</Tag>
+                        ) : null}
+                      </Flex>
+                    </Flex>
+                  </div>
+                )
+              })}
+            </div>
+            <Button
+              type="dashed"
+              block
+              icon={<PlusOutlined />}
+              style={{ marginTop: 8 }}
+              onClick={handleAddBranch}
+            >
+              + 添加分支
+            </Button>
+          </div>
+
+          <div style={{ flex: 1, minWidth: 0 }}>
+            {selectedBranch ? (
+              <Card size="small" style={{ padding: 0 }}>
+                <Flex justify="space-between" align="center" wrap="wrap" gap={8} style={{ marginBottom: 16 }}>
+                  <Form.Item
+                    name={['responses', selectedBranchIndex, 'name']}
+                    label="分支名称"
+                    style={{ flex: 1, marginBottom: 0, minWidth: 160 }}
+                  >
+                    <Input placeholder={`分支 ${selectedBranchIndex + 1}`} />
+                  </Form.Item>
+                  <Form.Item
+                    name={['responses', selectedBranchIndex, 'enabled']}
+                    label="启用"
+                    valuePropName="checked"
+                    style={{ marginBottom: 0 }}
+                  >
+                    <Switch aria-label="启用分支" />
+                  </Form.Item>
+                  <Flex gap={4}>
+                    <Button
+                      type="text"
+                      icon={<ArrowUpOutlined />}
+                      aria-label="上移分支"
+                      disabled={selectedBranchIndex === 0}
+                      onClick={() => handleMoveBranch(selectedBranchIndex, -1)}
+                    />
+                    <Button
+                      type="text"
+                      icon={<ArrowDownOutlined />}
+                      aria-label="下移分支"
+                      disabled={selectedBranchIndex >= branchList.length - 1}
+                      onClick={() => handleMoveBranch(selectedBranchIndex, 1)}
+                    />
+                    <Button
+                      type="text"
+                      icon={<CopyOutlined />}
+                      aria-label="复制分支"
+                      onClick={() => handleCopyBranch(selectedBranchIndex)}
+                    />
+                    <Button
+                      type="text"
+                      danger
+                      icon={<DeleteOutlined />}
+                      aria-label="删除分支"
+                      onClick={() => handleDeleteBranch(selectedBranchIndex)}
+                    />
+                  </Flex>
+                </Flex>
+
+                <Form.Item name={['responses', selectedBranchIndex, 'id']} hidden>
+                  <Input />
+                </Form.Item>
+                <Form.Item name={['responses', selectedBranchIndex, 'isDefault']} hidden>
+                  <Input />
+                </Form.Item>
+
+                <Radio
+                  checked={selectedBranch.isDefault}
+                  onChange={() => handleSetDefault(selectedBranchIndex)}
+                  style={{ marginBottom: 12 }}
+                >
+                  设为默认分支
+                </Radio>
+
+                <Form.Item
+                  name={['responses', selectedBranchIndex, 'description']}
+                  label="分支描述"
+                >
+                  <Input placeholder="可选" />
+                </Form.Item>
+
+                <Typography.Title level={5}>匹配条件</Typography.Title>
+                <MatchingRuleFields
+                  prefix={['responses', selectedBranchIndex]}
+                  disabled={selectedBranch.isDefault}
+                />
+
+                <Typography.Title level={5} style={{ marginTop: 24 }}>
+                  响应配置
+                </Typography.Title>
+                <Form.Item
+                  name={['responses', selectedBranchIndex, 'statusCode']}
+                  label="状态码"
+                  rules={[
+                    { required: true, message: '请输入状态码' },
+                    { type: 'number', min: 100, max: 599, message: '状态码需在 100–599 之间' },
+                  ]}
+                >
+                  <InputNumber min={100} max={599} placeholder="200" style={{ width: 120 }} />
+                </Form.Item>
+                <Flex gap={8} wrap="wrap" style={{ marginTop: -12, marginBottom: 16 }}>
+                  {STATUS_PRESETS.map((code) => (
+                    <Button
+                      key={code}
+                      size="small"
+                      onClick={() =>
+                        form.setFieldValue(['responses', selectedBranchIndex, 'statusCode'], code)
+                      }
+                    >
+                      {code}
+                    </Button>
+                  ))}
+                </Flex>
+                <Form.Item
+                  name={['responses', selectedBranchIndex, 'contentType']}
+                  label="Content-Type"
+                  rules={[
+                    { required: true, message: '请输入 Content-Type' },
+                    {
+                      pattern: /^[\w.+-]+\/[\w.+-]+$/,
+                      message: 'Content-Type 格式无效（应为 type/subtype）',
+                    },
+                  ]}
+                >
+                  <Input placeholder="application/json" />
+                </Form.Item>
+
+                <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 8 }}>
+                  可添加多个同名 Header（如 Set-Cookie）；Content-Type 请使用上方字段
+                </Typography.Text>
+                <Form.List name={['responses', selectedBranchIndex, 'headers']}>
+                  {(fields, { add, remove }) => (
+                    <>
+                      {fields.map((field) => (
+                        <Flex key={field.key} gap={12} align="start" style={{ marginBottom: 12 }}>
+                          <Form.Item
+                            {...field}
+                            name={[field.name, 'name']}
+                            label="Header 名"
+                            rules={[{ required: true, message: 'Header 名不能为空' }]}
+                            style={{ flex: 1, marginBottom: 0 }}
+                          >
+                            <Input placeholder="Header 名" />
+                          </Form.Item>
+                          <Form.Item
+                            {...field}
+                            name={[field.name, 'value']}
+                            label="值"
+                            style={{ flex: 1, marginBottom: 0 }}
+                          >
+                            <Input placeholder="值" />
+                          </Form.Item>
+                          <Button
+                            type="text"
+                            danger
+                            icon={<DeleteOutlined />}
+                            aria-label="删除 Header"
+                            onClick={() => remove(field.name)}
+                            style={{ marginTop: 30 }}
+                          />
+                        </Flex>
+                      ))}
+                      <Button type="dashed" block icon={<PlusOutlined />} onClick={() => add()}>
+                        添加 Header
+                      </Button>
+                    </>
+                  )}
+                </Form.List>
+
+                <Form.Item
+                  name={['responses', selectedBranchIndex, 'responseBodyMode']}
+                  label="响应体类型"
+                  style={{ marginTop: 16 }}
+                >
+                  <Segmented
+                    options={[
+                      { label: '静态', value: 'static' },
+                      { label: '模板', value: 'template' },
+                    ]}
+                  />
+                </Form.Item>
+
+                {responseBodyMode === 'template' ? <TemplateHelperCheatSheet /> : null}
+
+                <Form.Item
+                  name={['responses', selectedBranchIndex, 'body']}
+                  label="响应体"
+                >
+                  {responseBodyMode === 'template' ? (
+                    <TemplateBodyEditor aria-label="模板响应体" />
+                  ) : (
+                    <Input.TextArea rows={6} placeholder='{"ok": true}' />
+                  )}
+                </Form.Item>
+              </Card>
+            ) : null}
+          </div>
+        </Flex>
+      </Form>
+    </Drawer>
+  )
+}
+
+/** Create-mode trigger button + drawer wrapper for list page */
+export function CreateEndpointDrawerTrigger({
+  existingEndpoints,
+  onSaved,
+}: {
+  existingEndpoints: Endpoint[]
+  onSaved: () => void
+}) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Button type="primary" icon={<PlusOutlined />} onClick={() => setOpen(true)}>
+        新建接口
+      </Button>
+      <EndpointDrawer
+        mode="create"
+        open={open}
+        existingEndpoints={existingEndpoints}
+        onSaved={onSaved}
+        onClose={() => setOpen(false)}
+      />
+    </>
+  )
+}

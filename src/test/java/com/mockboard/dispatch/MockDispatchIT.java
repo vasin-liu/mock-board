@@ -1,6 +1,11 @@
 package com.mockboard.dispatch;
 
+import com.mockboard.engine.routing.RouteRegistry;
+import com.mockboard.repository.GlobalSettingsRepository;
+import com.mockboard.repository.MockEndpointRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.ParameterizedTypeReference;
@@ -12,6 +17,7 @@ import org.springframework.web.client.RestClient;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.util.Map;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -36,6 +42,30 @@ class MockDispatchIT {
 
     private static int mockPort;
 
+    @Autowired
+    MockEndpointRepository repository;
+
+    @Autowired
+    GlobalSettingsRepository globalSettingsRepository;
+
+    @Autowired
+    RouteRegistry routeRegistry;
+
+    @BeforeEach
+    void prepareMissPathBaseline() {
+        repository.findAll().stream()
+                .filter(e -> "ANY".equals(e.getMethod()) && "/**".equals(e.getPath()))
+                .forEach(repository::delete);
+        globalSettingsRepository.findById(1L).ifPresent(
+                settings -> {
+                    settings.setFallbackStatus(null);
+                    settings.setFallbackBody(null);
+                    settings.setFallbackContentType(null);
+                    globalSettingsRepository.save(settings);
+                });
+        routeRegistry.rebuild();
+    }
+
     @DynamicPropertySource
     static void registerMockPort(DynamicPropertyRegistry registry) {
         mockPort = findFreePort();
@@ -59,7 +89,8 @@ class MockDispatchIT {
 
     @Test
     void unknownPathReturnsFixed404Json() {
-        Probe probe = mockClient().get().uri("/no-such-mock")
+        String path = "/no-such-mock-" + UUID.randomUUID();
+        Probe probe = mockClient().get().uri(path)
                 .exchange((req, res) -> new Probe(res.getStatusCode(), res.bodyTo(JSON_MAP)));
 
         assertThat(probe.status().value()).isEqualTo(404);
@@ -67,7 +98,7 @@ class MockDispatchIT {
         assertThat(probe.body()).containsEntry("error", "no mock matched");
         assertThat(probe.body()).containsKey("method");
         assertThat(probe.body()).containsKey("path");
-        assertThat(probe.body().get("path")).isEqualTo("/no-such-mock");
+        assertThat(probe.body().get("path")).isEqualTo(path);
     }
 
     private record Probe(HttpStatusCode status, Map<String, Object> body) {

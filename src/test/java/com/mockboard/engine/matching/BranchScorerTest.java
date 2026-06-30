@@ -91,6 +91,7 @@ class BranchScorerTest {
                 200,
                 "application/json",
                 List.of(),
+                MockConfig.BodyMode.STATIC,
                 "{}");
     }
 }

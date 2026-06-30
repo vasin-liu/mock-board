@@ -129,6 +129,7 @@ class LiveReloadConcurrencyIT {
                         200,
                         "text/plain",
                         null,
+                        null,
                         "specific-body");
         MockConfig.ResponseBranch defaultBranch =
                 new MockConfig.ResponseBranch(
@@ -142,6 +143,7 @@ class LiveReloadConcurrencyIT {
                         null,
                         200,
                         "text/plain",
+                        null,
                         null,
                         "before");
         MockConfig config = new MockConfig(null, List.of(specificBranch, defaultBranch), null, null, null, null, null);
@@ -195,6 +197,7 @@ class LiveReloadConcurrencyIT {
                                 branch.statusCode(),
                                 branch.contentType(),
                                 branch.headers(),
+                                branch.bodyMode(),
                                 "after"));
             } else {
                 updatedBranches.add(branch);

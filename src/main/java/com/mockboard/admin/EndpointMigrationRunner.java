@@ -133,6 +133,7 @@ public class EndpointMigrationRunner {
                 null,
                 cfg.contentType(),
                 null,
+                null,
                 cfg.body());
     }
 
@@ -154,6 +155,7 @@ public class EndpointMigrationRunner {
                             branch.statusCode(),
                             branch.contentType(),
                             branch.headers(),
+                            branch.bodyMode(),
                             branch.body()));
         }
         return updated;

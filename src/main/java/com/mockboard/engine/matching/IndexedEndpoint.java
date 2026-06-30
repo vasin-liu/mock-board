@@ -8,6 +8,7 @@ import java.util.UUID;
  */
 public record IndexedEndpoint(
         UUID endpointId,
+        long endpointVersion,
         String method,
         String path,
         PathType pathType,

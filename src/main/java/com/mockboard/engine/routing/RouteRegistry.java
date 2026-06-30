@@ -19,6 +19,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
+import com.mockboard.engine.template.TemplateRenderService;
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.ArrayList;
@@ -41,6 +42,7 @@ public class RouteRegistry {
     private final GlobalSettingsRepository globalSettingsRepository;
     private final EndpointMigrationRunner migrationRunner;
     private final ObjectMapper objectMapper;
+    private final TemplateRenderService templateRenderService;
     private final AtomicReference<RoutingTable> routingRef =
             new AtomicReference<>(new RoutingTable(List.of(), new FallbackConfig(null, null, null), new ObjectMapper()));
 
@@ -48,11 +50,13 @@ public class RouteRegistry {
             MockEndpointRepository repository,
             GlobalSettingsRepository globalSettingsRepository,
             EndpointMigrationRunner migrationRunner,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper,
+            TemplateRenderService templateRenderService) {
         this.repository = repository;
         this.globalSettingsRepository = globalSettingsRepository;
         this.migrationRunner = migrationRunner;
         this.objectMapper = objectMapper;
+        this.templateRenderService = templateRenderService;
     }
 
     public RoutingTable current() {
@@ -83,6 +87,8 @@ public class RouteRegistry {
                 .orElse(new FallbackConfig(null, null, null));
 
         routingRef.set(new RoutingTable(endpoints, fallback, objectMapper));
+        templateRenderService.invalidateForEndpoints(
+                endpoints.stream().map(IndexedEndpoint::endpointId).toList());
     }
 
     private Optional<IndexedEndpoint> toIndexedEndpoint(MockEndpoint endpoint) {
@@ -128,11 +134,13 @@ public class RouteRegistry {
                     rb.statusCode() != null ? rb.statusCode() : 200,
                     rb.contentType(),
                     rb.headers() != null ? List.copyOf(rb.headers()) : List.of(),
+                    MockConfig.BodyMode.normalize(rb.bodyMode()),
                     rb.body()));
         }
 
         return Optional.of(new IndexedEndpoint(
                 endpoint.getId(),
+                endpoint.getVersion(),
                 endpoint.getMethod(),
                 normalizedPath,
                 pathType,

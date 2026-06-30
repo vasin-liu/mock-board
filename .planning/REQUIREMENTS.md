@@ -10,8 +10,8 @@
 ### Endpoint Management（端点管理）
 
 - [ ] **EP-01**: 用户可通过 UI 新建 Mock 接口（指定 HTTP method + path）
-- [ ] **EP-02**: 用户可通过 UI 编辑已有 Mock 接口
-- [ ] **EP-03**: 用户可删除 Mock 接口
+- [x] **EP-02**: 用户可通过 UI 编辑已有 Mock 接口
+- [x] **EP-03**: 用户可删除 Mock 接口
 - [ ] **EP-04**: 用户可在列表中浏览并搜索所有 Mock 接口
 
 ### Request Matching（请求匹配）
@@ -26,9 +26,9 @@
 
 ### Response Configuration（响应配置）
 
-- [ ] **RESP-01**: 一个接口下可配置多个响应分支，按匹配命中返回对应分支
-- [ ] **RESP-02**: 可配置响应状态码
-- [ ] **RESP-03**: 可配置响应 header
+- [x] **RESP-01**: 一个接口下可配置多个响应分支，按匹配命中返回对应分支
+- [x] **RESP-02**: 可配置响应状态码
+- [x] **RESP-03**: 可配置响应 header
 - [ ] **RESP-04**: 可配置静态响应体（JSON / text / XML / HTML）
 
 ### Dynamic Responses（动态响应）
@@ -113,11 +113,11 @@
 | MATCH-06 | Phase 3 | Complete |
 | MATCH-07 | Phase 3 | Complete |
 | LIVE-02 | Phase 3 | Complete |
-| EP-02 | Phase 4 | Pending |
-| EP-03 | Phase 4 | Pending |
-| RESP-01 | Phase 4 | Pending |
-| RESP-02 | Phase 4 | Pending |
-| RESP-03 | Phase 4 | Pending |
+| EP-02 | Phase 4 | Complete |
+| EP-03 | Phase 4 | Complete |
+| RESP-01 | Phase 4 | Complete |
+| RESP-02 | Phase 4 | Complete |
+| RESP-03 | Phase 4 | Complete |
 | DYN-01 | Phase 5 | Pending |
 | DYN-02 | Phase 5 | Pending |
 | FAULT-01 | Phase 6 | Pending |

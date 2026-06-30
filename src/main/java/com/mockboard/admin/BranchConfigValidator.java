@@ -1,15 +1,22 @@
 package com.mockboard.admin;
 
 import com.mockboard.domain.MockConfig;
+import com.mockboard.engine.template.TemplateRenderService;
+import org.springframework.stereotype.Component;
 
 import java.util.List;
 
 /** Branch invariants enforced on admin save beyond Bean Validation field constraints (D-06, D-22). */
+@Component
 class BranchConfigValidator {
 
-    private BranchConfigValidator() {}
+    private final TemplateRenderService templateRenderService;
 
-    static void validate(List<MockConfig.ResponseBranch> responses) {
+    BranchConfigValidator(TemplateRenderService templateRenderService) {
+        this.templateRenderService = templateRenderService;
+    }
+
+    void validate(List<MockConfig.ResponseBranch> responses) {
         if (responses == null || responses.isEmpty()) {
             throw new IllegalArgumentException("At least one response branch is required");
         }
@@ -18,6 +25,11 @@ class BranchConfigValidator {
             throw new IllegalArgumentException("Exactly one response branch must have isDefault=true");
         }
         for (MockConfig.ResponseBranch branch : responses) {
+            if (MockConfig.BodyMode.normalize(branch.bodyMode()) == MockConfig.BodyMode.TEMPLATE
+                    && branch.body() != null
+                    && !branch.body().isBlank()) {
+                templateRenderService.validateCompile(branch.id(), branch.body());
+            }
             if (branch.headers() == null) {
                 continue;
             }

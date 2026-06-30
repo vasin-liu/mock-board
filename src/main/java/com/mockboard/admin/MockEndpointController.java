@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.net.URI;
@@ -34,6 +35,7 @@ import java.util.UUID;
  */
 @RestController
 @RequestMapping("/api/endpoints")
+@Tag(name = "Mock endpoints", description = "Configure mock HTTP endpoints and response branches")
 public class MockEndpointController {
 
     private final MockEndpointRepository repository;

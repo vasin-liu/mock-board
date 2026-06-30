@@ -23,7 +23,17 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ProblemDetail handleIllegalArgument(IllegalArgumentException ex) {
-        ProblemDetail detail = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+        String message = ex.getMessage();
+        ProblemDetail detail;
+        if (message != null && message.startsWith("branchId=")) {
+            String remainder = message.substring("branchId=".length());
+            int space = remainder.indexOf(' ');
+            String branchId = space > 0 ? remainder.substring(0, space) : remainder;
+            detail = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "分支模板语法错误");
+            detail.setProperty("branchId", branchId);
+        } else {
+            detail = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, message);
+        }
         detail.setTitle("Bad Request");
         return detail;
     }

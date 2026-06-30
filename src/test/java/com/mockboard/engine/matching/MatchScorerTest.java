@@ -62,6 +62,7 @@ class MatchScorerTest {
     private static IndexedEndpoint route(String method, String path, int priority, int pathScore, String sortId) {
         return new IndexedEndpoint(
                 UUID.randomUUID(),
+                1L,
                 method,
                 path,
                 PathType.EXACT,

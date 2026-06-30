@@ -88,6 +88,24 @@
             <version>3.0.0</version>
         </dependency>
 
+        <!-- Handlebars template engine (DYN-01, STACK.md pin) -->
+        <dependency>
+            <groupId>com.github.jknack</groupId>
+            <artifactId>handlebars</artifactId>
+            <version>4.5.1</version>
+        </dependency>
+        <!-- Datafaker for {{faker}} helpers (Plan 05-02) -->
+        <dependency>
+            <groupId>net.datafaker</groupId>
+            <artifactId>datafaker</artifactId>
+            <version>2.5.4</version>
+        </dependency>
+        <!-- Template compile cache (D-36) -->
+        <dependency>
+            <groupId>com.github.ben-manes.caffeine</groupId>
+            <artifactId>caffeine</artifactId>
+        </dependency>
+
         <!-- ===== Test scope ===== -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

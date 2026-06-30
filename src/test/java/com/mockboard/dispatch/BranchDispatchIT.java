@@ -2,7 +2,11 @@ package com.mockboard.dispatch;
 
 import com.mockboard.admin.dto.CreateMockEndpointRequest;
 import com.mockboard.admin.dto.MockEndpointCreateResponse;
+import com.mockboard.admin.dto.MockEndpointResponse;
+import com.mockboard.admin.dto.UpdateMockEndpointRequest;
 import com.mockboard.domain.MockConfig;
+import com.mockboard.engine.matching.BodyMatchType;
+import com.mockboard.engine.matching.JsonSemanticMode;
 import com.mockboard.engine.matching.QueryMatchType;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Value;
@@ -61,6 +65,7 @@ class BranchDispatchIT {
                         200,
                         "text/plain",
                         null,
+                        null,
                         "A");
         MockConfig.ResponseBranch branchB =
                 new MockConfig.ResponseBranch(
@@ -74,6 +79,7 @@ class BranchDispatchIT {
                         null,
                         200,
                         "text/plain",
+                        null,
                         null,
                         "default");
         postEndpointWithBranches("GET", path, List.of(branchA, branchB));
@@ -107,6 +113,7 @@ class BranchDispatchIT {
                         404,
                         "application/json",
                         null,
+                        null,
                         "{\"error\":\"not found\"}");
         MockConfig.ResponseBranch defaultBranch =
                 new MockConfig.ResponseBranch(
@@ -120,6 +127,7 @@ class BranchDispatchIT {
                         null,
                         200,
                         "application/json",
+                        null,
                         null,
                         "{\"ok\":true}");
         postEndpointWithBranches("GET", path, List.of(notFoundBranch, defaultBranch));
@@ -153,6 +161,7 @@ class BranchDispatchIT {
                         200,
                         "text/plain",
                         headers,
+                        null,
                         "ok");
         postEndpointWithBranches("GET", path, List.of(branch));
 
@@ -181,6 +190,7 @@ class BranchDispatchIT {
                         200,
                         "text/plain",
                         null,
+                        null,
                         "disabled-hit");
         MockConfig.ResponseBranch defaultBranch =
                 new MockConfig.ResponseBranch(
@@ -195,6 +205,7 @@ class BranchDispatchIT {
                         200,
                         "text/plain",
                         null,
+                        null,
                         "default-only");
         postEndpointWithBranches("GET", path, List.of(disabledBranch, defaultBranch));
 
@@ -206,13 +217,277 @@ class BranchDispatchIT {
         assertThat(hit.body()).isEqualTo("default-only");
     }
 
-    private void postEndpointWithBranches(String method, String path, List<MockConfig.ResponseBranch> branches) {
+    @Test
+    void templateQueryParamEcho() {
+        String path = "/tpl-echo-" + UUID.randomUUID();
+        MockConfig.ResponseBranch branch = templateBranch("{\"id\":\"{{queryParam 'id'}}\"}");
+        postEndpointWithBranches("GET", path, List.of(branch));
+
+        Hit hit =
+                mockClient().get().uri(uri -> uri.path(path).queryParam("id", "42").build())
+                        .exchange((req, res) -> new Hit(res.getStatusCode(), res.bodyTo(String.class)));
+
+        assertThat(hit.status().value()).isEqualTo(200);
+        assertThat(hit.body()).isEqualTo("{\"id\":\"42\"}");
+    }
+
+    @Test
+    void templateHeaderEcho() {
+        String path = "/tpl-header-" + UUID.randomUUID();
+        MockConfig.ResponseBranch branch = templateBranch("{\"auth\":\"{{header 'Authorization'}}\"}");
+        postEndpointWithBranches("GET", path, List.of(branch));
+
+        Hit hit =
+                mockClient()
+                        .get()
+                        .uri(path)
+                        .header("Authorization", "Bearer tok")
+                        .exchange((req, res) -> new Hit(res.getStatusCode(), res.bodyTo(String.class)));
+
+        assertThat(hit.status().value()).isEqualTo(200);
+        assertThat(hit.body()).contains("tok");
+    }
+
+    @Test
+    void templateBodyJsonPathEcho() {
+        String path = "/tpl-body-" + UUID.randomUUID();
+        MockConfig.BodyRule bodyRule =
+                new MockConfig.BodyRule(BodyMatchType.JSON_PATH, "$.user.id", JsonSemanticMode.EQUAL);
+        MockConfig.ResponseBranch branch =
+                new MockConfig.ResponseBranch(
+                        UUID.randomUUID().toString(),
+                        null,
+                        true,
+                        null,
+                        true,
+                        null,
+                        null,
+                        bodyRule,
+                        200,
+                        "application/json",
+                        null,
+                        MockConfig.BodyMode.TEMPLATE,
+                        "{\"userId\":\"{{body '$.user.id'}}\"}");
+        postEndpointWithBranches("POST", path, List.of(branch));
+
+        Hit hit =
+                mockClient()
+                        .post()
+                        .uri(path)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .body("{\"user\":{\"id\":\"u99\"}}")
+                        .exchange((req, res) -> new Hit(res.getStatusCode(), res.bodyTo(String.class)));
+
+        assertThat(hit.status().value()).isEqualTo(200);
+        assertThat(hit.body()).isEqualTo("{\"userId\":\"u99\"}");
+    }
+
+    @Test
+    void templateMethodPathEcho() {
+        String path = "/tpl-method-" + UUID.randomUUID();
+        MockConfig.ResponseBranch branch = templateBranch("{\"m\":\"{{method}}\",\"p\":\"{{path}}\"}");
+        postEndpointWithBranches("GET", path, List.of(branch));
+
+        Hit hit =
+                mockClient().get().uri(path)
+                        .exchange((req, res) -> new Hit(res.getStatusCode(), res.bodyTo(String.class)));
+
+        assertThat(hit.status().value()).isEqualTo(200);
+        assertThat(hit.body()).contains("\"m\":\"GET\"");
+        assertThat(hit.body()).contains("\"p\":\"" + path + "\"");
+    }
+
+    @Test
+    void staticBodyWithMustacheLiteral() {
+        String path = "/tpl-static-" + UUID.randomUUID();
+        MockConfig.ResponseBranch branch =
+                new MockConfig.ResponseBranch(
+                        UUID.randomUUID().toString(),
+                        null,
+                        true,
+                        null,
+                        true,
+                        null,
+                        null,
+                        null,
+                        200,
+                        "application/json",
+                        null,
+                        MockConfig.BodyMode.STATIC,
+                        "{\"x\":\"{{not rendered}}\"}");
+        postEndpointWithBranches("GET", path, List.of(branch));
+
+        Hit hit =
+                mockClient().get().uri(path)
+                        .exchange((req, res) -> new Hit(res.getStatusCode(), res.bodyTo(String.class)));
+
+        assertThat(hit.status().value()).isEqualTo(200);
+        assertThat(hit.body()).isEqualTo("{\"x\":\"{{not rendered}}\"}");
+    }
+
+    private static MockConfig.ResponseBranch templateBranch(String body) {
+        return new MockConfig.ResponseBranch(
+                UUID.randomUUID().toString(),
+                null,
+                true,
+                null,
+                true,
+                null,
+                null,
+                null,
+                200,
+                "application/json",
+                null,
+                MockConfig.BodyMode.TEMPLATE,
+                body);
+    }
+
+    @Test
+    void templateUrlParamEcho() {
+        String path = "/users/{id}";
+        MockConfig.ResponseBranch branch =
+                templateBranch("{\"userId\":\"{{urlParam 'id'}}\"}");
+        postEndpointWithBranches("GET", path, List.of(branch));
+
+        Hit hit =
+                mockClient().get().uri("/users/alice")
+                        .exchange((req, res) -> new Hit(res.getStatusCode(), res.bodyTo(String.class)));
+
+        assertThat(hit.status().value()).isEqualTo(200);
+        assertThat(hit.body()).isEqualTo("{\"userId\":\"alice\"}");
+    }
+
+    @Test
+    void templateFakerName() {
+        String path = "/tpl-faker-" + UUID.randomUUID();
+        MockConfig.ResponseBranch branch = templateBranch("{\"name\":\"{{faker 'name.fullName'}}\"}");
+        postEndpointWithBranches("GET", path, List.of(branch));
+
+        Hit hit =
+                mockClient().get().uri(path)
+                        .exchange((req, res) -> new Hit(res.getStatusCode(), res.bodyTo(String.class)));
+
+        assertThat(hit.status().value()).isEqualTo(200);
+        assertThat(hit.body()).doesNotContain("{{faker");
+        assertThat(hit.body()).contains("\"name\":\"");
+    }
+
+    @Test
+    void templateTimeHelpers() {
+        String path = "/tpl-time-" + UUID.randomUUID();
+        MockConfig.ResponseBranch branch =
+                templateBranch("{\"ts\":\"{{now}}\",\"day\":\"{{date}}\",\"uid\":\"{{uuid}}\"}");
+        postEndpointWithBranches("GET", path, List.of(branch));
+
+        Hit hit =
+                mockClient().get().uri(path)
+                        .exchange((req, res) -> new Hit(res.getStatusCode(), res.bodyTo(String.class)));
+
+        assertThat(hit.status().value()).isEqualTo(200);
+        assertThat(hit.body()).contains("\"ts\":\"");
+        assertThat(hit.body()).contains("T");
+        assertThat(hit.body()).matches(".*\"day\":\"\\d{4}-\\d{2}-\\d{2}\".*");
+        assertThat(hit.body())
+                .matches("(?i).*\"uid\":\"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\".*");
+    }
+
+    @Test
+    void templateRenderFailure500() {
+        String path = "/tpl-fail-" + UUID.randomUUID();
+        MockConfig.ResponseBranch branch = templateBranch("{\"x\":\"{{faker 'name.badMethod'}}\"}");
+        postEndpointWithBranches("GET", path, List.of(branch));
+
+        Hit hit =
+                mockClient().get().uri(path)
+                        .exchange((req, res) -> new Hit(res.getStatusCode(), res.bodyTo(String.class)));
+
+        assertThat(hit.status().value()).isEqualTo(500);
+        assertThat(hit.body()).contains("Template render failed");
+    }
+
+    @Test
+    void templateLiveReload() {
+        String path = "/tpl-reload-" + UUID.randomUUID();
+        String branchId = UUID.randomUUID().toString();
+        MockConfig.ResponseBranch branch =
+                new MockConfig.ResponseBranch(
+                        branchId,
+                        null,
+                        true,
+                        null,
+                        true,
+                        null,
+                        null,
+                        null,
+                        200,
+                        "application/json",
+                        null,
+                        MockConfig.BodyMode.TEMPLATE,
+                        "{\"msg\":\"v1\"}");
+        MockEndpointCreateResponse created = postEndpointWithBranchesReturning("GET", path, List.of(branch));
+
+        Hit first =
+                mockClient().get().uri(path)
+                        .exchange((req, res) -> new Hit(res.getStatusCode(), res.bodyTo(String.class)));
+        assertThat(first.body()).isEqualTo("{\"msg\":\"v1\"}");
+
+        MockConfig updatedConfig =
+                new MockConfig(
+                        null,
+                        List.of(
+                                new MockConfig.ResponseBranch(
+                                        branchId,
+                                        null,
+                                        true,
+                                        null,
+                                        true,
+                                        null,
+                                        null,
+                                        null,
+                                        200,
+                                        "application/json",
+                                        null,
+                                        MockConfig.BodyMode.TEMPLATE,
+                                        "{\"msg\":\"v2\"}")),
+                        null,
+                        null,
+                        null,
+                        null,
+                        null);
+        UpdateMockEndpointRequest update =
+                new UpdateMockEndpointRequest(
+                        "GET",
+                        path,
+                        updatedConfig,
+                        5,
+                        true,
+                        created.endpoint().version());
+        adminClient()
+                .put()
+                .uri("/api/endpoints/" + created.endpoint().id())
+                .body(update)
+                .retrieve()
+                .body(MockEndpointResponse.class);
+
+        Hit second =
+                mockClient().get().uri(path)
+                        .exchange((req, res) -> new Hit(res.getStatusCode(), res.bodyTo(String.class)));
+        assertThat(second.body()).isEqualTo("{\"msg\":\"v2\"}");
+    }
+
+    private MockEndpointCreateResponse postEndpointWithBranchesReturning(
+            String method, String path, List<MockConfig.ResponseBranch> branches) {
         MockConfig config = new MockConfig(null, branches, null, null, null, null, null);
         CreateMockEndpointRequest request = new CreateMockEndpointRequest(method, path, config, 5, true);
         MockEndpointCreateResponse created =
                 adminClient().post().uri("/api/endpoints").body(request).retrieve().body(MockEndpointCreateResponse.class);
         assertThat(created).isNotNull();
         assertThat(created.endpoint()).isNotNull();
+        return created;
+    }
+
+    private void postEndpointWithBranches(String method, String path, List<MockConfig.ResponseBranch> branches) {
+        postEndpointWithBranchesReturning(method, path, branches);
     }
 
     private record Hit(HttpStatusCode status, String body) {}

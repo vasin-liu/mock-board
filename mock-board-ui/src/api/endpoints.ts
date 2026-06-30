@@ -22,10 +22,35 @@ export type BodyRule = {
   semanticMode?: 'EQUAL' | 'SUBSET' | null
 }
 
+export type ResponseHeader = {
+  name: string
+  value: string
+}
+
+export type ResponseBodyMode = 'static' | 'template'
+
+export type ResponseBranch = {
+  id: string
+  name?: string
+  enabled: boolean
+  description?: string
+  isDefault: boolean
+  queryRules?: QueryRule[]
+  headerRules?: HeaderRule[]
+  bodyRule?: BodyRule
+  statusCode?: number
+  contentType?: string
+  headers?: ResponseHeader[]
+  bodyMode?: ResponseBodyMode
+  body?: string
+}
+
 export type EndpointConfig = {
+  description?: string
+  responses?: ResponseBranch[]
+  /** @deprecated legacy Phase 3 fields — present on migrated rows until normalized */
   contentType?: string
   body?: string
-  description?: string
   queryRules?: QueryRule[] | null
   headerRules?: HeaderRule[] | null
   bodyRule?: BodyRule | null
@@ -39,27 +64,47 @@ export type Endpoint = {
   priority: number
   enabled: boolean
   config: EndpointConfig
+  version?: number
   updatedAt?: string
 }
 
-export type CreateEndpointInput = {
+export type SaveEndpointInput = {
   method: string
   path: string
   priority: number
-  contentType: string
-  body: string
-  queryRules?: QueryRule[]
-  headerRules?: HeaderRule[]
-  bodyRule?: BodyRule
+  enabled?: boolean
+  config: EndpointConfig
 }
 
 export type CreateEndpointResult =
   | { ok: true; duplicateWarning?: boolean }
-  | { ok: false; status: number }
+  | { ok: false; status: number; detail?: string; branchId?: string }
+
+export type UpdateEndpointResult =
+  | { ok: true; endpoint: Endpoint }
+  | { ok: false; status: number; conflict?: boolean; detail?: string; branchId?: string }
 
 type CreateEndpointResponse = {
   endpoint: Endpoint
   warnings: { duplicateMethodPath: boolean }
+}
+
+type ProblemDetail = {
+  detail?: string
+  title?: string
+  code?: string
+  branchId?: string
+}
+
+async function parseProblemDetail(
+  res: Response,
+): Promise<{ detail?: string; branchId?: string }> {
+  try {
+    const body = (await res.json()) as ProblemDetail
+    return { detail: body.detail ?? body.title, branchId: body.branchId }
+  } catch {
+    return {}
+  }
 }
 
 export async function listEndpoints(): Promise<Endpoint[]> {
@@ -70,23 +115,15 @@ export async function listEndpoints(): Promise<Endpoint[]> {
   return res.json() as Promise<Endpoint[]>
 }
 
-export async function createEndpoint(
-  input: CreateEndpointInput,
-): Promise<CreateEndpointResult> {
-  const config: EndpointConfig = {
-    contentType: input.contentType,
-    body: input.body,
+export async function getEndpoint(id: string): Promise<Endpoint> {
+  const res = await fetch(`/api/endpoints/${id}`)
+  if (!res.ok) {
+    throw new Error(`getEndpoint failed: ${res.status}`)
   }
-  if (input.queryRules && input.queryRules.length > 0) {
-    config.queryRules = input.queryRules
-  }
-  if (input.headerRules && input.headerRules.length > 0) {
-    config.headerRules = input.headerRules
-  }
-  if (input.bodyRule) {
-    config.bodyRule = input.bodyRule
-  }
+  return res.json() as Promise<Endpoint>
+}
 
+export async function createEndpoint(input: SaveEndpointInput): Promise<CreateEndpointResult> {
   const res = await fetch('/api/endpoints', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -94,7 +131,8 @@ export async function createEndpoint(
       method: input.method,
       path: input.path,
       priority: input.priority,
-      config,
+      enabled: input.enabled ?? true,
+      config: input.config,
     }),
   })
 
@@ -102,5 +140,56 @@ export async function createEndpoint(
     const payload = (await res.json()) as CreateEndpointResponse
     return { ok: true, duplicateWarning: payload.warnings?.duplicateMethodPath }
   }
-  return { ok: false, status: res.status }
+  const detail = await parseProblemDetail(res)
+  return { ok: false, status: res.status, ...detail }
+}
+
+export async function updateEndpoint(
+  id: string,
+  payload: SaveEndpointInput & { version: number },
+): Promise<UpdateEndpointResult> {
+  const res = await fetch(`/api/endpoints/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+
+  if (res.status === 409) {
+    return { ok: false, status: 409, conflict: true }
+  }
+  if (res.ok) {
+    const endpoint = (await res.json()) as Endpoint
+    return { ok: true, endpoint }
+  }
+  const detail = await parseProblemDetail(res)
+  return { ok: false, status: res.status, ...detail }
+}
+
+export async function deleteEndpoint(id: string): Promise<void> {
+  const res = await fetch(`/api/endpoints/${id}`, { method: 'DELETE' })
+  if (res.status !== 204) {
+    const { detail } = await parseProblemDetail(res)
+    throw new Error(detail ?? `deleteEndpoint failed: ${res.status}`)
+  }
+}
+
+export async function patchEndpointEnabled(id: string, enabled: boolean): Promise<void> {
+  const res = await fetch(`/api/endpoints/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ enabled }),
+  })
+  if (!res.ok) {
+    const { detail } = await parseProblemDetail(res)
+    throw new Error(detail ?? `patchEndpointEnabled failed: ${res.status}`)
+  }
+}
+
+/** @deprecated use SaveEndpointInput — kept for transitional imports */
+export type CreateEndpointInput = SaveEndpointInput & {
+  contentType: string
+  body: string
+  queryRules?: QueryRule[]
+  headerRules?: HeaderRule[]
+  bodyRule?: BodyRule
 }

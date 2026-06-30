@@ -106,6 +106,7 @@ class BranchSelectorTest {
     private Optional<IndexedBranch> select(List<IndexedBranch> branches, MatchRequest request) {
         IndexedEndpoint endpoint = new IndexedEndpoint(
                 UUID.randomUUID(),
+                1L,
                 "GET",
                 "/test",
                 PathType.EXACT,
@@ -145,6 +146,7 @@ class BranchSelectorTest {
                 200,
                 "application/json",
                 List.of(),
+                MockConfig.BodyMode.STATIC,
                 body);
     }
 }

@@ -57,6 +57,25 @@ class PathMatcherTest {
     }
 
     @Test
+    void paramPathExtractsUrlParams() {
+        String pattern = "/users/{id}";
+        PathType type = PathPatternClassifier.classify(pattern);
+        Object compiled = PathPatternClassifier.compile(pattern, type);
+
+        assertThat(PathMatcher.extractUrlParams(type, compiled, "/users/alice"))
+                .containsEntry("id", "alice");
+    }
+
+    @Test
+    void regexPathReturnsEmptyUrlParams() {
+        String pattern = "/users/\\d+";
+        PathType type = PathPatternClassifier.classify(pattern);
+        Object compiled = PathPatternClassifier.compile(pattern, type);
+
+        assertThat(PathMatcher.extractUrlParams(type, compiled, "/users/42")).isEmpty();
+    }
+
+    @Test
     void pathMatchingIsCaseSensitive() {
         assertThat(PathMatcher.matches(PathType.EXACT, null, "/Users", "/users")).isFalse();
     }

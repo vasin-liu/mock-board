@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
-import { Empty, Input, Table, Tag, Tooltip } from 'antd'
+import { DeleteOutlined, EditOutlined } from '@ant-design/icons'
+import { App, Button, Empty, Input, Switch, Table, Tag, Tooltip } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import type { Endpoint, PathType } from '../api/endpoints'
+import { deleteEndpoint, type Endpoint, type PathType } from '../api/endpoints'
 
 const METHOD_COLORS: Record<string, string> = {
   GET: 'blue',
@@ -29,26 +30,82 @@ const PATH_TYPE_COLORS: Record<PathType, string> = {
 type EndpointTableProps = {
   data: Endpoint[]
   loading?: boolean
+  onEdit: (endpoint: Endpoint) => void
+  onToggleEnabled: (id: string, enabled: boolean) => Promise<void>
+  onDeleted: () => void
 }
 
-export function EndpointTable({ data, loading }: EndpointTableProps) {
+function branchCount(row: Endpoint): number {
+  return row.config?.responses?.length ?? 0
+}
+
+function matchesSearch(row: Endpoint, term: string): boolean {
+  if (row.method.toLowerCase().includes(term)) return true
+  if (row.path.toLowerCase().includes(term)) return true
+  const description = row.config?.description?.toLowerCase()
+  if (description?.includes(term)) return true
+  const names = row.config?.responses?.map((b) => b.name?.toLowerCase() ?? '') ?? []
+  return names.some((name) => name.includes(term))
+}
+
+export function EndpointTable({
+  data,
+  loading,
+  onEdit,
+  onToggleEnabled,
+  onDeleted,
+}: EndpointTableProps) {
+  const { message, modal } = App.useApp()
   const [query, setQuery] = useState('')
+  const [enabledOverrides, setEnabledOverrides] = useState<Record<string, boolean>>({})
 
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase()
-    if (!term) {
-      return [...data].sort((a, b) => {
-        const aTime = a.updatedAt ? Date.parse(a.updatedAt) : 0
-        const bTime = b.updatedAt ? Date.parse(b.updatedAt) : 0
-        return bTime - aTime
-      })
-    }
-    return data.filter(
-      (row) =>
-        row.method.toLowerCase().includes(term) ||
-        row.path.toLowerCase().includes(term),
-    )
+    const rows = term ? data.filter((row) => matchesSearch(row, term)) : data
+    return [...rows].sort((a, b) => {
+      const aTime = a.updatedAt ? Date.parse(a.updatedAt) : 0
+      const bTime = b.updatedAt ? Date.parse(b.updatedAt) : 0
+      return bTime - aTime
+    })
   }, [data, query])
+
+  const resolveEnabled = (row: Endpoint) => enabledOverrides[row.id] ?? row.enabled
+
+  const handleToggleEnabled = async (row: Endpoint, checked: boolean) => {
+    const previous = resolveEnabled(row)
+    setEnabledOverrides((current) => ({ ...current, [row.id]: checked }))
+    try {
+      await onToggleEnabled(row.id, checked)
+      message.success(`接口已${checked ? '启用' : '禁用'}`)
+      setEnabledOverrides((current) => {
+        const next = { ...current }
+        delete next[row.id]
+        return next
+      })
+    } catch {
+      setEnabledOverrides((current) => ({ ...current, [row.id]: previous }))
+      message.error('状态更新失败，请稍后重试')
+    }
+  }
+
+  const handleDelete = (row: Endpoint) => {
+    modal.confirm({
+      title: '确认删除接口？',
+      content: `${row.method} ${row.path}`,
+      okText: '删除',
+      okType: 'danger',
+      cancelText: '取消',
+      onOk: async () => {
+        try {
+          await deleteEndpoint(row.id)
+          message.success('接口已删除')
+          onDeleted()
+        } catch {
+          message.error('删除失败，请稍后重试')
+        }
+      },
+    })
+  }
 
   const columns: ColumnsType<Endpoint> = [
     {
@@ -75,6 +132,12 @@ export function EndpointTable({ data, loading }: EndpointTableProps) {
       ),
     },
     {
+      title: '分支数',
+      key: 'branchCount',
+      width: 96,
+      render: (_: unknown, row: Endpoint) => `${branchCount(row)} 个分支`,
+    },
+    {
       title: (
         <Tooltip title="数字越小越优先">
           <span>优先级</span>
@@ -85,9 +148,16 @@ export function EndpointTable({ data, loading }: EndpointTableProps) {
       width: 88,
     },
     {
-      title: 'Content-Type',
-      key: 'contentType',
-      render: (_: unknown, row: Endpoint) => row.config?.contentType ?? '—',
+      title: '状态',
+      key: 'enabled',
+      width: 88,
+      render: (_: unknown, row: Endpoint) => (
+        <Switch
+          checked={resolveEnabled(row)}
+          aria-label="启用接口"
+          onChange={(checked) => void handleToggleEnabled(row, checked)}
+        />
+      ),
     },
     {
       title: '更新时间',
@@ -95,12 +165,34 @@ export function EndpointTable({ data, loading }: EndpointTableProps) {
       render: (_: unknown, row: Endpoint) =>
         row.updatedAt ? new Date(row.updatedAt).toLocaleString('zh-CN') : '—',
     },
+    {
+      title: '操作',
+      key: 'actions',
+      width: 96,
+      render: (_: unknown, row: Endpoint) => (
+        <>
+          <Button
+            type="text"
+            icon={<EditOutlined />}
+            aria-label="编辑接口"
+            onClick={() => onEdit(row)}
+          />
+          <Button
+            type="text"
+            danger
+            icon={<DeleteOutlined />}
+            aria-label="删除接口"
+            onClick={() => handleDelete(row)}
+          />
+        </>
+      ),
+    },
   ]
 
   return (
     <>
       <Input.Search
-        placeholder="搜索方法或路径"
+        placeholder="搜索方法、路径、描述或分支名"
         allowClear
         style={{ marginBottom: 12 }}
         onChange={(e) => setQuery(e.target.value)}
