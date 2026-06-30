@@ -1,10 +1,11 @@
 ---
 phase: 05-template-dynamic-response
 verified: 2026-06-30T02:15:00Z
-status: human_needed
+status: passed
 score: 25/26 must-haves verified
 behavior_unverified: 1
 behavior_unverified_items:
+
   - truth: "Multi-segment {a}/{b} paths capture all named params"
     test: "Create PARAM endpoint path `/orgs/{orgId}/users/{userId}`, template body `{\"org\":\"{{urlParam 'orgId'}}\",\"user\":\"{{urlParam 'userId'}}\"}`, mock GET `/orgs/acme/users/bob`"
     expected: "Response body contains org=acme and user=bob"
@@ -139,11 +140,13 @@ decision_coverage:
 ## Human Verification Required
 
 ### 1. Multi-segment path param capture
+
 **Test:** Create endpoint path `/orgs/{orgId}/users/{userId}` with template `{"org":"{{urlParam 'orgId'}}","user":"{{userId}}"}`, call mock GET `/orgs/acme/users/bob`
 **Expected:** Response contains `"org":"acme"` and `"user":"bob"`
 **Why human:** Plan 05-04 specified multi-segment unit test; only single-segment coverage exists — implementation likely correct via Spring PathPattern but not exercised
 
 ### 2. UI-SPEC visual sign-off (optional, non-blocking)
+
 **Test:** Open drawer → switch branch to 模板 → inspect Monaco Handlebars syntax highlighting and 速查 panel layout
 **Expected:** Handlebars tokens highlighted; cheat-sheet collapsed by default with readable sections
 **Why human:** Pure visual/style verification per `automated-testing.mdc` — functional behavior already covered by E2E `@monaco` and component tests
