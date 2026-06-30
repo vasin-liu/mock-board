@@ -9,6 +9,7 @@ import {
 import {
   Alert,
   App,
+  AutoComplete,
   Button,
   Card,
   Drawer,
@@ -30,6 +31,7 @@ import {
   type Endpoint,
   type EndpointConfig,
   type HeaderMatchType,
+  type PathType,
   type QueryMatchType,
   type ResponseBranch,
   type ResponseHeader,
@@ -72,6 +74,7 @@ type BranchFormValues = {
   bodyMode?: BodyMode | ''
   bodyValue?: string
   responseBodyMode?: ResponseBodyMode
+  delayMs?: number | null
 }
 
 type FormValues = {
@@ -91,6 +94,31 @@ const PRIORITY_PRESET_VALUES: Record<Exclude<PriorityPreset, 'custom'>, number> 
 }
 
 const STATUS_PRESETS = [200, 201, 400, 401, 404, 500]
+
+const DELAY_PRESETS = [500, 1000, 3000]
+
+const PATH_TYPE_LABELS: Record<PathType, string> = {
+  EXACT: '精确',
+  PARAM: '路径参数',
+  WILDCARD: '通配',
+  REGEX: '正则',
+}
+
+const PATH_TYPE_COLORS: Record<PathType, string> = {
+  EXACT: 'blue',
+  PARAM: 'cyan',
+  WILDCARD: 'orange',
+  REGEX: 'geekblue',
+}
+
+const CONTENT_TYPE_OPTIONS = [
+  { value: 'application/json', label: 'application/json' },
+  { value: 'application/xml', label: 'application/xml' },
+  { value: 'text/plain', label: 'text/plain' },
+  { value: 'text/html', label: 'text/html' },
+  { value: 'text/xml', label: 'text/xml' },
+  { value: 'application/octet-stream', label: 'application/octet-stream' },
+]
 
 function resolvePriority(values: FormValues, showCustomPriority: boolean): number {
   if (showCustomPriority && values.priorityCustom != null) {
@@ -178,6 +206,7 @@ function branchToForm(branch: ResponseBranch): BranchFormValues {
     bodyMode: bodyForm.bodyMode,
     bodyValue: bodyForm.bodyValue,
     responseBodyMode: branch.bodyMode ?? 'static',
+    delayMs: branch.delayMs ?? undefined,
   }
 }
 
@@ -200,7 +229,7 @@ function endpointToFormValues(endpoint: Endpoint): FormValues {
 }
 
 function buildBranchPayload(branch: BranchFormValues): ResponseBranch {
-  return {
+  const payload: ResponseBranch = {
     id: branch.id,
     name: branch.name?.trim() || undefined,
     enabled: branch.enabled,
@@ -215,6 +244,10 @@ function buildBranchPayload(branch: BranchFormValues): ResponseBranch {
     bodyMode: branch.responseBodyMode ?? 'static',
     body: branch.body ?? '',
   }
+  if (branch.delayMs != null) {
+    payload.delayMs = branch.delayMs
+  }
+  return payload
 }
 
 function buildConfig(values: FormValues): EndpointConfig {
@@ -234,25 +267,6 @@ function createInitialValues(): FormValues {
   }
 }
 
-function mergeResponses(
-  state: BranchFormValues[],
-  formResponses?: BranchFormValues[],
-): BranchFormValues[] {
-  return state.map((stateBranch, index) => {
-    const formBranch = formResponses?.[index]
-    if (!formBranch) {
-      return stateBranch
-    }
-    return {
-      ...stateBranch,
-      ...formBranch,
-      id: formBranch.id ?? stateBranch.id,
-      enabled: formBranch.enabled ?? stateBranch.enabled,
-      isDefault: formBranch.isDefault ?? stateBranch.isDefault,
-    }
-  })
-}
-
 export function EndpointDrawer({
   mode,
   open,
@@ -268,6 +282,9 @@ export function EndpointDrawer({
   const [selectedBranchIndex, setSelectedBranchIndex] = useState(0)
   const [conflictVisible, setConflictVisible] = useState(false)
   const [loadedVersion, setLoadedVersion] = useState<number | undefined>(initialData?.version)
+  const [loadingEdit, setLoadingEdit] = useState(false)
+  const [pathTypeHint, setPathTypeHint] = useState<PathType | null>(null)
+  const [formKey, setFormKey] = useState('create')
   const [isStacked, setIsStacked] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth < 768 : false,
   )
@@ -281,13 +298,14 @@ export function EndpointDrawer({
   )
 
   const watchedResponses = Form.useWatch('responses', form) as BranchFormValues[] | undefined
-  const branchList = watchedResponses?.length
-    ? mergeResponses(responsesState, watchedResponses)
-    : responsesState
+  const branchList =
+    (watchedResponses?.length ?? 0) >= responsesState.length
+      ? (watchedResponses ?? responsesState)
+      : responsesState
 
   const currentResponses = useCallback((): BranchFormValues[] => {
     const formResponses = form.getFieldValue('responses') as BranchFormValues[] | undefined
-    return mergeResponses(responsesState, formResponses)
+    return formResponses?.length ? formResponses : responsesState
   }, [form, responsesState])
 
   useEffect(() => {
@@ -302,17 +320,12 @@ export function EndpointDrawer({
     if (!open) {
       return
     }
-    if (mode === 'edit' && initialData) {
-      const values = endpointToFormValues(initialData)
-      form.setFieldsValue(values)
-      setResponsesState(values.responses)
-      setShowCustomPriority(values.priorityPreset === 'custom')
-      setLoadedVersion(initialData.version)
-      setSelectedBranchIndex(0)
-      setConflictVisible(false)
-      setFormDirty(false)
-    } else if (mode === 'create') {
+    let cancelled = false
+
+    const applyCreate = () => {
       const values = createInitialValues()
+      setFormKey('create')
+      setPathTypeHint(null)
       form.resetFields()
       form.setFieldsValue(values)
       setResponsesState(values.responses)
@@ -321,7 +334,49 @@ export function EndpointDrawer({
       setConflictVisible(false)
       setFormDirty(false)
     }
-  }, [open, mode, initialData, form])
+
+    const applyEdit = async () => {
+      if (!initialData?.id) {
+        return
+      }
+      setLoadingEdit(true)
+      try {
+        const fresh = await getEndpoint(initialData.id)
+        if (cancelled) {
+          return
+        }
+        const values = endpointToFormValues(fresh)
+        setFormKey(`edit-${fresh.id}`)
+        setPathTypeHint(fresh.pathType)
+        form.resetFields()
+        form.setFieldsValue(values)
+        setResponsesState(values.responses)
+        setShowCustomPriority(values.priorityPreset === 'custom')
+        setLoadedVersion(fresh.version)
+        setSelectedBranchIndex(0)
+        setConflictVisible(false)
+        setFormDirty(false)
+      } catch {
+        if (!cancelled) {
+          message.error('加载接口详情失败')
+        }
+      } finally {
+        if (!cancelled) {
+          setLoadingEdit(false)
+        }
+      }
+    }
+
+    if (mode === 'edit' && initialData?.id) {
+      void applyEdit()
+    } else if (mode === 'create') {
+      applyCreate()
+    }
+
+    return () => {
+      cancelled = true
+    }
+  }, [open, mode, initialData?.id, form, message])
 
   const drawerTitle = useMemo(() => {
     if (mode === 'create') {
@@ -472,6 +527,7 @@ export function EndpointDrawer({
       const values = endpointToFormValues(fresh)
       form.setFieldsValue(values)
       setResponsesState(values.responses)
+      setPathTypeHint(fresh.pathType)
       setLoadedVersion(fresh.version)
       setConflictVisible(false)
       message.success('已重新加载')
@@ -557,10 +613,6 @@ export function EndpointDrawer({
     setResponsesState(next)
   }
 
-  const selectedBranch = branchList[selectedBranchIndex]
-  const responseBodyMode =
-    Form.useWatch(['responses', selectedBranchIndex, 'responseBodyMode'], form) ?? 'static'
-
   const applyTemplateSaveError = (responses: BranchFormValues[], branchId?: string) => {
     if (!branchId) return
     const index = responses.findIndex((b) => b.id === branchId)
@@ -585,7 +637,7 @@ export function EndpointDrawer({
       footer={
         <Flex justify="flex-end" gap={12}>
           <Button onClick={handleClose}>取消</Button>
-          <Button type="primary" loading={submitting} onClick={() => form.submit()}>
+          <Button type="primary" loading={submitting || loadingEdit} onClick={() => form.submit()}>
             保存
           </Button>
         </Flex>
@@ -605,10 +657,15 @@ export function EndpointDrawer({
         />
       ) : null}
 
+      {loadingEdit ? (
+        <Alert type="info" showIcon message="正在加载接口详情…" style={{ marginBottom: 16 }} />
+      ) : null}
+
       <Form
+        key={formKey}
         form={form}
         layout="vertical"
-        clearOnDestroy
+        preserve
         initialValues={createInitialValues()}
         onValuesChange={() => setFormDirty(true)}
         onFinish={handleFinish}
@@ -639,8 +696,13 @@ export function EndpointDrawer({
             ]}
             style={{ flex: 1, minWidth: 200 }}
           >
-            <Input placeholder="/users" />
+            <Input placeholder="/users 或 /users/{id}" />
           </Form.Item>
+          {pathTypeHint ? (
+            <Form.Item label="路径类型">
+              <Tag color={PATH_TYPE_COLORS[pathTypeHint]}>{PATH_TYPE_LABELS[pathTypeHint]}</Tag>
+            </Form.Item>
+          ) : null}
           <Form.Item name="enabled" label="启用" valuePropName="checked">
             <Switch aria-label="启用接口" />
           </Form.Item>
@@ -739,6 +801,9 @@ export function EndpointDrawer({
                         {branch.responseBodyMode === 'template' ? (
                           <Tag color="geekblue">模板</Tag>
                         ) : null}
+                        {branch.delayMs != null ? (
+                          <Tag color="orange">延迟 {branch.delayMs}ms</Tag>
+                        ) : null}
                       </Flex>
                     </Flex>
                   </div>
@@ -757,18 +822,26 @@ export function EndpointDrawer({
           </div>
 
           <div style={{ flex: 1, minWidth: 0 }}>
-            {selectedBranch ? (
+            {branchList.map((branch, branchIndex) => {
+              if (!branch) return null
+              const branchBodyMode =
+                watchedResponses?.[branchIndex]?.responseBodyMode ??
+                branch.responseBodyMode ??
+                'static'
+              const isVisible = branchIndex === selectedBranchIndex
+              return (
+              <div key={branch.id} style={{ display: isVisible ? 'block' : 'none' }} aria-hidden={!isVisible}>
               <Card size="small" style={{ padding: 0 }}>
                 <Flex justify="space-between" align="center" wrap="wrap" gap={8} style={{ marginBottom: 16 }}>
                   <Form.Item
-                    name={['responses', selectedBranchIndex, 'name']}
+                    name={['responses', branchIndex, 'name']}
                     label="分支名称"
                     style={{ flex: 1, marginBottom: 0, minWidth: 160 }}
                   >
-                    <Input placeholder={`分支 ${selectedBranchIndex + 1}`} />
+                    <Input placeholder={`分支 ${branchIndex + 1}`} />
                   </Form.Item>
                   <Form.Item
-                    name={['responses', selectedBranchIndex, 'enabled']}
+                    name={['responses', branchIndex, 'enabled']}
                     label="启用"
                     valuePropName="checked"
                     style={{ marginBottom: 0 }}
@@ -780,49 +853,49 @@ export function EndpointDrawer({
                       type="text"
                       icon={<ArrowUpOutlined />}
                       aria-label="上移分支"
-                      disabled={selectedBranchIndex === 0}
-                      onClick={() => handleMoveBranch(selectedBranchIndex, -1)}
+                      disabled={branchIndex === 0}
+                      onClick={() => handleMoveBranch(branchIndex, -1)}
                     />
                     <Button
                       type="text"
                       icon={<ArrowDownOutlined />}
                       aria-label="下移分支"
-                      disabled={selectedBranchIndex >= branchList.length - 1}
-                      onClick={() => handleMoveBranch(selectedBranchIndex, 1)}
+                      disabled={branchIndex >= branchList.length - 1}
+                      onClick={() => handleMoveBranch(branchIndex, 1)}
                     />
                     <Button
                       type="text"
                       icon={<CopyOutlined />}
                       aria-label="复制分支"
-                      onClick={() => handleCopyBranch(selectedBranchIndex)}
+                      onClick={() => handleCopyBranch(branchIndex)}
                     />
                     <Button
                       type="text"
                       danger
                       icon={<DeleteOutlined />}
                       aria-label="删除分支"
-                      onClick={() => handleDeleteBranch(selectedBranchIndex)}
+                      onClick={() => handleDeleteBranch(branchIndex)}
                     />
                   </Flex>
                 </Flex>
 
-                <Form.Item name={['responses', selectedBranchIndex, 'id']} hidden>
+                <Form.Item name={['responses', branchIndex, 'id']} hidden>
                   <Input />
                 </Form.Item>
-                <Form.Item name={['responses', selectedBranchIndex, 'isDefault']} hidden>
+                <Form.Item name={['responses', branchIndex, 'isDefault']} hidden>
                   <Input />
                 </Form.Item>
 
                 <Radio
-                  checked={selectedBranch.isDefault}
-                  onChange={() => handleSetDefault(selectedBranchIndex)}
+                  checked={branch.isDefault}
+                  onChange={() => handleSetDefault(branchIndex)}
                   style={{ marginBottom: 12 }}
                 >
                   设为默认分支
                 </Radio>
 
                 <Form.Item
-                  name={['responses', selectedBranchIndex, 'description']}
+                  name={['responses', branchIndex, 'description']}
                   label="分支描述"
                 >
                   <Input placeholder="可选" />
@@ -830,15 +903,15 @@ export function EndpointDrawer({
 
                 <Typography.Title level={5}>匹配条件</Typography.Title>
                 <MatchingRuleFields
-                  prefix={['responses', selectedBranchIndex]}
-                  disabled={selectedBranch.isDefault}
+                  prefix={['responses', branchIndex]}
+                  disabled={branch.isDefault}
                 />
 
                 <Typography.Title level={5} style={{ marginTop: 24 }}>
                   响应配置
                 </Typography.Title>
                 <Form.Item
-                  name={['responses', selectedBranchIndex, 'statusCode']}
+                  name={['responses', branchIndex, 'statusCode']}
                   label="状态码"
                   rules={[
                     { required: true, message: '请输入状态码' },
@@ -853,7 +926,7 @@ export function EndpointDrawer({
                       key={code}
                       size="small"
                       onClick={() =>
-                        form.setFieldValue(['responses', selectedBranchIndex, 'statusCode'], code)
+                        form.setFieldValue(['responses', branchIndex, 'statusCode'], code)
                       }
                     >
                       {code}
@@ -861,23 +934,86 @@ export function EndpointDrawer({
                   ))}
                 </Flex>
                 <Form.Item
-                  name={['responses', selectedBranchIndex, 'contentType']}
+                  name={['responses', branchIndex, 'delayMs']}
+                  label="响应延迟 (ms)"
+                  rules={[
+                    {
+                      validator: async (_, value) => {
+                        if (value == null || value === '') {
+                          return
+                        }
+                        if (!Number.isInteger(value)) {
+                          throw new Error('请输入整数毫秒')
+                        }
+                        if (value < 1) {
+                          throw new Error('延迟至少 1 毫秒')
+                        }
+                        if (value > 60_000) {
+                          throw new Error('延迟不能超过 60000 毫秒')
+                        }
+                      },
+                    },
+                  ]}
+                  extra="保存后 Mock 面按配置等待再返回响应；留空表示无延迟"
+                >
+                  <InputNumber
+                    precision={0}
+                    placeholder="例如 500"
+                    style={{ width: '100%' }}
+                    aria-label="响应延迟毫秒"
+                  />
+                </Form.Item>
+                <Flex gap={4} wrap="wrap" style={{ marginTop: -12, marginBottom: 16 }}>
+                  {DELAY_PRESETS.map((ms) => (
+                    <Button
+                      key={ms}
+                      size="small"
+                      aria-label={`设置延迟 ${ms} 毫秒`}
+                      onClick={() =>
+                        form.setFieldValue(['responses', branchIndex, 'delayMs'], ms)
+                      }
+                    >
+                      {ms}
+                    </Button>
+                  ))}
+                  <Button
+                    type="link"
+                    size="small"
+                    aria-label="清除响应延迟"
+                    onClick={() =>
+                      form.setFieldValue(['responses', branchIndex, 'delayMs'], undefined)
+                    }
+                  >
+                    清除延迟
+                  </Button>
+                </Flex>
+                <Form.Item
+                  name={['responses', branchIndex, 'contentType']}
                   label="Content-Type"
                   rules={[
-                    { required: true, message: '请输入 Content-Type' },
+                    { required: true, message: '请选择或输入 Content-Type' },
                     {
-                      pattern: /^[\w.+-]+\/[\w.+-]+$/,
+                      pattern: /^[\w.+-]+\/[\w.+-]+(\s*;.*)?$/,
                       message: 'Content-Type 格式无效（应为 type/subtype）',
                     },
                   ]}
                 >
-                  <Input placeholder="application/json" />
+                  <AutoComplete
+                    options={CONTENT_TYPE_OPTIONS}
+                    placeholder="application/json"
+                    filterOption={(input, option) =>
+                      String(option?.value ?? '')
+                        .toLowerCase()
+                        .includes(input.toLowerCase())
+                    }
+                    style={{ width: '100%' }}
+                  />
                 </Form.Item>
 
                 <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 8 }}>
                   可添加多个同名 Header（如 Set-Cookie）；Content-Type 请使用上方字段
                 </Typography.Text>
-                <Form.List name={['responses', selectedBranchIndex, 'headers']}>
+                <Form.List name={['responses', branchIndex, 'headers']}>
                   {(fields, { add, remove }) => (
                     <>
                       {fields.map((field) => (
@@ -917,7 +1053,7 @@ export function EndpointDrawer({
                 </Form.List>
 
                 <Form.Item
-                  name={['responses', selectedBranchIndex, 'responseBodyMode']}
+                  name={['responses', branchIndex, 'responseBodyMode']}
                   label="响应体类型"
                   style={{ marginTop: 16 }}
                 >
@@ -929,20 +1065,22 @@ export function EndpointDrawer({
                   />
                 </Form.Item>
 
-                {responseBodyMode === 'template' ? <TemplateHelperCheatSheet /> : null}
+                {branchBodyMode === 'template' ? <TemplateHelperCheatSheet /> : null}
 
                 <Form.Item
-                  name={['responses', selectedBranchIndex, 'body']}
+                  name={['responses', branchIndex, 'body']}
                   label="响应体"
                 >
-                  {responseBodyMode === 'template' ? (
+                  {branchBodyMode === 'template' ? (
                     <TemplateBodyEditor aria-label="模板响应体" />
                   ) : (
                     <Input.TextArea rows={6} placeholder='{"ok": true}' />
                   )}
                 </Form.Item>
               </Card>
-            ) : null}
+              </div>
+              )
+            })}
           </div>
         </Flex>
       </Form>

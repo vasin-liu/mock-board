@@ -43,6 +43,7 @@ export type ResponseBranch = {
   headers?: ResponseHeader[]
   bodyMode?: ResponseBodyMode
   body?: string
+  delayMs?: number | null
 }
 
 export type EndpointConfig = {
