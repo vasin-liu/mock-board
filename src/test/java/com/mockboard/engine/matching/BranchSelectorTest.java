@@ -147,6 +147,7 @@ class BranchSelectorTest {
                 "application/json",
                 List.of(),
                 MockConfig.BodyMode.STATIC,
-                body);
+                body,
+                null);
     }
 }

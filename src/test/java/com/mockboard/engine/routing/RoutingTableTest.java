@@ -209,7 +209,8 @@ class RoutingTableTest {
                 "application/json",
                 List.of(),
                 MockConfig.BodyMode.STATIC,
-                body);
+                body,
+                null);
     }
 
     private static MatchRequest request(

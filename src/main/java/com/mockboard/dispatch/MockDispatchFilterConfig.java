@@ -16,6 +16,13 @@ import java.util.EnumSet;
 public class MockDispatchFilterConfig {
 
     @Bean
+    public DelayScheduler delayScheduler(
+            @Value("${mock.delay.pool-size:64}") int poolSize,
+            @Value("${mock.delay.queue-capacity:256}") int queueCapacity) {
+        return new DelayScheduler(poolSize, queueCapacity);
+    }
+
+    @Bean
     public RequestBodyReader requestBodyReader(
             @Value("${mock.matching.request-body-max-bytes:1048576}") int maxBytes) {
         return new RequestBodyReader(maxBytes);
@@ -27,12 +34,15 @@ public class MockDispatchFilterConfig {
             RouteRegistry registry,
             RequestBodyReader bodyReader,
             TemplateRenderService templateRenderService,
+            DelayScheduler delayScheduler,
             ObjectMapper objectMapper) {
         FilterRegistrationBean<MockDispatchFilter> registration = new FilterRegistrationBean<>();
         registration.setFilter(
-                new MockDispatchFilter(mockPort, registry, bodyReader, templateRenderService, objectMapper));
+                new MockDispatchFilter(
+                        mockPort, registry, bodyReader, templateRenderService, delayScheduler, objectMapper));
         registration.addUrlPatterns("/*");
         registration.setOrder(Ordered.HIGHEST_PRECEDENCE);
+        registration.setAsyncSupported(true);
         registration.setDispatcherTypes(EnumSet.of(DispatcherType.REQUEST, DispatcherType.ERROR));
         return registration;
     }

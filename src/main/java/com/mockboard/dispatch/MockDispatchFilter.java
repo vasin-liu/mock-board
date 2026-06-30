@@ -11,6 +11,9 @@ import com.mockboard.engine.routing.RoutingTable;
 import com.mockboard.engine.template.TemplateContext;
 import com.mockboard.engine.template.TemplateRenderException;
 import com.mockboard.engine.template.TemplateRenderService;
+import jakarta.servlet.AsyncContext;
+import jakarta.servlet.AsyncEvent;
+import jakarta.servlet.AsyncListener;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -28,6 +31,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Port-scoped catch-all dispatcher for the mock plane (Pattern 1, D-08/D-10).
@@ -47,6 +51,7 @@ public class MockDispatchFilter extends OncePerRequestFilter {
     private final RouteRegistry registry;
     private final RequestBodyReader bodyReader;
     private final TemplateRenderService templateRenderService;
+    private final DelayScheduler delayScheduler;
     private final ObjectMapper objectMapper;
 
     public MockDispatchFilter(
@@ -54,11 +59,13 @@ public class MockDispatchFilter extends OncePerRequestFilter {
             RouteRegistry registry,
             RequestBodyReader bodyReader,
             TemplateRenderService templateRenderService,
+            DelayScheduler delayScheduler,
             ObjectMapper objectMapper) {
         this.mockPort = mockPort;
         this.registry = registry;
         this.bodyReader = bodyReader;
         this.templateRenderService = templateRenderService;
+        this.delayScheduler = delayScheduler;
         this.objectMapper = objectMapper;
     }
 
@@ -83,26 +90,11 @@ public class MockDispatchFilter extends OncePerRequestFilter {
             MatchResult result = hit.get();
             request.setAttribute(MATCHED_ENDPOINT_ID_ATTR, result.endpointId());
             request.setAttribute(MATCHED_BRANCH_ID_ATTR, result.branchId());
-            try {
-                String responseBody = resolveResponseBody(result, matchRequest);
-                writeResponse(
-                        response,
-                        result.statusCode(),
-                        responseBody,
-                        result.contentType(),
-                        result.headers());
-            } catch (TemplateRenderException ex) {
-                log.error(
-                        "Template render failed for endpoint {} branch {}",
-                        result.endpointId(),
-                        result.branchId(),
-                        ex);
-                response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-                response.setContentType("application/json");
-                objectMapper.writeValue(
-                        response.getOutputStream(),
-                        Map.of("error", "template render failed", "message", ex.getMessage()));
+            if (result.delayMs() != null) {
+                dispatchWithDelay(request, response, result, matchRequest);
+                return;
             }
+            writeMatchedResponse(response, result, matchRequest);
             return;
         }
 
@@ -118,6 +110,127 @@ public class MockDispatchFilter extends OncePerRequestFilter {
         objectMapper.writeValue(
                 response.getOutputStream(),
                 Map.of("error", "no mock matched", "method", method, "path", path));
+    }
+
+    private void dispatchWithDelay(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            MatchResult result,
+            MatchRequest matchRequest)
+            throws IOException {
+        AtomicReference<AsyncContext> asyncRef = new AtomicReference<>();
+
+        DelayResult delayResult =
+                delayScheduler.schedule(
+                        result.delayMs(),
+                        () -> {
+                            AsyncContext async = asyncRef.get();
+                            if (async == null) {
+                                return;
+                            }
+                            HttpServletResponse asyncResponse = (HttpServletResponse) async.getResponse();
+                            try {
+                                if (asyncResponse.isCommitted()) {
+                                    return;
+                                }
+                                String responseBody = resolveResponseBody(result, matchRequest);
+                                writeResponse(
+                                        asyncResponse,
+                                        result.statusCode(),
+                                        responseBody,
+                                        result.contentType(),
+                                        result.headers());
+                            } catch (TemplateRenderException ex) {
+                                log.error(
+                                        "Template render failed for endpoint {} branch {}",
+                                        result.endpointId(),
+                                        result.branchId(),
+                                        ex);
+                                try {
+                                    asyncResponse.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                                    asyncResponse.setContentType("application/json");
+                                    objectMapper.writeValue(
+                                            asyncResponse.getOutputStream(),
+                                            Map.of("error", "template render failed", "message", ex.getMessage()));
+                                } catch (IOException io) {
+                                    log.error("Failed to write template error response", io);
+                                }
+                            } catch (IOException ex) {
+                                log.error(
+                                        "Failed to write delayed response for endpoint {} branch {}",
+                                        result.endpointId(),
+                                        result.branchId(),
+                                        ex);
+                            } finally {
+                                async.complete();
+                            }
+                        });
+
+        if (delayResult instanceof DelayResult.Rejected) {
+            writeDelayPoolSaturated(response);
+            return;
+        }
+
+        DelayHandle handle = ((DelayResult.Accepted) delayResult).handle();
+        AsyncContext async = request.startAsync(request, response);
+        async.setTimeout(0);
+        asyncRef.set(async);
+        async.addListener(
+                new AsyncListener() {
+                    @Override
+                    public void onComplete(AsyncEvent event) {
+                        handle.cancel();
+                    }
+
+                    @Override
+                    public void onTimeout(AsyncEvent event) {
+                        handle.cancel();
+                    }
+
+                    @Override
+                    public void onError(AsyncEvent event) {
+                        handle.cancel();
+                    }
+
+                    @Override
+                    public void onStartAsync(AsyncEvent event) {}
+                });
+    }
+
+    private void writeMatchedResponse(
+            HttpServletResponse response, MatchResult result, MatchRequest matchRequest) throws IOException {
+        try {
+            String responseBody = resolveResponseBody(result, matchRequest);
+            writeResponse(
+                    response,
+                    result.statusCode(),
+                    responseBody,
+                    result.contentType(),
+                    result.headers());
+        } catch (TemplateRenderException ex) {
+            log.error(
+                    "Template render failed for endpoint {} branch {}",
+                    result.endpointId(),
+                    result.branchId(),
+                    ex);
+            response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            response.setContentType("application/json");
+            objectMapper.writeValue(
+                    response.getOutputStream(),
+                    Map.of("error", "template render failed", "message", ex.getMessage()));
+        }
+    }
+
+    private void writeDelayPoolSaturated(HttpServletResponse response) throws IOException {
+        response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+        response.setContentType("application/json");
+        objectMapper.writeValue(
+                response.getOutputStream(),
+                Map.of(
+                        "error",
+                        "delay pool saturated",
+                        "message",
+                        "Too many concurrent delayed responses; retry later"));
     }
 
     private String resolveResponseBody(MatchResult result, MatchRequest matchRequest) {

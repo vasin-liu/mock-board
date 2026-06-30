@@ -19,7 +19,8 @@ public record MatchResult(
         int statusCode,
         String body,
         String contentType,
-        List<MockConfig.ResponseHeader> headers) {
+        List<MockConfig.ResponseHeader> headers,
+        Integer delayMs) {
 
     public MatchResult {
         headers = headers != null ? List.copyOf(headers) : List.of();
@@ -36,7 +37,8 @@ public record MatchResult(
                 branch.statusCode(),
                 branch.body(),
                 branch.contentType(),
-                branch.headers() != null ? branch.headers() : List.of());
+                branch.headers() != null ? branch.headers() : List.of(),
+                branch.delayMs());
     }
 
     public static MatchResult from(IndexedEndpoint endpoint, IndexedBranch branch) {

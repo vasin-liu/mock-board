@@ -135,7 +135,8 @@ public class RouteRegistry {
                     rb.contentType(),
                     rb.headers() != null ? List.copyOf(rb.headers()) : List.of(),
                     MockConfig.BodyMode.normalize(rb.bodyMode()),
-                    rb.body()));
+                    rb.body(),
+                    rb.delayMs()));
         }
 
         return Optional.of(new IndexedEndpoint(

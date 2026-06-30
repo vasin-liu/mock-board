@@ -21,4 +21,5 @@ public record IndexedBranch(
         String contentType,
         List<MockConfig.ResponseHeader> headers,
         MockConfig.BodyMode bodyMode,
-        String body) {}
+        String body,
+        Integer delayMs) {}

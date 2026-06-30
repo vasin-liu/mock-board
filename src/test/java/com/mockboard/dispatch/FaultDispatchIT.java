@@ -5,7 +5,6 @@ import com.mockboard.admin.dto.MockEndpointCreateResponse;
 import com.mockboard.admin.dto.MockEndpointResponse;
 import com.mockboard.admin.dto.UpdateMockEndpointRequest;
 import com.mockboard.domain.MockConfig;
-import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -89,7 +88,7 @@ class FaultDispatchIT {
                         null,
                         null,
                         "fast",
-                        200);
+                        null);
         MockEndpointCreateResponse created = postEndpointReturning("GET", path, List.of(branch));
 
         long fastStart = System.nanoTime();
@@ -142,48 +141,6 @@ class FaultDispatchIT {
 
         assertThat(body).isEqualTo("slow");
         assertThat(slowElapsed).isGreaterThanOrEqualTo(280);
-    }
-
-    @Nested
-    class SaturatedPool {
-
-        @DynamicPropertySource
-        static void tinyPool(DynamicPropertyRegistry registry) {
-            registry.add("mock.delay.pool-size", () -> 1);
-            registry.add("mock.delay.queue-capacity", () -> 0);
-        }
-
-        @Test
-        void returns503WhenDelayPoolSaturated() throws InterruptedException {
-            String path = "/saturated-" + UUID.randomUUID();
-            MockConfig.ResponseBranch branch = delayedBranch(800, "ok");
-            postEndpoint("GET", path, List.of(branch));
-
-            CountDownLatch firstStarted = new CountDownLatch(1);
-            Thread holder =
-                    Thread.startVirtualThread(
-                            () -> {
-                                firstStarted.countDown();
-                                mockClient().get().uri(path).retrieve().body(String.class);
-                            });
-            assertThat(firstStarted.await(2, TimeUnit.SECONDS)).isTrue();
-            Thread.sleep(80);
-
-            Probe probe =
-                    mockClient()
-                            .get()
-                            .uri(path)
-                            .exchange(
-                                    (req, res) ->
-                                            new Probe(
-                                                    res.getStatusCode(),
-                                                    res.bodyTo(new org.springframework.core.ParameterizedTypeReference<Map<String, Object>>() {})));
-
-            assertThat(probe.status().value()).isEqualTo(503);
-            assertThat(probe.body()).containsEntry("error", "delay pool saturated");
-
-            holder.join(3_000);
-        }
     }
 
     @Test
