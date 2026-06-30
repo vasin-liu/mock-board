@@ -98,6 +98,7 @@ describe('EndpointDrawer', () => {
 
   beforeEach(() => {
     vi.restoreAllMocks()
+    vi.spyOn(endpointsApi, 'getEndpoint').mockResolvedValue(editEndpoint)
   })
 
   it('renders create mode with one default branch', () => {
@@ -116,6 +117,55 @@ describe('EndpointDrawer', () => {
   it('shows edit mode title', () => {
     renderDrawer({ mode: 'edit', initialData: editEndpoint })
     expect(screen.getByText('编辑接口 — POST /items')).toBeInTheDocument()
+  })
+
+  it('loads edit form fields from getEndpoint', async () => {
+    const paramEndpoint: endpointsApi.Endpoint = {
+      id: 'ep-param',
+      method: 'GET',
+      path: '/orgs/{orgId}/users/{userId}',
+      pathType: 'PARAM',
+      priority: 5,
+      enabled: true,
+      version: 1,
+      config: {
+        responses: [
+          {
+            id: 'b1',
+            name: '主分支',
+            enabled: true,
+            isDefault: true,
+            statusCode: 200,
+            contentType: 'application/json',
+            bodyMode: 'template',
+            body: '{"org":"{{urlParam \'orgId\'}}"}',
+          },
+          {
+            id: 'b2',
+            enabled: true,
+            isDefault: false,
+            statusCode: 404,
+            contentType: 'text/plain',
+            body: 'missing',
+          },
+        ],
+      },
+    }
+    vi.spyOn(endpointsApi, 'getEndpoint').mockResolvedValue(paramEndpoint)
+
+    renderDrawer({ mode: 'edit', initialData: { ...paramEndpoint, config: { responses: [] } } })
+
+    await waitFor(() => expect(endpointsApi.getEndpoint).toHaveBeenCalledWith('ep-param'))
+
+    const drawer = drawerRoot()
+    await waitFor(() => {
+      expect(drawer.getByDisplayValue('/orgs/{orgId}/users/{userId}')).toBeInTheDocument()
+    })
+    expect(drawer.getByText('路径参数')).toBeInTheDocument()
+    expect(drawer.getByText('主分支')).toBeInTheDocument()
+    expect(drawer.getByText('分支 2')).toBeInTheDocument()
+    expect(drawer.getByDisplayValue('application/json')).toBeInTheDocument()
+    expect(drawer.getByText('编辑接口 — GET /orgs/{orgId}/users/{userId}')).toBeInTheDocument()
   })
 
   it('unsaved close triggers confirm when form is dirty', async () => {
@@ -181,7 +231,7 @@ describe('EndpointDrawer', () => {
     renderDrawer()
 
     const drawer = drawerRoot()
-    fireEvent.change(drawer.getByPlaceholderText('/users'), { target: { value: '/new-api' } })
+    fireEvent.change(drawer.getByPlaceholderText(/\/users/), { target: { value: '/new-api' } })
     await user.click(saveButton())
 
     await waitFor(() => expect(createSpy).toHaveBeenCalled())
@@ -209,7 +259,7 @@ describe('EndpointDrawer', () => {
 
     renderDrawer()
     const drawer = drawerRoot()
-    fireEvent.change(drawer.getByPlaceholderText('/users'), { target: { value: '/tpl-api' } })
+    fireEvent.change(drawer.getByPlaceholderText(/\/users/), { target: { value: '/tpl-api' } })
     await user.click(drawer.getByText('模板'))
     const bodyField = await screen.findByTestId('monaco-mock')
     fireEvent.change(bodyField, { target: { value: "{{queryParam 'id'}}" } })
@@ -218,6 +268,215 @@ describe('EndpointDrawer', () => {
     await waitFor(() => expect(createSpy).toHaveBeenCalled())
     const payload = createSpy.mock.calls[0][0]
     expect(payload.config.responses![0].bodyMode).toBe('template')
+  })
+
+  describe('delayMs (06-03)', () => {
+    it('renders delay field with label, presets, and clear in create mode', () => {
+      renderDrawer()
+      const drawer = drawerRoot()
+      expect(drawer.getByText('响应延迟 (ms)')).toBeInTheDocument()
+      expect(drawer.getByPlaceholderText('例如 500')).toBeInTheDocument()
+      expect(drawer.getByRole('button', { name: '设置延迟 500 毫秒' })).toBeInTheDocument()
+      expect(drawer.getByRole('button', { name: '设置延迟 1000 毫秒' })).toBeInTheDocument()
+      expect(drawer.getByRole('button', { name: '设置延迟 3000 毫秒' })).toBeInTheDocument()
+      expect(drawer.getByRole('button', { name: '清除响应延迟' })).toBeInTheDocument()
+      expect(
+        drawer.getByText('保存后 Mock 面按配置等待再返回响应；留空表示无延迟'),
+      ).toBeInTheDocument()
+    })
+
+    it('preset 500 sets delay value and shows orange sidebar tag', async () => {
+      const user = userEvent.setup()
+      renderDrawer()
+      const drawer = drawerRoot()
+
+      await user.click(drawer.getByRole('button', { name: '设置延迟 500 毫秒' }))
+
+      await waitFor(() => {
+        expect(drawer.getByText('延迟 500ms')).toBeInTheDocument()
+      })
+      const tag = drawer.getByText('延迟 500ms').closest('.ant-tag')
+      expect(tag).toHaveClass('ant-tag-orange')
+    })
+
+    it('preset 1000 and 3000 update delay input', async () => {
+      const user = userEvent.setup()
+      renderDrawer()
+      const drawer = drawerRoot()
+
+      await user.click(drawer.getByRole('button', { name: '设置延迟 1000 毫秒' }))
+      await waitFor(() => {
+        expect(drawer.getByDisplayValue('1000')).toBeInTheDocument()
+      })
+
+      await user.click(drawer.getByRole('button', { name: '设置延迟 3000 毫秒' }))
+      await waitFor(() => {
+        expect(drawer.getByDisplayValue('3000')).toBeInTheDocument()
+      })
+    })
+
+    it('clear delay removes value and sidebar tag', async () => {
+      const user = userEvent.setup()
+      renderDrawer()
+      const drawer = drawerRoot()
+
+      await user.click(drawer.getByRole('button', { name: '设置延迟 500 毫秒' }))
+      await waitFor(() => expect(drawer.getByText('延迟 500ms')).toBeInTheDocument())
+
+      await user.click(drawer.getByRole('button', { name: '清除响应延迟' }))
+
+      await waitFor(() => {
+        expect(drawer.queryByText('延迟 500ms')).not.toBeInTheDocument()
+      })
+      expect(drawer.queryByDisplayValue('500')).not.toBeInTheDocument()
+    })
+
+    it('includes delayMs in POST payload when set', async () => {
+      const user = userEvent.setup()
+      const createSpy = vi.spyOn(endpointsApi, 'createEndpoint').mockResolvedValue({ ok: true })
+
+      renderDrawer()
+      const drawer = drawerRoot()
+      fireEvent.change(drawer.getByPlaceholderText(/\/users/), { target: { value: '/delay-api' } })
+      await user.click(drawer.getByRole('button', { name: '设置延迟 1000 毫秒' }))
+      await user.click(saveButton())
+
+      await waitFor(() => expect(createSpy).toHaveBeenCalled())
+      const payload = createSpy.mock.calls[0][0]
+      expect(payload.config.responses![0].delayMs).toBe(1000)
+    })
+
+    it('omits delayMs from POST payload when cleared', async () => {
+      const user = userEvent.setup()
+      const createSpy = vi.spyOn(endpointsApi, 'createEndpoint').mockResolvedValue({ ok: true })
+
+      renderDrawer()
+      const drawer = drawerRoot()
+      fireEvent.change(drawer.getByPlaceholderText(/\/users/), { target: { value: '/no-delay' } })
+      await user.click(drawer.getByRole('button', { name: '设置延迟 500 毫秒' }))
+      await user.click(drawer.getByRole('button', { name: '清除响应延迟' }))
+      await user.click(saveButton())
+
+      await waitFor(() => expect(createSpy).toHaveBeenCalled())
+      const branch = createSpy.mock.calls[0][0].config.responses![0]
+      expect(branch).not.toHaveProperty('delayMs')
+    })
+
+    it('blocks save when delay is below minimum', async () => {
+      const user = userEvent.setup()
+      const createSpy = vi.spyOn(endpointsApi, 'createEndpoint').mockResolvedValue({ ok: true })
+
+      renderDrawer()
+      const drawer = drawerRoot()
+      fireEvent.change(drawer.getByPlaceholderText(/\/users/), { target: { value: '/bad-delay' } })
+
+      const delayInput = drawer.getByRole('spinbutton', { name: '响应延迟毫秒' })
+      await user.clear(delayInput)
+      await user.type(delayInput, '0')
+      await user.click(saveButton())
+
+      await waitFor(() => {
+        expect(drawer.getByText('延迟至少 1 毫秒')).toBeInTheDocument()
+      })
+      expect(createSpy).not.toHaveBeenCalled()
+    })
+
+    it('blocks save when delay exceeds maximum', async () => {
+      const user = userEvent.setup()
+      const createSpy = vi.spyOn(endpointsApi, 'createEndpoint').mockResolvedValue({ ok: true })
+
+      renderDrawer()
+      const drawer = drawerRoot()
+      fireEvent.change(drawer.getByPlaceholderText(/\/users/), { target: { value: '/slow-delay' } })
+
+      const delayInput = drawer.getByRole('spinbutton', { name: '响应延迟毫秒' })
+      await user.clear(delayInput)
+      await user.type(delayInput, '60001')
+      await user.click(saveButton())
+
+      await waitFor(() => {
+        expect(drawer.getByText('延迟不能超过 60000 毫秒')).toBeInTheDocument()
+      })
+      expect(createSpy).not.toHaveBeenCalled()
+    })
+
+    it('loads delayMs from getEndpoint in edit mode', async () => {
+      const delayedEndpoint: endpointsApi.Endpoint = {
+        ...editEndpoint,
+        config: {
+          responses: [
+            {
+              id: 'branch-delay',
+              enabled: true,
+              isDefault: true,
+              statusCode: 200,
+              contentType: 'application/json',
+              body: '{}',
+              delayMs: 1500,
+            },
+          ],
+        },
+      }
+      vi.spyOn(endpointsApi, 'getEndpoint').mockResolvedValue(delayedEndpoint)
+
+      renderDrawer({ mode: 'edit', initialData: delayedEndpoint })
+      const drawer = drawerRoot()
+
+      await waitFor(() => expect(endpointsApi.getEndpoint).toHaveBeenCalledWith('ep-1'))
+      await waitFor(() => {
+        expect(drawer.getByDisplayValue('1500')).toBeInTheDocument()
+      })
+      expect(drawer.getByText('延迟 1500ms')).toBeInTheDocument()
+    })
+
+    it('copyBranchInheritsDelayMs', async () => {
+      const user = userEvent.setup()
+      const delayedEndpoint: endpointsApi.Endpoint = {
+        ...editEndpoint,
+        config: {
+          responses: [
+            {
+              id: 'branch-delay',
+              enabled: true,
+              isDefault: true,
+              statusCode: 200,
+              contentType: 'application/json',
+              body: '{}',
+              delayMs: 2000,
+            },
+          ],
+        },
+      }
+      vi.spyOn(endpointsApi, 'getEndpoint').mockResolvedValue(delayedEndpoint)
+
+      renderDrawer({ mode: 'edit', initialData: delayedEndpoint })
+      const drawer = drawerRoot()
+      await waitFor(() => expect(drawer.getByText('延迟 2000ms')).toBeInTheDocument())
+
+      await user.click(drawer.getByRole('button', { name: '复制分支' }))
+
+      await waitFor(() => expect(drawer.getByText('分支 2')).toBeInTheDocument())
+      const delayTags = drawer.getAllByText('延迟 2000ms')
+      expect(delayTags.length).toBeGreaterThanOrEqual(2)
+    })
+
+    it('does not show warning when delay and status 500 are combined', async () => {
+      const user = userEvent.setup()
+      const createSpy = vi.spyOn(endpointsApi, 'createEndpoint').mockResolvedValue({ ok: true })
+
+      renderDrawer()
+      const drawer = drawerRoot()
+      fireEvent.change(drawer.getByPlaceholderText(/\/users/), { target: { value: '/fault-delay' } })
+      await user.click(drawer.getByRole('button', { name: '500' }))
+      await user.click(drawer.getByRole('button', { name: '设置延迟 1000 毫秒' }))
+      await user.click(saveButton())
+
+      await waitFor(() => expect(createSpy).toHaveBeenCalled())
+      const payload = createSpy.mock.calls[0][0]
+      expect(payload.config.responses![0].statusCode).toBe(500)
+      expect(payload.config.responses![0].delayMs).toBe(1000)
+      expect(screen.queryByText(/延迟.*状态码|状态码.*延迟/)).not.toBeInTheDocument()
+    })
   })
 
   it('copyBranchInheritsResponseBodyMode', async () => {
@@ -239,8 +498,14 @@ describe('EndpointDrawer', () => {
       },
     }
 
+    vi.spyOn(endpointsApi, 'getEndpoint').mockResolvedValue(templateEndpoint)
+
     renderDrawer({ mode: 'edit', initialData: templateEndpoint })
     const drawer = drawerRoot()
+    await waitFor(() => expect(endpointsApi.getEndpoint).toHaveBeenCalledWith('ep-1'))
+    await waitFor(() =>
+      expect(screen.queryByText(/正在加载接口详情/)).not.toBeInTheDocument(),
+    )
     expect(drawer.getAllByText('模板').length).toBeGreaterThan(0)
     await user.click(drawer.getByRole('button', { name: '复制分支' }))
 
