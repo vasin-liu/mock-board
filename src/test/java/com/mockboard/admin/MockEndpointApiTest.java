@@ -658,7 +658,8 @@ class MockEndpointApiTest {
                                         "application/json",
                                         null,
                                         MockConfig.BodyMode.TEMPLATE,
-                                        "{{#if x}}y{{/if}}")),
+                                        "{{#if x}}y{{/if}}",
+                                        null)),
                         null,
                         null,
                         null,
@@ -678,6 +679,69 @@ class MockEndpointApiTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(response.getBody()).contains("\"branchId\":\"" + branchId + "\"");
+    }
+
+    @Test
+    void rejectsDelayMsZero() {
+        String path = "/delay-zero-" + UUID.randomUUID();
+        String branchId = UUID.randomUUID().toString();
+        MockConfig invalidConfig =
+                new MockConfig(
+                        null,
+                        List.of(branch("main", branchId, true, true, null, "ok", null, 200, "ok", 0)),
+                        null,
+                        null,
+                        null,
+                        null,
+                        null);
+
+        HttpStatusCode status = client.post().uri(base())
+                .body(new CreateMockEndpointRequest("GET", path, invalidConfig, null, true))
+                .exchange((req, res) -> res.getStatusCode());
+
+        assertThat(status).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void rejectsDelayMsOverMax() {
+        String path = "/delay-over-" + UUID.randomUUID();
+        String branchId = UUID.randomUUID().toString();
+        MockConfig invalidConfig =
+                new MockConfig(
+                        null,
+                        List.of(branch("main", branchId, true, true, null, "ok", null, 200, "ok", 60_001)),
+                        null,
+                        null,
+                        null,
+                        null,
+                        null);
+
+        HttpStatusCode status = client.post().uri(base())
+                .body(new CreateMockEndpointRequest("GET", path, invalidConfig, null, true))
+                .exchange((req, res) -> res.getStatusCode());
+
+        assertThat(status).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void acceptsNullDelayMs() {
+        String path = "/delay-null-" + UUID.randomUUID();
+        String branchId = UUID.randomUUID().toString();
+        MockConfig config =
+                new MockConfig(
+                        null,
+                        List.of(branch("main", branchId, true, true, null, "ok", null, 200, "ok", null)),
+                        null,
+                        null,
+                        null,
+                        null,
+                        null);
+
+        HttpStatusCode status = client.post().uri(base())
+                .body(new CreateMockEndpointRequest("GET", path, config, null, true))
+                .exchange((req, res) -> res.getStatusCode());
+
+        assertThat(status).isEqualTo(HttpStatus.CREATED);
     }
 
     @Test
@@ -701,7 +765,8 @@ class MockEndpointApiTest {
                                         "application/json",
                                         null,
                                         MockConfig.BodyMode.TEMPLATE,
-                                        "{\"x\":\"{{faker 'evil.hack'}}\"}")),
+                                        "{\"x\":\"{{faker 'evil.hack'}}\"}",
+                                        null)),
                         null,
                         null,
                         null,
@@ -730,7 +795,7 @@ class MockEndpointApiTest {
             boolean isDefault,
             List<MockConfig.QueryRule> queryRules,
             String body) {
-        return branch(name, id, enabled, isDefault, queryRules, body, null, null, body);
+        return branch(name, id, enabled, isDefault, queryRules, body, null, null, body, null);
     }
 
     private MockConfig.ResponseBranch branch(
@@ -743,6 +808,20 @@ class MockEndpointApiTest {
             List<MockConfig.ResponseHeader> headers,
             Integer statusCode,
             String responseBody) {
+        return branch(name, id, enabled, isDefault, queryRules, body, headers, statusCode, responseBody, null);
+    }
+
+    private MockConfig.ResponseBranch branch(
+            String name,
+            String id,
+            boolean enabled,
+            boolean isDefault,
+            List<MockConfig.QueryRule> queryRules,
+            String body,
+            List<MockConfig.ResponseHeader> headers,
+            Integer statusCode,
+            String responseBody,
+            Integer delayMs) {
         return new MockConfig.ResponseBranch(
                 id,
                 name,
@@ -756,7 +835,8 @@ class MockEndpointApiTest {
                 "application/json",
                 headers,
                 null,
-                responseBody != null ? responseBody : body);
+                responseBody != null ? responseBody : body,
+                delayMs);
     }
 
     private record Hit(HttpStatusCode status, String body) {

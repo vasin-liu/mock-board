@@ -134,7 +134,8 @@ public class EndpointMigrationRunner {
                 cfg.contentType(),
                 null,
                 null,
-                cfg.body());
+                cfg.body(),
+                null);
     }
 
     private static List<MockConfig.ResponseBranch> markDefaultBranch(
@@ -156,7 +157,8 @@ public class EndpointMigrationRunner {
                             branch.contentType(),
                             branch.headers(),
                             branch.bodyMode(),
-                            branch.body()));
+                            branch.body(),
+                            branch.delayMs()));
         }
         return updated;
     }

@@ -76,6 +76,7 @@ public record MockConfig(
                 null,
                 null,
                 null,
+                null,
                 null);
     }
 
@@ -102,7 +103,8 @@ public record MockConfig(
                         source.contentType(),
                         null,
                         null,
-                        source.body());
+                        source.body(),
+                        null);
         return new MockConfig(
                 source.description(),
                 List.of(branch),
@@ -185,7 +187,13 @@ public record MockConfig(
                             description = "Response body; Handlebars when bodyMode=template",
                             example = "{\"name\":\"{{faker 'name.fullName'}}\"}")
                     @Size(max = 1_048_576)
-                    String body) {}
+                    String body,
+            @Schema(
+                            description = "Fixed response delay in milliseconds; omit or null for no delay",
+                            example = "500")
+                    @Min(1)
+                    @Max(60_000)
+                    Integer delayMs) {}
 
     public record ResponseHeader(@NotBlank String name, @Size(max = 4096) String value) {}
 

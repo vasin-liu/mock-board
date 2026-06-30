@@ -130,7 +130,8 @@ class LiveReloadConcurrencyIT {
                         "text/plain",
                         null,
                         null,
-                        "specific-body");
+                        "specific-body",
+                        null);
         MockConfig.ResponseBranch defaultBranch =
                 new MockConfig.ResponseBranch(
                         UUID.randomUUID().toString(),
@@ -145,7 +146,8 @@ class LiveReloadConcurrencyIT {
                         "text/plain",
                         null,
                         null,
-                        "before");
+                        "before",
+                        null);
         MockConfig config = new MockConfig(null, List.of(specificBranch, defaultBranch), null, null, null, null, null);
         CreateMockEndpointRequest create =
                 new CreateMockEndpointRequest("GET", path, config, 5, true);
@@ -198,7 +200,8 @@ class LiveReloadConcurrencyIT {
                                 branch.contentType(),
                                 branch.headers(),
                                 branch.bodyMode(),
-                                "after"));
+                                "after",
+                                branch.delayMs()));
             } else {
                 updatedBranches.add(branch);
             }
