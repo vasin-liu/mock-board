@@ -14,7 +14,8 @@ mock-board 是一个面向开发团队和 QA 的第三方接口模拟与响应�
 
 <!-- Shipped and confirmed valuable. -->
 
-(暂无 —— 上线后才算验证)
+- 模板化动态响应:引用请求变量(path/query/header/body)与 `{{urlParam}}` —— Validated in Phase 5 (DYN-01)
+- 模板内置函数与 Faker 假数据 —— Validated in Phase 5 (DYN-02)
 
 ### Active
 
@@ -23,7 +24,6 @@ mock-board 是一个面向开发团队和 QA 的第三方接口模拟与响应�
 - [ ] 可视化 UI 新建 / 编辑 / 删除 Mock 接口(method + path)
 - [ ] 多维度请求条件匹配:path、query 参数、Header、Body(含优先级)
 - [ ] 一个接口下配置多个响应分支,按匹配命中返回对应响应
-- [ ] 模板化动态响应:引用请求变量(如 `${request.xxx}`)、内置函数、随机/假数据(Faker)
 - [ ] 脚本化动态响应:嵌入脚本引擎(Groovy/JS)编写复杂返回逻辑
 - [ ] 故障注入:可配置延迟、超时、自定义错误码与异常响应
 - [ ] 配置持久化到数据库(团队共享),保存后即时生效、无需重启
