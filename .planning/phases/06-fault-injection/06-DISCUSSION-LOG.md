@@ -83,14 +83,16 @@
 
 ## 验收测试
 
-**User's choice:** *(skipped — recorded as Claude's discretion in CONTEXT.md)*
+**User's choice (2026-06-30 补充):** 需要完整的 **单元 / IT / E2E / Playwright / playwright-cli** 自动化测试 **全绿** 方可完成 Phase 6。
+
+**Locked in CONTEXT.md D-35–D-43:** `mvn test` + `mvn verify` + `npm test` + `npm run test:e2e` + `scripts/phase06-smoke-playwright-cli.*`；新增 `e2e/faults.spec.ts`、IT 覆盖 FAULT-01/02/03 与饱和 503。
 
 ---
 
 ## Claude's Discretion
 
 - 线程池/队列默认参数与调度实现选型
-- E2E：建议基础延迟、500 分支、延迟+500；饱和 503 后端 IT
+- IT/E2E 耗时断言阈值与 CI 容差
 
 ## Deferred Ideas
 

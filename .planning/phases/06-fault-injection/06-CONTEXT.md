@@ -63,10 +63,46 @@
 - **D-33:** `delayMs` 保存后 **`registry.rebuild()` 立即生效**（与 status/body 相同，LIVE-01）。
 - **D-34:** 引擎生成的错误 JSON 统一 **扁平 `error` 键** 风格：`404 no mock matched`、`500 template render failed`、`503 delay pool saturated` 结构一致（可选 `message` 等补充字段）。
 
+### 验收与自动化测试（硬性门槛）
+- **D-35:** Phase 6 **不得标记完成**，除非下列命令在本机 **全部 exit 0（全绿）**：
+  1. `mvn test` — 后端单元（Surefire）
+  2. `mvn verify` — 后端单元 + 集成（Surefire + Failsafe `*IT.java`）
+  3. `cd mock-board-ui && npm test` — 前端 Vitest + RTL
+  4. `cd mock-board-ui && npm run test:e2e` — Playwright `@playwright/test`
+  5. `scripts/phase06-smoke-playwright-cli.ps1`（Windows）/ `scripts/phase06-smoke-playwright-cli.sh`（Unix）— **playwright-cli** 冒烟脚本（与 E2E 同旅程、可独立复现）
+- **D-36:** 遵循 `.cursor/rules/automated-testing.mdc` 与 `CONVENTIONS.md`：**本阶段新增行为同 PR 交付测试**，禁止「先实现后补测」收尾。
+- **D-37（后端单元）** 至少覆盖：
+  - `delayMs` Bean Validation（1–60000、null 合法）
+  - `DelayScheduler`（或等价）调度/取消/不阻塞调用线程（mock 或 Awaitility）
+  - 饱和路径返回 503 JSON 形态（可 `@SpringBootTest` 小池配置或纯单元）
+- **D-38（后端 IT / Failsafe）** 新增或扩展 `*IT.java`，至少覆盖：
+  - **FAULT-01:** mock 面 `delayMs=500` → 端到端耗时 ≥ 阈值（容差计入 CI 抖动）
+  - **FAULT-02:** 分支 `statusCode=500` + body → mock 面断言 status/body
+  - **D-14 叠加:** 同分支 `delayMs` + `500` → 先延迟再 500
+  - **FAULT-03:** 高并发延迟请求（如 50+ 并发 `@Delay(500)`）**不**导致全局超时/死锁；可用 test `application.yml` 缩小池以测 **503 饱和**
+  - **LIVE-01:** 更新 `delayMs` 后无需重启即可在下一次请求生效
+  - **D-05:** template 分支延迟后渲染失败仍为 500（非 200）
+- **D-39（前端 Vitest）** 扩展 `EndpointDrawer.test.tsx`（及必要时拆分组件测），至少覆盖：
+  - 延迟输入、预设 500/1000/3000、「清除延迟」→ payload `delayMs` null/省略
+  - 非法值阻止保存 + 字段错误
+  - 侧栏 **「延迟 Nms」** Tag 显示/隐藏
+  - 复制分支继承 `delayMs`
+- **D-40（Playwright E2E）** 新增 `mock-board-ui/e2e/faults.spec.ts`（复用 `e2e/helpers/endpoint.ts`），至少：
+  - UI 配置延迟 → `request` 调 mock 端口断言耗时与 body
+  - UI 配置 status=500 + body → 断言 mock 响应
+  - UI 配置延迟 + 500 叠加
+  - 保存后列表/编辑回显 `delayMs`（回归 Phase 5 编辑链路）
+- **D-41（playwright-cli）** `scripts/phase06-smoke-playwright-cli.*` 必须：
+  - 假定 `scripts/start-dev.ps1` / `.sh` 已启动栈（或脚本内检测 `18080/18081/15173`）
+  - 用 **playwright-cli** 走通与 D-40 等价的 **≥3 条** UI 旅程（创建/编辑接口、设延迟或 500、保存）
+  - 以 **exit code** 表示成败，供 CI/本地一键验收
+- **D-42:** `/gsd-verify-work 6` 的 UAT 清单 **不得**依赖纯人工点击；人工仅签 UI-SPEC **纯视觉**项（本阶段若有）。行为验收以 D-35 全绿为准。
+- **D-43:** Phase 6 执行期维护 `06-VALIDATION.md`（对齐 Phase 5 格式）：每条需求/决策映射 **Test Type + Automated Command + File Exists**。
+
 ### Claude's Discretion
 - bulkhead 线程池默认 core/max、队列容量具体数值（须满足 FAULT-03 验收：高并发延迟不载体饥饿）。
 - 延迟调度实现细节（`ScheduledExecutorService` vs `CompletableFuture.delayedExecutor` 等）与 `MockDispatchFilter` 异步写回方式。
-- Playwright E2E 具体阈值与用例文件命名（用户跳过验收讨论；建议覆盖：**基础延迟耗时**、**status=500 分支**、**延迟+500 叠加**；**池饱和 503 仅后端 IT**）。
+- IT/E2E 耗时断言的具体毫秒阈值与并发数（须稳定通过 CI，可略宽松）。
 
 </decisions>
 
@@ -84,6 +120,13 @@
 ### Prior phase context (branch model & dispatch)
 - `.planning/phases/04-multi-response-branches/04-CONTEXT.md` — `responses[]`、`statusCode`/headers、默认分支、enabled 双层
 - `.planning/phases/05-template-dynamic-response/05-CONTEXT.md` — `bodyMode`、模板渲染管线、500 错误 JSON、dispatch 命中后写响应
+
+### Testing & conventions
+- `.cursor/rules/automated-testing.mdc` — 新功能必须同变更交付自动化测试
+- `CONVENTIONS.md` — 分层测试工具与 Definition of Done
+- `.planning/phases/05-template-dynamic-response/05-VALIDATION.md` — Phase 验证策略模板（本阶段写 `06-VALIDATION.md`）
+- `mock-board-ui/playwright.config.ts` — E2E 端口与 webServer
+- `mock-board-ui/e2e/helpers/endpoint.ts` — Drawer/保存/mock 平面 helper
 
 ### Runtime configuration
 - `src/main/resources/application.yml` — `spring.threads.virtual.enabled: true`（JDK 21 虚拟线程）
@@ -124,6 +167,7 @@
 - 用户明确选择 **延迟在渲染前**，以模拟「慢接口整段处理」而非「慢传输」。
 - 错误注入 **零新概念**：配 500 + JSON 即故障，UI 不强行营销「故障模式」。
 - 饱和时 **503 快速失败**，不浪费模板编译/渲染资源。
+- **验收测试（2026-06-30 补充）：** 单元 + IT + Vitest + Playwright + playwright-cli 脚本 **全部全绿** 方可结项。
 
 </specifics>
 
