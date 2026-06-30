@@ -222,8 +222,12 @@ Plans:
 **Plans**: TBD
 
 Plans:
+**Wave 1**
 
 - [ ] 06-01: 异步延迟调度(不阻塞服务线程)+ 隔离 bulkhead 平台线程池
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
 - [ ] 06-02: 错误码/异常响应注入 + UI 故障配置
 
 **UI hint**: yes
