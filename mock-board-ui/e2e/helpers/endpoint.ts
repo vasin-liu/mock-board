@@ -126,6 +126,24 @@ export async function fillTemplateBody(drawer: Locator, body: string): Promise<v
   await drawer.page().keyboard.insertText(body)
 }
 
+export async function setBranchDelay(
+  drawer: Locator,
+  delayMs: number | 'clear',
+): Promise<void> {
+  if (delayMs === 'clear') {
+    await drawer.getByRole('button', { name: '清除响应延迟' }).click()
+    return
+  }
+  const preset = drawer.getByRole('button', { name: `设置延迟 ${delayMs} 毫秒` })
+  if (await preset.isVisible().catch(() => false)) {
+    await preset.click()
+    return
+  }
+  const delayInput = drawer.getByRole('spinbutton', { name: '响应延迟毫秒' })
+  await delayInput.fill(String(delayMs))
+  await delayInput.blur()
+}
+
 export async function fillBranchResponse(
   drawer: Locator,
   options: {
@@ -133,6 +151,7 @@ export async function fillBranchResponse(
     body?: string
     contentType?: string
     statusCode?: number
+    delayMs?: number | 'clear'
     responseBodyMode?: ResponseBodyMode
   } = {},
 ): Promise<void> {
@@ -140,6 +159,9 @@ export async function fillBranchResponse(
     const nameInput = drawer.getByLabel('分支名称')
     await nameInput.fill(options.name)
     await nameInput.blur()
+  }
+  if (options.delayMs != null) {
+    await setBranchDelay(drawer, options.delayMs)
   }
   if (options.statusCode != null) {
     await drawer.getByLabel('状态码').fill(String(options.statusCode))

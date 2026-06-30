@@ -7,7 +7,10 @@ import com.mockboard.admin.dto.UpdateGlobalSettingsRequest;
 import com.mockboard.admin.dto.UpdateMockEndpointRequest;
 import com.mockboard.domain.MockConfig;
 import com.mockboard.engine.matching.QueryMatchType;
+import com.mockboard.engine.routing.RouteRegistry;
+import com.mockboard.repository.MockEndpointRepository;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.ParameterizedTypeReference;
@@ -56,6 +59,12 @@ class FaultDispatchIT {
 
     @Value("${local.server.port}")
     int serverPort;
+
+    @Autowired
+    MockEndpointRepository repository;
+
+    @Autowired
+    RouteRegistry routeRegistry;
 
     private RestClient adminClient() {
         return RestClient.create("http://localhost:" + serverPort);
@@ -428,6 +437,11 @@ class FaultDispatchIT {
 
     @Test
     void globalFallbackPathReturnsImmediatelyWithoutDelay() {
+        repository.findAll().stream()
+                .filter(e -> "ANY".equals(e.getMethod()) && "/**".equals(e.getPath()))
+                .forEach(repository::delete);
+        routeRegistry.rebuild();
+
         UpdateGlobalSettingsRequest settings =
                 new UpdateGlobalSettingsRequest(503, "{\"error\":\"global down\"}", "application/json");
         adminClient().put().uri("/api/settings").body(settings).retrieve().toBodilessEntity();
