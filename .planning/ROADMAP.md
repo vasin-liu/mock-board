@@ -15,7 +15,7 @@
 - [x] **Phase 2: 端到端最小骨架** - UI 建简单接口 + catch-all 分发 + 静态响应 + 保存即生效
 - [x] **Phase 3: 多维匹配引擎与优先级** - method/path/query/header/body 匹配 + 确定性优先级 + 兜底 (completed 2026-06-24)
 - [x] **Phase 4: 多响应分支与接口编辑** - 一接口多分支按命中返回 + 状态/头 + 编辑删除 (completed 2026-06-25)
-- [ ] **Phase 5: 模板化动态响应** - 引用请求变量 + Faker 假数据 + 模板编辑器
+- [x] **Phase 5: 模板化动态响应** - 引用请求变量 + Faker 假数据 + 模板编辑器 (completed 2026-06-30)
 - [ ] **Phase 6: 故障注入** - 延迟/错误注入,且延迟不阻塞服务线程
 - [ ] **Phase 7: 调用日志与命中归因** - 异步有界日志 + "为何命中" 检视
 
@@ -191,19 +191,19 @@ Plans:
 
 **Wave 1**
 
-- [ ] 05-01-PLAN.md — Handlebars pipeline + bodyMode + request helpers (query/header/body/method/path) + dispatch (Wave 1)
+- [x] 05-01-PLAN.md — Handlebars pipeline + bodyMode + request helpers (query/header/body/method/path) + dispatch (Wave 1)
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
-- [ ] 05-04-PLAN.md — urlParam path capture + PathMatcher extraction + extended dispatch IT (Wave 2)
+- [x] 05-04-PLAN.md — urlParam path capture + PathMatcher extraction + extended dispatch IT (Wave 2)
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
-- [ ] 05-02-PLAN.md — Faker + time helpers + render timeout + admin branchId ProblemDetail (Wave 3)
+- [x] 05-02-PLAN.md — Faker + time helpers + render timeout + admin branchId ProblemDetail (Wave 3)
 
 **Wave 4** *(blocked on Wave 3 completion)*
 
-- [ ] 05-03-PLAN.md — UI Segmented/Monaco/速查 + Playwright D-46–D-48 E2E (Wave 4)
+- [x] 05-03-PLAN.md — UI Segmented/Monaco/速查 + Playwright D-46–D-48 E2E (Wave 4)
 
 **UI hint**: yes
 
@@ -260,6 +260,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7
 | 2. 端到端最小骨架 | 7/7 | Complete | 2026-06-23 |
 | 3. 多维匹配引擎与优先级 | 8/8 | Complete    | 2026-06-24 |
 | 4. 多响应分支与接口编辑 | 8/8 | Complete    | 2026-06-25 |
-| 5. 模板化动态响应 | 0/3 | Not started | - |
+| 5. 模板化动态响应 | 4/4 | Complete    | 2026-06-30 |
 | 6. 故障注入 | 0/2 | Not started | - |
 | 7. 调用日志与命中归因 | 0/2 | Not started | - |

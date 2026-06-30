@@ -33,8 +33,8 @@
 
 ### Dynamic Responses（动态响应）
 
-- [ ] **DYN-01**: 模板化响应可引用请求变量（path/query/header/body）
-- [ ] **DYN-02**: 模板支持内置函数与假数据（Faker）生成
+- [x] **DYN-01**: 模板化响应可引用请求变量（path/query/header/body）
+- [x] **DYN-02**: 模板支持内置函数与假数据（Faker）生成
 
 ### Fault Injection（故障注入）
 
@@ -118,8 +118,8 @@
 | RESP-01 | Phase 4 | Complete |
 | RESP-02 | Phase 4 | Complete |
 | RESP-03 | Phase 4 | Complete |
-| DYN-01 | Phase 5 | Pending |
-| DYN-02 | Phase 5 | Pending |
+| DYN-01 | Phase 5 | Complete |
+| DYN-02 | Phase 5 | Complete |
 | FAULT-01 | Phase 6 | Pending |
 | FAULT-02 | Phase 6 | Pending |
 | FAULT-03 | Phase 6 | Pending |
