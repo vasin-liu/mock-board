@@ -219,16 +219,22 @@ Plans:
   2. 用户可注入自定义错误码/异常响应
   3. 高并发延迟请求下不发生线程/虚拟线程载体饥饿(异步调度 + 隔离线程池)
 
-**Plans**: TBD
+**Plans**: 3/4 plans executed
 
 Plans:
+
+- [x] 06-01-PLAN.md
+- [x] 06-02-PLAN.md
+- [x] 06-03-PLAN.md
+- [ ] 06-04-PLAN.md
+
 **Wave 1**
 
-- [ ] 06-01: 异步延迟调度(不阻塞服务线程)+ 隔离 bulkhead 平台线程池
+- [x] 06-01: 异步延迟调度(不阻塞服务线程)+ 隔离 bulkhead 平台线程池
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
-- [ ] 06-02: 错误码/异常响应注入 + UI 故障配置
+- [x] 06-02: 错误码/异常响应注入 + UI 故障配置
 
 **UI hint**: yes
 
@@ -265,5 +271,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7
 | 3. 多维匹配引擎与优先级 | 8/8 | Complete    | 2026-06-24 |
 | 4. 多响应分支与接口编辑 | 8/8 | Complete    | 2026-06-25 |
 | 5. 模板化动态响应 | 4/4 | Complete    | 2026-06-30 |
-| 6. 故障注入 | 0/2 | Not started | - |
+| 6. 故障注入 | 3/4 | In Progress|  |
 | 7. 调用日志与命中归因 | 0/2 | Not started | - |
