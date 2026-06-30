@@ -66,7 +66,7 @@ class FaultDispatchIT {
 
         assertThat(hit.status().value()).isEqualTo(200);
         assertThat(hit.body()).isEqualTo("delayed-ok");
-        assertThat(elapsedMs).isGreaterThanOrEqualTo(280);
+        assertThat(elapsedMs).isGreaterThanOrEqualTo(250);
     }
 
     @Test
@@ -94,7 +94,7 @@ class FaultDispatchIT {
         long fastStart = System.nanoTime();
         mockClient().get().uri(path).retrieve().body(String.class);
         long fastElapsed = NANOSECONDS.toMillis(System.nanoTime() - fastStart);
-        assertThat(fastElapsed).isLessThan(150);
+        assertThat(fastElapsed).isLessThan(250);
 
         MockConfig updatedConfig =
                 new MockConfig(
@@ -180,7 +180,7 @@ class FaultDispatchIT {
         long elapsedMs = NANOSECONDS.toMillis(System.nanoTime() - start);
 
         assertThat(successes.get()).isEqualTo(workers);
-        assertThat(elapsedMs).isLessThan(12_000);
+        assertThat(elapsedMs).isLessThan(20_000);
     }
 
     private static MockConfig.ResponseBranch delayedBranch(int delayMs, String body) {

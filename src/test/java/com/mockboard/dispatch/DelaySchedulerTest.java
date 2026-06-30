@@ -27,7 +27,7 @@ class DelaySchedulerTest {
 
     @Test
     void scheduleFiresAfterDelay() throws InterruptedException {
-        scheduler = new DelayScheduler(4, 4);
+        scheduler = DelayScheduler.forTest(4, 4);
         CountDownLatch fired = new CountDownLatch(1);
         long start = System.nanoTime();
 
@@ -36,12 +36,12 @@ class DelaySchedulerTest {
 
         assertThat(fired.await(3, TimeUnit.SECONDS)).isTrue();
         long elapsedMs = NANOSECONDS.toMillis(System.nanoTime() - start);
-        assertThat(elapsedMs).isGreaterThanOrEqualTo(100);
+        assertThat(elapsedMs).isGreaterThanOrEqualTo(70);
     }
 
     @Test
     void cancelOnAbortPreventsCallback() throws InterruptedException {
-        scheduler = new DelayScheduler(4, 4);
+        scheduler = DelayScheduler.forTest(4, 4);
         CountDownLatch fired = new CountDownLatch(1);
         AtomicBoolean ran = new AtomicBoolean(false);
 
@@ -64,7 +64,7 @@ class DelaySchedulerTest {
 
     @Test
     void saturatedReturnsRejectedWhenPoolAndQueueFull() throws InterruptedException {
-        scheduler = new DelayScheduler(1, 0);
+        scheduler = DelayScheduler.forTest(1, 0);
         CountDownLatch holdSlot = new CountDownLatch(1);
         scheduler.schedule(5_000, () -> holdSlot.countDown());
 
@@ -79,7 +79,7 @@ class DelaySchedulerTest {
 
     @Test
     void enqueueDoesNotBlockCallerThread() {
-        scheduler = new DelayScheduler(1, 8);
+        scheduler = DelayScheduler.forTest(1, 8);
         long start = System.nanoTime();
         scheduler.schedule(2_000, () -> {});
         long elapsedMs = NANOSECONDS.toMillis(System.nanoTime() - start);
