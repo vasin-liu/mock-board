@@ -2,12 +2,12 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-current_phase: 07
-status: executing
+current_phase: 0
+status: Awaiting next milestone
 stopped_at: Phase 7 UI-SPEC approved
-last_updated: "2026-07-01T08:10:21.981Z"
+last_updated: "2026-07-01T08:26:58.949Z"
 last_activity: 2026-07-01
-last_activity_desc: Phase 07 complete
+last_activity_desc: Milestone v1.0 completed and archived
 progress:
   total_phases: 7
   completed_phases: 7
@@ -21,19 +21,17 @@ current_phase_name: call-logs-attribution
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-06-19)
+See: .planning/PROJECT.md (updated 2026-07-01)
 
 **Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
-**Current focus:** Phase 07 — call-logs-attribution
+**Current focus:** Planning next milestone (`/gsd-new-milestone`)
 
 ## Current Position
 
-Phase: 07
-Plan: Not started
-Status: Executing Phase 07
-Last activity: 2026-07-01 — Phase 07 complete
-
-Progress: [██████████] Phase 2 complete (7/7 plans)
+Phase: Milestone v1.0 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-07-01 — Milestone v1.0 completed and archived
 
 ## Performance Metrics
 
@@ -70,7 +68,7 @@ Recent decisions affecting current work:
 
 ### Blockers/Concerns
 
-- [Phase 6] JDK 21 虚拟线程下延迟必须异步,避免载体饥饿
+(none — v1.0 shipped)
 
 ## Deferred Items
 
@@ -83,3 +81,7 @@ Recent decisions affecting current work:
 Last session: 2026-06-30T12:09:56.659Z
 Stopped at: Phase 7 UI-SPEC approved
 Resume file: .planning/phases/07-call-logs-attribution/07-UI-SPEC.md
+
+## Operator Next Steps
+
+- Start the next milestone with /gsd-new-milestone
