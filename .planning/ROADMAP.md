@@ -3,32 +3,123 @@
 ## Milestones
 
 - ✅ **v1.0 MVP** — Phases 1–7 ([shipped 2026-07-01](milestones/v1.0-ROADMAP.md))
+- 🚧 **v2.0 Production Power & Extensibility** — Phases 8–12 (in planning)
+
+## Overview (v2.0)
+
+在 v1.0 REST/HTTP MVP 之上，按「生产就绪 → 引擎能力 → 运维与接入」顺序加厚：先完成 PostgreSQL 切换与验证，再交付 GraalJS 沙箱脚本与扩展故障，最后补上配置导入导出与 OpenAPI 批量生成。每阶段保持可运行、可测试的垂直切片。
 
 ## Phases
+
+**Phase Numbering:** Continues from v1.0 (last phase: 7).
+
+- [ ] **Phase 8: PostgreSQL 生产数据库** — 可配置切换 H2/PG，Flyway 双库验证，部署文档
+- [ ] **Phase 9: GraalJS 脚本化响应** — 沙箱 JS 动态响应 + Monaco 编辑器 + 失败可诊断
+- [ ] **Phase 10: 扩展故障注入** — 超时、连接重置、畸形响应，异步不阻塞
+- [ ] **Phase 11: 配置导入导出** — 版本化 JSON、合并/替换、冲突预览
+- [ ] **Phase 12: OpenAPI 批量导入** — OpenAPI 3.x 解析，选择性生成端点草稿
+
+## Phase Details
+
+### Phase 8: PostgreSQL 生产数据库
+
+**Goal:** 团队可通过配置将 mock-board 部署到 PostgreSQL，Flyway 与集成测试在 PG 上通过，H2 仍可用于本地开发。
+**Depends on:** v1.0 Phase 1 (storage abstraction)
+**Requirements:** DATA-04, DATA-05, DATA-06, DATA-07
+**Success Criteria:**
+
+1. 通过 `spring.profiles` 或等价配置切换 H2 与 PostgreSQL，应用正常启动
+2. 全部 Flyway 迁移在 Testcontainers PostgreSQL 集成测试中通过
+3. Actuator 或健康端点反映数据库连接状态
+4. 文档说明 PG 连接参数、示例 `application-postgres.yml` 及从 H2 迁移路径（导出/导入或重新配置）
+5. 本地开发默认仍为 H2，无破坏性变更
+
+**UI hint:** no
+
+### Phase 9: GraalJS 脚本化响应
+
+**Goal:** 用户可为响应分支编写沙箱 JavaScript，访问请求上下文生成动态响应；执行失败可诊断且不拖垮 mock 平面。
+**Depends on:** v1.0 Phase 5 (template mode), Phase 7 (logging)
+**Requirements:** DYN-03, DYN-04, DYN-05, DYN-06, DYN-07
+**Success Criteria:**
+
+1. 用户在 UI 选择「脚本」模式，用 JS 返回 status/headers/body
+2. 脚本在 GraalJS 沙箱执行：无 FS/网络/主机反射；超时后终止
+3. 脚本可访问 method、path、query、header、body 及匹配元数据
+4. 脚本异常返回结构化错误响应，调用日志记录失败原因
+5. Monaco 编辑器提供 JS 高亮；模板与脚本模式可清晰切换
+6. 自动化测试覆盖沙箱边界（拒绝 `Java.type`、超时）及成功路径
+
+**UI hint:** yes
+
+### Phase 10: 扩展故障注入
+
+**Goal:** 在现有延迟/错误码基础上，支持超时断连、连接重置、畸形响应等高级故障模式，且异步调度不阻塞。
+**Depends on:** v1.0 Phase 6 (fault injection)
+**Requirements:** FAULT-04, FAULT-05, FAULT-06, FAULT-07, FAULT-08
+**Success Criteria:**
+
+1. 用户可为分支配置超时类故障（延迟后断连或网关超时响应）
+2. 用户可配置连接重置类故障，客户端观察到 RST/异常断开
+3. 用户可选择畸形响应预设（截断 body、错误 Content-Length、无效 JSON 等）
+4. 扩展故障与 Phase 6 一样经异步调度，压测下 mock 平面线程不被占满
+5. UI 展示故障类型选项及简要行为说明
+6. 集成测试验证至少两种扩展故障的可观测行为
+
+**UI hint:** yes
+
+### Phase 11: 配置导入导出
+
+**Goal:** 用户可备份、迁移、版本化管理 Mock 配置 JSON，支持合并/全量替换及冲突预览。
+**Depends on:** v1.0 Phase 2–4 (config model)
+**Requirements:** IMEX-01, IMEX-02, IMEX-03, IMEX-04, IMEX-05
+**Success Criteria:**
+
+1. 用户可导出全部或选定端点为带 schema 版本的 JSON 文件
+2. 用户可导入 JSON，选择合并或全量替换策略
+3. 导入前展示 path+method / ID 冲突预览，确认后执行
+4. admin API 提供 import/export 端点，校验失败返回可恢复的错误信息
+5. UI 有明确成功/失败反馈；导入后配置即时生效
+6. 往返测试：导出 → 清空/新环境 → 导入 → 调用验证
+
+**UI hint:** yes
+
+### Phase 12: OpenAPI 批量导入
+
+**Goal:** 用户上传 OpenAPI 3.x 规范，选择性批量生成可编辑的 Mock 端点草稿并即时生效。
+**Depends on:** Phase 11 (optional: export round-trip), v1.0 Phase 2 (endpoint CRUD)
+**Requirements:** OAS-01, OAS-02, OAS-03, OAS-04, OAS-05
+**Success Criteria:**
+
+1. 用户可上传或粘贴 OpenAPI 3.x JSON/YAML
+2. 系统解析 operations，用户可勾选要生成的 path/method
+3. 生成的端点含示例状态码及基于 schema 的示例 body
+4. 生成端点写入 DB 后立即可调通；可在 UI 继续编辑
+5. 不支持的特性（callbacks、webhooks、非 HTTP）跳过并提示
+6. E2E 或集成测试：样例 OpenAPI → 生成 → HTTP 调用命中
+
+**UI hint:** yes
+
+## Progress (v2.0)
+
+| Phase | Milestone | Plans | Status | Completed |
+|-------|-----------|-------|--------|-----------|
+| 8. PostgreSQL 生产数据库 | v2.0 | 0/? | Not started | — |
+| 9. GraalJS 脚本化响应 | v2.0 | 0/? | Not started | — |
+| 10. 扩展故障注入 | v2.0 | 0/? | Not started | — |
+| 11. 配置导入导出 | v2.0 | 0/? | Not started | — |
+| 12. OpenAPI 批量导入 | v2.0 | 0/? | Not started | — |
+
+## v1.0 Archive
 
 <details>
 <summary>✅ v1.0 MVP (Phases 1–7) — SHIPPED 2026-07-01</summary>
 
-- [x] Phase 1: 持久化地基与工程骨架 (6/6 plans) — completed 2026-06-22
-- [x] Phase 2: 端到端最小骨架 (7/7 plans) — completed 2026-06-23
-- [x] Phase 3: 多维匹配引擎与优先级 (8/8 plans) — completed 2026-06-24
-- [x] Phase 4: 多响应分支与接口编辑 (8/8 plans) — completed 2026-06-25
-- [x] Phase 5: 模板化动态响应 (4/4 plans) — completed 2026-06-30
-- [x] Phase 6: 故障注入 (4/4 plans) — completed 2026-06-30
-- [x] Phase 7: 调用日志与命中归因 (2/2 plans) — completed 2026-07-01
-
 Full phase details: [milestones/v1.0-ROADMAP.md](milestones/v1.0-ROADMAP.md)
+
+Phase artifacts archived: [milestones/v1.0-phases/](milestones/v1.0-phases/)
 
 </details>
 
-## Progress
-
-| Phase | Milestone | Plans | Status | Completed |
-|-------|-----------|-------|--------|-----------|
-| 1. 持久化地基与工程骨架 | v1.0 | 6/6 | Complete | 2026-06-22 |
-| 2. 端到端最小骨架 | v1.0 | 7/7 | Complete | 2026-06-23 |
-| 3. 多维匹配引擎与优先级 | v1.0 | 8/8 | Complete | 2026-06-24 |
-| 4. 多响应分支与接口编辑 | v1.0 | 8/8 | Complete | 2026-06-25 |
-| 5. 模板化动态响应 | v1.0 | 4/4 | Complete | 2026-06-30 |
-| 6. 故障注入 | v1.0 | 4/4 | Complete | 2026-06-30 |
-| 7. 调用日志与命中归因 | v1.0 | 2/2 | Complete | 2026-07-01 |
+---
+*Roadmap created: 2026-07-01 — milestone v2.0*
