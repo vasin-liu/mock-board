@@ -8,6 +8,17 @@ mock-board 是一个面向开发团队和 QA 的第三方接口模拟与响应�
 
 打开 UI 就能新建一个接口——设置匹配规则、配置多个响应分支、注入延迟/错误，保存后立刻就能被调通。这条「配置即生效」的 REST/HTTP 链路必须做到流畅可靠，其它一切都围绕它展开。
 
+## Current Milestone: v2.0 Production Power & Extensibility
+
+**Goal:** Take mock-board from MVP to a team-ready platform — scriptable responses, portable configs, production database, richer fault simulation, and OpenAPI-driven onboarding.
+
+**Target features:**
+- GraalJS scripting — sandboxed JS dynamic responses alongside Handlebars (DYN-03/04)
+- Import/export — JSON config backup, share, and migrate between environments (IMEX-01)
+- PostgreSQL — production DB switch from H2 with validated storage abstraction (DATA-04)
+- Extended faults — timeout, connection reset, malformed responses (FAULT-04)
+- OpenAPI import — bulk-generate mock endpoints from OpenAPI spec (OAS-01)
+
 ## Requirements
 
 ### Validated
@@ -25,11 +36,7 @@ mock-board 是一个面向开发团队和 QA 的第三方接口模拟与响应�
 
 ### Active
 
-- [ ] GraalJS 脚本化动态响应（DYN-03 / DYN-04）
-- [ ] 配置 JSON 导入/导出（IMEX-01）
-- [ ] 正式切换 PostgreSQL 后端（DATA-04）
-- [ ] 扩展故障：超时、连接重置、畸形响应（FAULT-04）
-- [ ] OpenAPI 批量生成端点（OAS-01）
+(v2.0 — see `.planning/REQUIREMENTS.md` for scoped REQ-IDs)
 
 ### Out of Scope
 
@@ -47,6 +54,8 @@ mock-board 是一个面向开发团队和 QA 的第三方接口模拟与响应�
 **Stack:** JDK 21, Spring Boot 4.1, Spring MVC + virtual threads, JPA/H2 (PostgreSQL compat mode), Flyway, Handlebars, React 19 + Ant Design 6 + Vite 8, Vitest + Playwright.
 
 **Architecture:** 双端口隔离（admin `server.port` / mock `mock.port`），不可变 `RoutingTable` 快照 + 两阶段分支选择，异步故障调度与有界调用日志。
+
+**Milestone:** v2.0 in planning — production power & extensibility (scripting, import/export, PostgreSQL, extended faults, OpenAPI).
 
 **Deferred:** Podman 本地镜像构建待网络稳定后重试（Phase 1 Dockerfile）。
 
@@ -74,4 +83,4 @@ mock-board 是一个面向开发团队和 QA 的第三方接口模拟与响应�
 This document evolves at phase transitions and milestone boundaries.
 
 ---
-*Last updated: 2026-07-01 after v1.0 milestone*
+*Last updated: 2026-07-01 — milestone v2.0 started*
