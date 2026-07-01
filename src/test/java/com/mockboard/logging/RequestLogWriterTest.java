@@ -1,0 +1,143 @@
+package com.mockboard.logging;
+
+import com.mockboard.domain.RequestLog;
+import com.mockboard.repository.RequestLogRepository;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Captor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+
+import static java.util.concurrent.TimeUnit.NANOSECONDS;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * LOG-03 — bounded queue enqueue, batch flush, and drop-new semantics (D-18).
+ */
+@ExtendWith(MockitoExtension.class)
+class RequestLogWriterTest {
+
+    @Mock
+    RequestLogRepository repository;
+
+    @Captor
+    ArgumentCaptor<List<RequestLog>> batchCaptor;
+
+    private RequestLogWriter writer;
+
+    @AfterEach
+    void tearDown() {
+        if (writer != null) {
+            writer.shutdown();
+        }
+    }
+
+    @Test
+    void enqueueNeverBlocks() {
+        writer = RequestLogWriter.forTest(repository, 4, 50, 60_000, 10_000);
+
+        writer.enqueue(sampleEvent("/blocked-1"));
+        writer.enqueue(sampleEvent("/blocked-2"));
+        writer.enqueue(sampleEvent("/blocked-3"));
+        writer.enqueue(sampleEvent("/blocked-4"));
+
+        long start = System.nanoTime();
+        boolean accepted = writer.enqueue(sampleEvent("/blocked-5"));
+        long elapsedMs = NANOSECONDS.toMillis(System.nanoTime() - start);
+
+        assertThat(elapsedMs).isLessThan(200);
+        assertThat(accepted).isTrue();
+    }
+
+    @Test
+    void batchFlushPersistsRows() throws InterruptedException {
+        writer = RequestLogWriter.forTest(repository, 8, 2, 200, 10_000);
+        when(repository.saveAll(anyList())).thenAnswer(inv -> inv.getArgument(0));
+        when(repository.count()).thenReturn(0L);
+
+        writer.enqueue(sampleEvent("/batch-a"));
+        writer.enqueue(sampleEvent("/batch-b"));
+
+        assertThat(pollUntilSaved(3_000)).isTrue();
+        verify(repository, atLeastOnce()).saveAll(batchCaptor.capture());
+
+        List<RequestLog> saved = batchCaptor.getAllValues().stream()
+                .flatMap(List::stream)
+                .toList();
+        assertThat(saved).hasSizeGreaterThanOrEqualTo(2);
+        assertThat(saved.stream().map(RequestLog::getNormalizedPath))
+                .contains("/batch-a", "/batch-b");
+    }
+
+    @Test
+    void queueFullDropsIncrementCounterWithoutBlocking() {
+        writer = RequestLogWriter.forTest(repository, 2, 50, 60_000, 10_000);
+
+        assertThat(writer.enqueue(sampleEvent("/drop-1"))).isTrue();
+        assertThat(writer.enqueue(sampleEvent("/drop-2"))).isTrue();
+
+        long start = System.nanoTime();
+        assertThat(writer.enqueue(sampleEvent("/drop-3"))).isTrue();
+        long elapsedMs = NANOSECONDS.toMillis(System.nanoTime() - start);
+
+        assertThat(elapsedMs).isLessThan(200);
+        assertThat(writer.droppedCount()).isGreaterThanOrEqualTo(1);
+    }
+
+    private boolean pollUntilSaved(long timeoutMs) throws InterruptedException {
+        long deadline = System.currentTimeMillis() + timeoutMs;
+        while (System.currentTimeMillis() < deadline) {
+            try {
+                verify(repository, atLeastOnce()).saveAll(anyList());
+                return true;
+            } catch (AssertionError ignored) {
+                Thread.sleep(50);
+            }
+        }
+        return false;
+    }
+
+    private static CallLogEvent sampleEvent(String path) {
+        return new CallLogEvent(
+                Instant.now(),
+                "GET",
+                path,
+                200,
+                LogOutcome.MATCHED,
+                5L,
+                "127.0.0.1",
+                UUID.randomUUID(),
+                "branch-1",
+                1L,
+                0,
+                false,
+                "application/json",
+                12,
+                null,
+                false,
+                false,
+                "matched summary",
+                new AttributionPayload(
+                        null,
+                        "scoring",
+                        "精确",
+                        List.of(),
+                        List.of(),
+                        null,
+                        false,
+                        1L));
+    }
+}

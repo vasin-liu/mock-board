@@ -1,0 +1,169 @@
+package com.mockboard.logging;
+
+import com.mockboard.domain.MockConfig;
+import com.mockboard.engine.matching.BodyMatchType;
+import com.mockboard.engine.matching.HeaderMatcher;
+import com.mockboard.engine.matching.HeaderMatchType;
+import com.mockboard.engine.matching.IndexedBranch;
+import com.mockboard.engine.matching.IndexedEndpoint;
+import com.mockboard.engine.matching.JsonSemanticMode;
+import com.mockboard.engine.matching.MatchContext;
+import com.mockboard.engine.matching.MatchRequest;
+import com.mockboard.engine.matching.PathType;
+import com.mockboard.engine.matching.QueryMatchType;
+import com.mockboard.engine.matching.QueryMatcher;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * LOG-02 — Stage 1/2 attribution narratives and outcome explanations (D-07–D-09, D-14).
+ */
+class AttributionBuilderTest {
+
+    @Test
+    void stage1ScoringNarrativeIncludesMethodPathAndPriority() {
+        IndexedEndpoint endpoint = endpoint("GET", "/orders/{id}", PathType.PARAM, 20, 3);
+        IndexedBranch branch = defaultBranch("body");
+        MatchContext context = new MatchContext(endpoint, branch, Map.of("id", "42"));
+        MatchRequest request = MatchRequest.ofPathOnly("GET", "/orders/42");
+
+        AttributionPayload payload = AttributionBuilder.build(context, request);
+
+        assertThat(payload).isNotNull();
+        assertThat(payload.scoringNarrative()).contains("方法特异性");
+        assertThat(payload.scoringNarrative()).contains("路径特异性(20)");
+        assertThat(payload.scoringNarrative()).contains("优先级(3)");
+        assertThat(payload.pathMatchType()).isEqualTo("路径参数");
+    }
+
+    @Test
+    void stage2MatchedRulesSummarized() {
+        var queryRule = QueryMatcher.CompiledQueryRule.from(
+                new MockConfig.QueryRule("tier", QueryMatchType.EXACT, "pro"));
+        var headerRule = HeaderMatcher.CompiledHeaderRule.from(
+                new MockConfig.HeaderRule("X-Trace", HeaderMatchType.PRESENT, null));
+        MockConfig.BodyRule bodyRule =
+                new MockConfig.BodyRule(BodyMatchType.JSON_PATH, "$.active", JsonSemanticMode.EQUAL);
+        IndexedBranch branch =
+                branch("branch-a", false, List.of(queryRule), List.of(headerRule), bodyRule, "pro-body");
+        IndexedEndpoint endpoint = endpoint("POST", "/api/items", PathType.EXACT, 0, 5);
+        MatchContext context = new MatchContext(endpoint, branch, Map.of());
+        MatchRequest request =
+                new MatchRequest("POST", "/api/items", Map.of("tier", List.of("pro")), Map.of(), null);
+
+        AttributionPayload payload = AttributionBuilder.build(context, request);
+
+        assertThat(payload.matchedQueryRules()).anyMatch(r -> r.contains("tier"));
+        assertThat(payload.matchedHeaderRules()).anyMatch(r -> r.contains("X-Trace"));
+        assertThat(payload.matchedBodyRule()).contains("$.active");
+        assertThat(payload.defaultBranch()).isFalse();
+    }
+
+    @Test
+    void defaultBranchLabeledExplicitly() {
+        IndexedBranch branch = branch("default", true, List.of(), List.of(), null, "fallback-body");
+        IndexedEndpoint endpoint = endpoint("GET", "/health", PathType.EXACT, 0, 5);
+        MatchContext context = new MatchContext(endpoint, branch, Map.of());
+        MatchRequest request = MatchRequest.ofPathOnly("GET", "/health");
+
+        AttributionPayload payload = AttributionBuilder.build(context, request);
+
+        assertThat(payload.defaultBranch()).isTrue();
+        assertThat(payload.explanation()).contains("默认分支兜底");
+    }
+
+    @Test
+    void catchallDetectedSeparatelyFromMatched() {
+        IndexedEndpoint catchall = endpoint("ANY", "/**", PathType.WILDCARD, 1, 99);
+        IndexedBranch branch = defaultBranch("catch-all");
+        MatchContext context = new MatchContext(catchall, branch, Map.of());
+        MatchRequest request = MatchRequest.ofPathOnly("GET", "/anything");
+
+        assertThat(AttributionBuilder.isCatchall(catchall)).isTrue();
+
+        IndexedEndpoint specific = endpoint("GET", "/hello", PathType.EXACT, 0, 5);
+        assertThat(AttributionBuilder.isCatchall(specific)).isFalse();
+    }
+
+    @Test
+    void staticExplanationsForFallbackOutcomes() {
+        AttributionPayload noMatch =
+                AttributionBuilder.buildStatic(LogOutcome.NO_MATCH, "GET", "/missing");
+        assertThat(noMatch.explanation()).contains("无接口匹配");
+
+        AttributionPayload global =
+                AttributionBuilder.buildStatic(LogOutcome.GLOBAL_FALLBACK, "POST", "/fallback");
+        assertThat(global.explanation()).contains("全局兜底");
+
+        AttributionPayload saturated =
+                AttributionBuilder.buildStatic(LogOutcome.DELAY_SATURATED, "GET", "/slow");
+        assertThat(saturated.explanation()).contains("延迟池饱和");
+    }
+
+    @Test
+    void summarizeProducesShortLine() {
+        AttributionPayload payload =
+                new AttributionPayload(
+                        "默认分支兜底",
+                        "在候选接口中按方法特异性(0)、路径特异性(0)、优先级(5)选中",
+                        "精确",
+                        List.of(),
+                        List.of(),
+                        null,
+                        true,
+                        2L);
+
+        String summary = AttributionBuilder.summarize(payload);
+
+        assertThat(summary).isNotBlank();
+        assertThat(summary.length()).isLessThanOrEqualTo(80);
+    }
+
+    private static IndexedEndpoint endpoint(
+            String method, String path, PathType pathType, int pathScore, int priority) {
+        return new IndexedEndpoint(
+                UUID.randomUUID(),
+                1L,
+                method,
+                path,
+                pathType,
+                null,
+                pathScore,
+                priority,
+                method + ":" + path,
+                List.of(defaultBranch("default")));
+    }
+
+    private static IndexedBranch defaultBranch(String body) {
+        return branch(UUID.randomUUID().toString(), true, List.of(), List.of(), null, body);
+    }
+
+    private static IndexedBranch branch(
+            String branchId,
+            boolean isDefault,
+            List<QueryMatcher.CompiledQueryRule> queryRules,
+            List<HeaderMatcher.CompiledHeaderRule> headerRules,
+            MockConfig.BodyRule bodyRule,
+            String body) {
+        return new IndexedBranch(
+                branchId,
+                0,
+                true,
+                isDefault,
+                queryRules,
+                headerRules,
+                bodyRule,
+                null,
+                200,
+                "application/json",
+                List.of(),
+                MockConfig.BodyMode.STATIC,
+                body,
+                null);
+    }
+}
