@@ -8,6 +8,11 @@ mock:
   delay:
     pool-size: ${MOCK_DELAY_POOL_SIZE:64}
     queue-capacity: ${MOCK_DELAY_QUEUE_CAPACITY:256}
+  logs:
+    retention-limit: ${MOCK_LOG_RETENTION_LIMIT:10000}
+    queue-capacity: ${MOCK_LOG_QUEUE_CAPACITY:1000}
+    batch-size: ${MOCK_LOG_BATCH_SIZE:50}
+    flush-interval-ms: ${MOCK_LOG_FLUSH_INTERVAL_MS:500}
 
 server:
   # Binds 0.0.0.0 by default so the team can reach it from other machines (DATA-03).

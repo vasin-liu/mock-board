@@ -3,6 +3,7 @@ package com.mockboard.engine.routing;
 import com.mockboard.engine.matching.BranchSelector;
 import com.mockboard.engine.matching.FallbackConfig;
 import com.mockboard.engine.matching.IndexedEndpoint;
+import com.mockboard.engine.matching.MatchContext;
 import com.mockboard.engine.matching.MatchRequest;
 import com.mockboard.engine.matching.MatchResult;
 import com.mockboard.engine.matching.MatchScorer;
@@ -34,6 +35,10 @@ public final class RoutingTable {
     }
 
     public Optional<MatchResult> match(MatchRequest request) {
+        return matchContext(request).map(ctx -> MatchResult.from(ctx.endpoint(), ctx.branch(), ctx.urlParams()));
+    }
+
+    public Optional<MatchContext> matchContext(MatchRequest request) {
         Comparator<IndexedEndpoint> order = MatchScorer.winnerOrder(request.method());
         return endpoints.stream()
                 .filter(ep -> MatchScorer.methodScore(ep.method(), request.method()) != Integer.MAX_VALUE)
@@ -50,7 +55,7 @@ public final class RoutingTable {
                                     ep.compiledPathMatcher(),
                                     request.normalizedPath());
                     return BranchSelector.select(ep, request, objectMapper)
-                            .map(branch -> MatchResult.from(ep, branch, urlParams));
+                            .map(branch -> new MatchContext(ep, branch, urlParams));
                 });
     }
 

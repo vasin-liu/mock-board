@@ -11,7 +11,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
@@ -46,20 +45,25 @@ class RequestLogWriterTest {
     }
 
     @Test
-    void enqueueNeverBlocks() {
-        writer = RequestLogWriter.forTest(repository, 4, 50, 60_000, 10_000);
+    void enqueueNeverBlocks() throws InterruptedException {
+        writer = RequestLogWriter.forTest(repository, 2, 50, 60_000, 10_000);
+        CountDownLatch holdFlush = new CountDownLatch(1);
+        when(repository.saveAll(anyList())).thenAnswer(inv -> {
+            holdFlush.await(5, TimeUnit.SECONDS);
+            return inv.getArgument(0);
+        });
+        when(repository.count()).thenReturn(0L);
 
-        writer.enqueue(sampleEvent("/blocked-1"));
-        writer.enqueue(sampleEvent("/blocked-2"));
-        writer.enqueue(sampleEvent("/blocked-3"));
-        writer.enqueue(sampleEvent("/blocked-4"));
+        assertThat(writer.enqueue(sampleEvent("/blocked-1"))).isTrue();
+        Thread.sleep(50);
 
-        long start = System.nanoTime();
-        boolean accepted = writer.enqueue(sampleEvent("/blocked-5"));
-        long elapsedMs = NANOSECONDS.toMillis(System.nanoTime() - start);
-
-        assertThat(elapsedMs).isLessThan(200);
-        assertThat(accepted).isTrue();
+        for (int i = 2; i <= 10; i++) {
+            long start = System.nanoTime();
+            writer.enqueue(sampleEvent("/blocked-" + i));
+            long elapsedMs = NANOSECONDS.toMillis(System.nanoTime() - start);
+            assertThat(elapsedMs).isLessThan(200);
+        }
+        holdFlush.countDown();
     }
 
     @Test
@@ -83,18 +87,27 @@ class RequestLogWriterTest {
     }
 
     @Test
-    void queueFullDropsIncrementCounterWithoutBlocking() {
-        writer = RequestLogWriter.forTest(repository, 2, 50, 60_000, 10_000);
+    void queueFullDropsIncrementCounterWithoutBlocking() throws InterruptedException {
+        writer = RequestLogWriter.forTest(repository, 1, 50, 60_000, 10_000);
+        CountDownLatch holdFlush = new CountDownLatch(1);
+        when(repository.saveAll(anyList())).thenAnswer(inv -> {
+            holdFlush.await(5, TimeUnit.SECONDS);
+            return inv.getArgument(0);
+        });
+        when(repository.count()).thenReturn(0L);
 
         assertThat(writer.enqueue(sampleEvent("/drop-1"))).isTrue();
+        Thread.sleep(50);
+
         assertThat(writer.enqueue(sampleEvent("/drop-2"))).isTrue();
 
         long start = System.nanoTime();
-        assertThat(writer.enqueue(sampleEvent("/drop-3"))).isTrue();
+        assertThat(writer.enqueue(sampleEvent("/drop-3"))).isFalse();
         long elapsedMs = NANOSECONDS.toMillis(System.nanoTime() - start);
 
         assertThat(elapsedMs).isLessThan(200);
         assertThat(writer.droppedCount()).isGreaterThanOrEqualTo(1);
+        holdFlush.countDown();
     }
 
     private boolean pollUntilSaved(long timeoutMs) throws InterruptedException {
