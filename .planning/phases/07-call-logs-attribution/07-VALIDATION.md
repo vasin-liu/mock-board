@@ -1,9 +1,9 @@
 ---
 phase: 7
 slug: call-logs-attribution
-status: draft
-nyquist_compliant: false
-wave_0_complete: false
+status: gate-passed
+nyquist_compliant: true
+wave_0_complete: true
 created: 2026-07-01
 ---
 

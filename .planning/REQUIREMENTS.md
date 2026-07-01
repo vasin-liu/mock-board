@@ -55,9 +55,9 @@
 
 ### Observability（可观测）
 
-- [ ] **LOG-01**: UI 可查看调用日志/请求记录
-- [ ] **LOG-02**: 日志展示本次命中的响应分支及原因（"为何命中"）
-- [ ] **LOG-03**: 日志异步写入且有容量上限/保留策略（不拖垮服务）
+- [x] **LOG-01**: UI 可查看调用日志/请求记录
+- [x] **LOG-02**: 日志展示本次命中的响应分支及原因（"为何命中"）
+- [x] **LOG-03**: 日志异步写入且有容量上限/保留策略（不拖垮服务）
 
 ## v2 Requirements
 
@@ -123,9 +123,9 @@
 | FAULT-01 | Phase 6 | Complete |
 | FAULT-02 | Phase 6 | Complete |
 | FAULT-03 | Phase 6 | Complete |
-| LOG-01 | Phase 7 | Pending |
-| LOG-02 | Phase 7 | Pending |
-| LOG-03 | Phase 7 | Pending |
+| LOG-01 | Phase 7 | Complete |
+| LOG-02 | Phase 7 | Complete |
+| LOG-03 | Phase 7 | Complete |
 
 **Coverage:**
 
