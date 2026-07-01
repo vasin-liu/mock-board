@@ -50,11 +50,18 @@ public class MockDispatchFilterConfig {
             RequestBodyReader bodyReader,
             TemplateRenderService templateRenderService,
             DelayScheduler delayScheduler,
+            RequestLogWriter requestLogWriter,
             ObjectMapper objectMapper) {
         FilterRegistrationBean<MockDispatchFilter> registration = new FilterRegistrationBean<>();
         registration.setFilter(
                 new MockDispatchFilter(
-                        mockPort, registry, bodyReader, templateRenderService, delayScheduler, objectMapper));
+                        mockPort,
+                        registry,
+                        bodyReader,
+                        templateRenderService,
+                        delayScheduler,
+                        requestLogWriter,
+                        objectMapper));
         registration.addUrlPatterns("/*");
         registration.setOrder(Ordered.HIGHEST_PRECEDENCE);
         registration.setAsyncSupported(true);

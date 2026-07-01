@@ -4,9 +4,12 @@ import com.mockboard.admin.dto.CreateMockEndpointRequest;
 import com.mockboard.admin.dto.MockEndpointCreateResponse;
 import com.mockboard.admin.dto.UpdateGlobalSettingsRequest;
 import com.mockboard.domain.MockConfig;
+import com.mockboard.engine.routing.RouteRegistry;
+import com.mockboard.repository.MockEndpointRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.ParameterizedTypeReference;
@@ -45,6 +48,12 @@ class RequestLogIT {
     @Value("${local.server.port}")
     int serverPort;
 
+    @Autowired
+    MockEndpointRepository endpointRepository;
+
+    @Autowired
+    RouteRegistry routeRegistry;
+
     private RestClient adminClient() {
         return RestClient.create("http://localhost:" + serverPort);
     }
@@ -54,12 +63,37 @@ class RequestLogIT {
     }
 
     @BeforeEach
-    void clearLogs() {
+    void resetState() {
+        endpointRepository.deleteAllInBatch();
+        routeRegistry.rebuild();
         try {
             adminClient().delete().uri("/api/logs").retrieve().toBodilessEntity();
         } catch (Exception ignored) {
-            // API not wired yet in RED phase
         }
+        try {
+            adminClient()
+                    .put()
+                    .uri("/api/settings")
+                    .body(new UpdateGlobalSettingsRequest(null, null, null))
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void mockGet(String path) {
+        mockClient()
+                .get()
+                .uri(path)
+                .exchange((request, response) -> response.getStatusCode());
+    }
+
+    private void mockPost(String path, String body) {
+        mockClient()
+                .post()
+                .uri(path)
+                .body(body)
+                .exchange((request, response) -> response.getStatusCode());
     }
 
     @Test
@@ -67,7 +101,7 @@ class RequestLogIT {
         String path = "/log-matched-" + UUID.randomUUID();
         postEndpoint("POST", path, List.of(defaultBranch("{\"ok\":true}")));
 
-        mockClient().post().uri(path).body("{\"x\":1}").retrieve().toBodilessEntity();
+        mockPost(path, "{\"x\":1}");
 
         Map<String, Object> row = waitForLog(path, "matched", 8_000);
         assertThat(row.get("attributionSummary")).isNotNull();
@@ -85,7 +119,7 @@ class RequestLogIT {
         MockConfig.ResponseBranch branch = delayedBranch(500, "delayed");
         postEndpoint("GET", path, List.of(branch));
 
-        mockClient().get().uri(path).retrieve().body(String.class);
+        mockGet(path);
 
         Map<String, Object> row = waitForLog(path, "matched", 10_000);
         Number durationMs = (Number) row.get("durationMs");
@@ -96,7 +130,7 @@ class RequestLogIT {
     @Test
     void noMatch404Logged() throws InterruptedException {
         String path = "/no-match-" + UUID.randomUUID();
-        mockClient().get().uri(path).retrieve().toBodilessEntity();
+        mockGet(path);
 
         Map<String, Object> row = waitForLog(path, "no_match", 8_000);
         assertThat(row.get("statusCode")).isEqualTo(404);
@@ -112,7 +146,7 @@ class RequestLogIT {
         adminClient().put().uri("/api/settings").body(settings).retrieve().toBodilessEntity();
 
         String path = "/global-fb-" + UUID.randomUUID();
-        mockClient().get().uri(path).retrieve().toBodilessEntity();
+        mockGet(path);
 
         Map<String, Object> row = waitForLog(path, "global_fallback", 8_000);
         assertThat(row.get("statusCode")).isEqualTo(503);
@@ -140,7 +174,7 @@ class RequestLogIT {
                 .toBodilessEntity();
 
         String path = "/catchall-" + UUID.randomUUID();
-        mockClient().get().uri(path).retrieve().body(String.class);
+        mockGet(path);
 
         Map<String, Object> row = waitForLog(path, "catchall", 8_000);
         assertThat(row.get("statusCode")).isEqualTo(200);
@@ -153,8 +187,8 @@ class RequestLogIT {
         postEndpoint("GET", pathA, List.of(defaultBranch("a")));
         postEndpoint("GET", pathB, List.of(defaultBranch("b")));
 
-        mockClient().get().uri(pathA).retrieve().toBodilessEntity();
-        mockClient().get().uri(pathB).retrieve().toBodilessEntity();
+        mockGet(pathA);
+        mockGet(pathB);
 
         waitForLog(pathB, "matched", 8_000);
 
@@ -179,7 +213,7 @@ class RequestLogIT {
 
         long start = System.nanoTime();
         for (int i = 0; i < 20; i++) {
-            mockClient().get().uri(path).retrieve().body(String.class);
+            mockGet(path);
         }
         long elapsedMs = NANOSECONDS.toMillis(System.nanoTime() - start);
 
@@ -190,7 +224,7 @@ class RequestLogIT {
     void deleteClearsAllLogs() throws InterruptedException {
         String path = "/delete-me-" + UUID.randomUUID();
         postEndpoint("GET", path, List.of(defaultBranch("x")));
-        mockClient().get().uri(path).retrieve().toBodilessEntity();
+        mockGet(path);
         waitForLog(path, "matched", 8_000);
 
         adminClient().delete().uri("/api/logs").retrieve().toBodilessEntity();
@@ -306,12 +340,12 @@ class RequestLogIT {
                     Thread.startVirtualThread(
                             () -> {
                                 firstStarted.countDown();
-                                mock.get().uri(path).retrieve().body(String.class);
+                                mock.get().uri(path).exchange((req, res) -> res.bodyTo(String.class));
                             });
             assertThat(firstStarted.await(2, TimeUnit.SECONDS)).isTrue();
             Thread.sleep(80);
 
-            mock.get().uri(path).retrieve().toBodilessEntity();
+            mock.get().uri(path).exchange((req, res) -> res.getStatusCode());
 
             Map<String, Object> row = waitForLog(admin, path, "delay_saturated", 8_000);
             assertThat(row.get("statusCode")).isEqualTo(503);
@@ -354,7 +388,7 @@ class RequestLogIT {
                         .body(new CreateMockEndpointRequest("GET", path, config, 5, true))
                         .retrieve()
                         .toBodilessEntity();
-                mock.get().uri(path).retrieve().toBodilessEntity();
+                mock.get().uri(path).exchange((req, res) -> res.getStatusCode());
                 waitForLog(admin, path, "matched", 8_000);
             }
 

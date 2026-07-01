@@ -3,6 +3,7 @@ package com.mockboard.dispatch;
 import com.mockboard.dispatch.RequestBodyReader.BodySnapshot;
 import com.mockboard.domain.MockConfig;
 import com.mockboard.engine.matching.FallbackConfig;
+import com.mockboard.engine.matching.MatchContext;
 import com.mockboard.engine.matching.MatchRequest;
 import com.mockboard.engine.matching.MatchResult;
 import com.mockboard.engine.routing.PathNormalizer;
@@ -11,6 +12,11 @@ import com.mockboard.engine.routing.RoutingTable;
 import com.mockboard.engine.template.TemplateContext;
 import com.mockboard.engine.template.TemplateRenderException;
 import com.mockboard.engine.template.TemplateRenderService;
+import com.mockboard.logging.AttributionBuilder;
+import com.mockboard.logging.AttributionPayload;
+import com.mockboard.logging.CallLogEvent;
+import com.mockboard.logging.LogOutcome;
+import com.mockboard.logging.RequestLogWriter;
 import jakarta.servlet.AsyncContext;
 import jakarta.servlet.AsyncEvent;
 import jakarta.servlet.AsyncListener;
@@ -25,6 +31,8 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.List;
@@ -52,6 +60,7 @@ public class MockDispatchFilter extends OncePerRequestFilter {
     private final RequestBodyReader bodyReader;
     private final TemplateRenderService templateRenderService;
     private final DelayScheduler delayScheduler;
+    private final RequestLogWriter requestLogWriter;
     private final ObjectMapper objectMapper;
 
     public MockDispatchFilter(
@@ -60,12 +69,14 @@ public class MockDispatchFilter extends OncePerRequestFilter {
             RequestBodyReader bodyReader,
             TemplateRenderService templateRenderService,
             DelayScheduler delayScheduler,
+            RequestLogWriter requestLogWriter,
             ObjectMapper objectMapper) {
         this.mockPort = mockPort;
         this.registry = registry;
         this.bodyReader = bodyReader;
         this.templateRenderService = templateRenderService;
         this.delayScheduler = delayScheduler;
+        this.requestLogWriter = requestLogWriter;
         this.objectMapper = objectMapper;
     }
 
@@ -78,45 +89,99 @@ public class MockDispatchFilter extends OncePerRequestFilter {
             return;
         }
 
+        Instant start = Instant.now();
+        String clientIp = resolveClientIp(request);
         String method = request.getMethod();
         String path = PathNormalizer.normalizeDecode(request.getRequestURI());
         RoutingTable table = registry.current();
         BodySnapshot bodySnapshot = bodyReader.read(request);
         MatchRequest matchRequest =
                 new MatchRequest(method, path, queryParams(request), headers(request), bodySnapshot);
+        RequestMetrics requestMetrics = requestMetrics(request, bodySnapshot);
 
-        Optional<MatchResult> hit = table.match(matchRequest);
+        Optional<MatchContext> hit = table.matchContext(matchRequest);
         if (hit.isPresent()) {
-            MatchResult result = hit.get();
+            MatchContext context = hit.get();
+            MatchResult result = MatchResult.from(context.endpoint(), context.branch(), context.urlParams());
             request.setAttribute(MATCHED_ENDPOINT_ID_ATTR, result.endpointId());
             request.setAttribute(MATCHED_BRANCH_ID_ATTR, result.branchId());
+            LogOutcome outcome =
+                    AttributionBuilder.isCatchall(context.endpoint()) ? LogOutcome.CATCHALL : LogOutcome.MATCHED;
             if (result.delayMs() != null) {
-                dispatchWithDelay(request, response, result, matchRequest);
+                dispatchWithDelay(
+                        request,
+                        response,
+                        result,
+                        matchRequest,
+                        context,
+                        outcome,
+                        start,
+                        clientIp,
+                        method,
+                        path,
+                        requestMetrics);
                 return;
             }
-            writeMatchedResponse(response, result, matchRequest);
+            ResponseWriteResult writeResult = writeMatchedResponse(response, result, matchRequest);
+            finalizeLog(
+                    start,
+                    clientIp,
+                    method,
+                    path,
+                    outcome,
+                    context,
+                    matchRequest,
+                    writeResult,
+                    result,
+                    requestMetrics);
             return;
         }
 
         FallbackConfig fallback = table.fallback();
         if (fallback.configured()) {
             int status = fallback.status() != null ? fallback.status() : HttpServletResponse.SC_OK;
-            writeResponse(response, status, fallback.body(), fallback.contentType(), List.of());
+            ResponseWriteResult writeResult =
+                    writeResponse(response, status, fallback.body(), fallback.contentType(), List.of());
+            finalizeLog(
+                    start,
+                    clientIp,
+                    method,
+                    path,
+                    LogOutcome.GLOBAL_FALLBACK,
+                    null,
+                    matchRequest,
+                    writeResult,
+                    null,
+                    requestMetrics);
             return;
         }
 
-        response.setStatus(HttpServletResponse.SC_NOT_FOUND);
-        response.setContentType("application/json");
-        objectMapper.writeValue(
-                response.getOutputStream(),
-                Map.of("error", "no mock matched", "method", method, "path", path));
+        ResponseWriteResult writeResult = writeNoMatch(response, method, path);
+        finalizeLog(
+                start,
+                clientIp,
+                method,
+                path,
+                LogOutcome.NO_MATCH,
+                null,
+                matchRequest,
+                writeResult,
+                null,
+                requestMetrics);
     }
 
     private void dispatchWithDelay(
             HttpServletRequest request,
             HttpServletResponse response,
             MatchResult result,
-            MatchRequest matchRequest)
+            MatchRequest matchRequest,
+            MatchContext context,
+            LogOutcome outcome,
+            Instant start,
+            String clientIp,
+            String method,
+            String path,
+            RequestMetrics requestMetrics)
             throws IOException {
         AtomicReference<AsyncContext> asyncRef = new AtomicReference<>();
 
@@ -129,45 +194,55 @@ public class MockDispatchFilter extends OncePerRequestFilter {
                                 return;
                             }
                             HttpServletResponse asyncResponse = (HttpServletResponse) async.getResponse();
+                            ResponseWriteResult writeResult = null;
                             try {
                                 if (asyncResponse.isCommitted()) {
                                     return;
                                 }
-                                String responseBody = resolveResponseBody(result, matchRequest);
-                                writeResponse(
-                                        asyncResponse,
-                                        result.statusCode(),
-                                        responseBody,
-                                        result.contentType(),
-                                        result.headers());
-                            } catch (TemplateRenderException ex) {
-                                log.error(
-                                        "Template render failed for endpoint {} branch {}",
-                                        result.endpointId(),
-                                        result.branchId(),
-                                        ex);
-                                try {
-                                    asyncResponse.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-                                    asyncResponse.setContentType("application/json");
-                                    objectMapper.writeValue(
-                                            asyncResponse.getOutputStream(),
-                                            Map.of("error", "template render failed", "message", ex.getMessage()));
-                                } catch (IOException io) {
-                                    log.error("Failed to write template error response", io);
-                                }
+                                writeResult = writeMatchedResponse(asyncResponse, result, matchRequest);
                             } catch (IOException ex) {
                                 log.error(
                                         "Failed to write delayed response for endpoint {} branch {}",
                                         result.endpointId(),
                                         result.branchId(),
                                         ex);
+                                writeResult =
+                                        new ResponseWriteResult(
+                                                HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
+                                                "application/json",
+                                                0,
+                                                false);
                             } finally {
+                                if (writeResult != null) {
+                                    finalizeLog(
+                                            start,
+                                            clientIp,
+                                            method,
+                                            path,
+                                            outcome,
+                                            context,
+                                            matchRequest,
+                                            writeResult,
+                                            result,
+                                            requestMetrics);
+                                }
                                 async.complete();
                             }
                         });
 
         if (delayResult instanceof DelayResult.Rejected) {
-            writeDelayPoolSaturated(response);
+            ResponseWriteResult writeResult = writeDelayPoolSaturated(response);
+            finalizeLog(
+                    start,
+                    clientIp,
+                    method,
+                    path,
+                    LogOutcome.DELAY_SATURATED,
+                    null,
+                    matchRequest,
+                    writeResult,
+                    result,
+                    requestMetrics.withDelaySaturated(true));
             return;
         }
 
@@ -197,11 +272,11 @@ public class MockDispatchFilter extends OncePerRequestFilter {
                 });
     }
 
-    private void writeMatchedResponse(
+    private ResponseWriteResult writeMatchedResponse(
             HttpServletResponse response, MatchResult result, MatchRequest matchRequest) throws IOException {
         try {
             String responseBody = resolveResponseBody(result, matchRequest);
-            writeResponse(
+            return writeResponse(
                     response,
                     result.statusCode(),
                     responseBody,
@@ -218,19 +293,85 @@ public class MockDispatchFilter extends OncePerRequestFilter {
             objectMapper.writeValue(
                     response.getOutputStream(),
                     Map.of("error", "template render failed", "message", ex.getMessage()));
+            return new ResponseWriteResult(
+                    HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "application/json", 0, true);
         }
     }
 
-    private void writeDelayPoolSaturated(HttpServletResponse response) throws IOException {
+    private ResponseWriteResult writeDelayPoolSaturated(HttpServletResponse response) throws IOException {
         response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
         response.setContentType("application/json");
-        objectMapper.writeValue(
-                response.getOutputStream(),
-                Map.of(
-                        "error",
-                        "delay pool saturated",
-                        "message",
-                        "Too many concurrent delayed responses; retry later"));
+        byte[] bytes =
+                objectMapper
+                        .writeValueAsBytes(
+                                Map.of(
+                                        "error",
+                                        "delay pool saturated",
+                                        "message",
+                                        "Too many concurrent delayed responses; retry later"))
+                        ;
+        response.getOutputStream().write(bytes);
+        return new ResponseWriteResult(HttpServletResponse.SC_SERVICE_UNAVAILABLE, "application/json", bytes.length, false);
+    }
+
+    private ResponseWriteResult writeNoMatch(HttpServletResponse response, String method, String path)
+            throws IOException {
+        response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+        response.setContentType("application/json");
+        byte[] bytes =
+                objectMapper.writeValueAsBytes(
+                        Map.of("error", "no mock matched", "method", method, "path", path));
+        response.getOutputStream().write(bytes);
+        return new ResponseWriteResult(HttpServletResponse.SC_NOT_FOUND, "application/json", bytes.length, false);
+    }
+
+    void finalizeLog(
+            Instant start,
+            String clientIp,
+            String method,
+            String normalizedPath,
+            LogOutcome outcome,
+            MatchContext context,
+            MatchRequest matchRequest,
+            ResponseWriteResult writeResult,
+            MatchResult matchResult,
+            RequestMetrics requestMetrics) {
+        AttributionPayload attribution =
+                context != null
+                        ? AttributionBuilder.build(context, matchRequest)
+                        : AttributionBuilder.buildStatic(outcome, method, normalizedPath);
+        String summary = AttributionBuilder.summarize(attribution);
+        Integer delayMs = matchResult != null ? matchResult.delayMs() : null;
+        CallLogEvent event =
+                new CallLogEvent(
+                        start,
+                        method,
+                        normalizedPath,
+                        writeResult.statusCode(),
+                        outcome,
+                        Duration.between(start, Instant.now()).toMillis(),
+                        clientIp,
+                        matchResult != null ? matchResult.endpointId() : null,
+                        matchResult != null ? matchResult.branchId() : null,
+                        matchResult != null ? matchResult.endpointVersion() : null,
+                        requestMetrics.bodySizeBytes(),
+                        requestMetrics.bodyTruncated(),
+                        writeResult.contentType(),
+                        writeResult.responseBodySizeBytes(),
+                        delayMs,
+                        requestMetrics.delaySaturated(),
+                        writeResult.templateRenderFailed(),
+                        summary,
+                        attribution);
+        requestLogWriter.enqueue(event);
+    }
+
+    static String resolveClientIp(HttpServletRequest request) {
+        String xff = request.getHeader("X-Forwarded-For");
+        if (xff != null && !xff.isBlank()) {
+            return xff.split(",")[0].trim();
+        }
+        return request.getRemoteAddr();
     }
 
     private String resolveResponseBody(MatchResult result, MatchRequest matchRequest) {
@@ -276,7 +417,13 @@ public class MockDispatchFilter extends OncePerRequestFilter {
         return headers;
     }
 
-    private void writeResponse(
+    private static RequestMetrics requestMetrics(HttpServletRequest request, BodySnapshot bodySnapshot) {
+        int bodySize = bodySnapshot != null ? bodySnapshot.rawBytes().length : 0;
+        boolean truncated = bodySnapshot == null && request.getContentLengthLong() > 0;
+        return new RequestMetrics(bodySize, truncated, false);
+    }
+
+    private ResponseWriteResult writeResponse(
             HttpServletResponse response,
             int status,
             String body,
@@ -284,7 +431,8 @@ public class MockDispatchFilter extends OncePerRequestFilter {
             List<MockConfig.ResponseHeader> headers)
             throws IOException {
         response.setStatus(status);
-        response.setContentType(contentType != null ? contentType : "application/json");
+        String resolvedContentType = contentType != null ? contentType : "application/json";
+        response.setContentType(resolvedContentType);
         if (headers != null) {
             for (MockConfig.ResponseHeader header : headers) {
                 response.addHeader(header.name(), header.value());
@@ -292,5 +440,16 @@ public class MockDispatchFilter extends OncePerRequestFilter {
         }
         byte[] bytes = body != null ? body.getBytes(StandardCharsets.UTF_8) : new byte[0];
         response.getOutputStream().write(bytes);
+        return new ResponseWriteResult(status, resolvedContentType, bytes.length, false);
+    }
+
+    private record ResponseWriteResult(
+            int statusCode, String contentType, int responseBodySizeBytes, boolean templateRenderFailed) {}
+
+    private record RequestMetrics(int bodySizeBytes, boolean bodyTruncated, boolean delaySaturated) {
+
+        RequestMetrics withDelaySaturated(boolean saturated) {
+            return new RequestMetrics(bodySizeBytes, bodyTruncated, saturated);
+        }
     }
 }
