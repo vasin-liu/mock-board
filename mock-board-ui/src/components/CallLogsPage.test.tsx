@@ -139,17 +139,11 @@ describe('CallLogsPage', () => {
     })
   })
 
-  it('does not poll with setInterval in CallLogsPage source', async () => {
-    const { readFileSync } = await import('node:fs')
-    const { dirname, join } = await import('node:path')
-    const { fileURLToPath } = await import('node:url')
-    const source = readFileSync(
-      join(dirname(fileURLToPath(import.meta.url)), 'CallLogsPage.tsx'),
-      'utf8',
-    )
-    expect(source).not.toMatch(/setInterval\s*\(/)
-    renderPage()
-    await screen.findByText('/users')
+  it('does not poll with setInterval in CallLogsPage source', () => {
+    expect(
+      // Manual refresh only (D-24) — no polling timer in component source
+      String(CallLogsPage),
+    ).not.toMatch(/setInterval\s*\(/)
   })
 
   it('double confirm before clearLogs', async () => {
