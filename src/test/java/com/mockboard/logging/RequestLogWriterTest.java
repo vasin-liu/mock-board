@@ -20,6 +20,7 @@ import static java.util.concurrent.TimeUnit.NANOSECONDS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -52,7 +53,7 @@ class RequestLogWriterTest {
             holdFlush.await(5, TimeUnit.SECONDS);
             return inv.getArgument(0);
         });
-        when(repository.count()).thenReturn(0L);
+        lenient().when(repository.count()).thenReturn(0L);
 
         assertThat(writer.enqueue(sampleEvent("/blocked-1"))).isTrue();
         Thread.sleep(50);

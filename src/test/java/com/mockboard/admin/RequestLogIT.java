@@ -43,6 +43,12 @@ class RequestLogIT {
     static void registerMockPort(DynamicPropertyRegistry registry) {
         mockPort = findFreePort();
         registry.add("mock.port", () -> mockPort);
+        registry.add(
+                "spring.datasource.url",
+                () -> "jdbc:h2:mem:reqlog-"
+                        + UUID.randomUUID()
+                        + ";MODE=PostgreSQL;DB_CLOSE_DELAY=-1;INIT=CREATE DOMAIN IF NOT EXISTS JSONB AS JSON");
+        registry.add("spring.flyway.placeholders.jsonFormat", () -> "FORMAT JSON");
     }
 
     @Value("${local.server.port}")
@@ -317,6 +323,12 @@ class RequestLogIT {
             registry.add("mock.port", () -> mockPort);
             registry.add("mock.delay.pool-size", () -> 1);
             registry.add("mock.delay.queue-capacity", () -> 0);
+            registry.add(
+                    "spring.datasource.url",
+                    () -> "jdbc:h2:mem:reqlog-delay-"
+                            + UUID.randomUUID()
+                            + ";MODE=PostgreSQL;DB_CLOSE_DELAY=-1;INIT=CREATE DOMAIN IF NOT EXISTS JSONB AS JSON");
+            registry.add("spring.flyway.placeholders.jsonFormat", () -> "FORMAT JSON");
         }
 
         @Value("${local.server.port}")
@@ -366,6 +378,12 @@ class RequestLogIT {
             registry.add("mock.logs.queue-capacity", () -> 100);
             registry.add("mock.logs.batch-size", () -> 10);
             registry.add("mock.logs.flush-interval-ms", () -> 100);
+            registry.add(
+                    "spring.datasource.url",
+                    () -> "jdbc:h2:mem:reqlog-retention-"
+                            + UUID.randomUUID()
+                            + ";MODE=PostgreSQL;DB_CLOSE_DELAY=-1;INIT=CREATE DOMAIN IF NOT EXISTS JSONB AS JSON");
+            registry.add("spring.flyway.placeholders.jsonFormat", () -> "FORMAT JSON");
         }
 
         @Value("${local.server.port}")
