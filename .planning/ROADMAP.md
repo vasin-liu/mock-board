@@ -250,12 +250,17 @@ Plans:
   2. 日志展示本次命中的响应分支及匹配原因("为何命中")
   3. 日志异步写入、有容量上限与保留策略,不影响响应性能
 
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
 
-- [ ] 07-01: 异步有界日志写入 + 保留/轮转 + 命中分支归因记录
-- [ ] 07-02: UI 日志/检视视图(分页、过滤、归因展示)
+**Wave 1**
+
+- [ ] 07-01-PLAN.md — 异步有界日志写入 + 归因 + dispatch 集成 + GET/DELETE /api/logs + 后端测试 (Wave 1)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
+- [ ] 07-02-PLAN.md — CallLogsPage + 导航 + 过滤 + 行展开归因 + EndpointTable 深链 + E2E (Wave 2)
 
 **UI hint**: yes
 
