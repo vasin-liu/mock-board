@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { SettingOutlined } from '@ant-design/icons'
+import { FileTextOutlined, SettingOutlined } from '@ant-design/icons'
 import { App as AntApp, Flex, Layout, Menu, Typography } from 'antd'
 import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router-dom'
 import './App.css'
@@ -10,6 +10,7 @@ import {
 } from './api/endpoints'
 import { CreateEndpointDrawerTrigger, EndpointDrawer } from './components/EndpointDrawer'
 import { EndpointTable } from './components/EndpointTable'
+import { CallLogsPage } from './components/CallLogsPage'
 import { GlobalFallbackSettings } from './components/GlobalFallbackSettings'
 
 const { Content, Header } = Layout
@@ -86,7 +87,12 @@ function AppShell() {
     void refetch()
   }, [refetch])
 
-  const selectedKey = location.pathname === '/settings' ? '/settings' : '/'
+  const selectedKey =
+    location.pathname === '/settings'
+      ? '/settings'
+      : location.pathname === '/logs'
+        ? '/logs'
+        : '/'
 
   return (
     <Layout style={{ minHeight: '100vh', background: '#f5f5f5' }}>
@@ -96,6 +102,11 @@ function AppShell() {
           selectedKeys={[selectedKey]}
           items={[
             { key: '/', label: <Link to="/">接口管理</Link> },
+            {
+              key: '/logs',
+              icon: <FileTextOutlined />,
+              label: <Link to="/logs">调用日志</Link>,
+            },
             {
               key: '/settings',
               icon: <SettingOutlined />,
@@ -110,6 +121,7 @@ function AppShell() {
             path="/"
             element={<EndpointsPage data={data} loading={loading} refetch={refetch} />}
           />
+          <Route path="/logs" element={<CallLogsPage />} />
           <Route path="/settings" element={<GlobalFallbackSettings />} />
         </Routes>
       </Content>

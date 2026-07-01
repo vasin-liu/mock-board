@@ -1,6 +1,7 @@
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { App as AntApp, ConfigProvider } from 'antd'
+import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as endpointsApi from '../api/endpoints'
 import type { Endpoint } from '../api/endpoints'
@@ -90,12 +91,14 @@ function renderTable(
     ...render(
       <ConfigProvider theme={{ token: { motion: false } }}>
         <AntApp>
-          <EndpointTable
-            data={data}
-            onEdit={onEdit}
-            onToggleEnabled={onToggleEnabled}
-            onDeleted={onDeleted}
-          />
+          <MemoryRouter>
+            <EndpointTable
+              data={data}
+              onEdit={onEdit}
+              onToggleEnabled={onToggleEnabled}
+              onDeleted={onDeleted}
+            />
+          </MemoryRouter>
         </AntApp>
       </ConfigProvider>,
     ),
@@ -175,5 +178,12 @@ describe('EndpointTable', () => {
   it('shows empty state when no data', () => {
     renderTable([])
     expect(screen.getByText(/暂无接口/)).toBeInTheDocument()
+  })
+
+  it('renders 查看日志 link with correct target', () => {
+    renderTable()
+    const links = screen.getAllByRole('link', { name: '查看此接口的调用日志' })
+    expect(links[0]).toHaveAttribute('href', '/logs?endpointId=1')
+    expect(links[0]).toHaveTextContent('查看日志')
   })
 })

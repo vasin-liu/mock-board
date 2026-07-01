@@ -17,7 +17,7 @@
 - [x] **Phase 4: 多响应分支与接口编辑** - 一接口多分支按命中返回 + 状态/头 + 编辑删除 (completed 2026-06-25)
 - [x] **Phase 5: 模板化动态响应** - 引用请求变量 + Faker 假数据 + 模板编辑器 (completed 2026-06-30)
 - [x] **Phase 6: 故障注入** - 延迟/错误注入,且延迟不阻塞服务线程 (completed 2026-06-30)
-- [ ] **Phase 7: 调用日志与命中归因** - 异步有界日志 + "为何命中" 检视
+- [x] **Phase 7: 调用日志与命中归因** - 异步有界日志 + "为何命中" 检视 (completed 2026-07-01)
 
 ## Phase Details
 
@@ -250,17 +250,17 @@ Plans:
   2. 日志展示本次命中的响应分支及匹配原因("为何命中")
   3. 日志异步写入、有容量上限与保留策略,不影响响应性能
 
-**Plans**: 2 plans
+**Plans**: 2/2 plans complete
 
 Plans:
 
 **Wave 1**
 
-- [ ] 07-01-PLAN.md — 异步有界日志写入 + 归因 + dispatch 集成 + GET/DELETE /api/logs + 后端测试 (Wave 1)
+- [x] 07-01-PLAN.md — 异步有界日志写入 + 归因 + dispatch 集成 + GET/DELETE /api/logs + 后端测试 (Wave 1)
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
-- [ ] 07-02-PLAN.md — CallLogsPage + 导航 + 过滤 + 行展开归因 + EndpointTable 深链 + E2E (Wave 2)
+- [x] 07-02-PLAN.md — CallLogsPage + 导航 + 过滤 + 行展开归因 + EndpointTable 深链 + E2E (Wave 2)
 
 **UI hint**: yes
 
@@ -277,4 +277,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7
 | 4. 多响应分支与接口编辑 | 8/8 | Complete    | 2026-06-25 |
 | 5. 模板化动态响应 | 4/4 | Complete    | 2026-06-30 |
 | 6. 故障注入 | 4/4 | Complete    | 2026-06-30 |
-| 7. 调用日志与命中归因 | 0/2 | Not started | - |
+| 7. 调用日志与命中归因 | 2/2 | Complete   | 2026-07-01 |

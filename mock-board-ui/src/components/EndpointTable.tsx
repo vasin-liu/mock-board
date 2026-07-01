@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
 import { DeleteOutlined, EditOutlined } from '@ant-design/icons'
 import { App, Button, Empty, Input, Switch, Table, Tag, Tooltip } from 'antd'
+import { Link } from 'react-router-dom'
 import type { ColumnsType } from 'antd/es/table'
 import { deleteEndpoint, type Endpoint, type PathType } from '../api/endpoints'
 
-const METHOD_COLORS: Record<string, string> = {
+export const METHOD_COLORS: Record<string, string> = {
   GET: 'blue',
   POST: 'green',
   PUT: 'gold',
@@ -168,9 +169,15 @@ export function EndpointTable({
     {
       title: '操作',
       key: 'actions',
-      width: 96,
+      width: 160,
       render: (_: unknown, row: Endpoint) => (
         <>
+          <Link
+            to={`/logs?endpointId=${row.id}`}
+            aria-label="查看此接口的调用日志"
+          >
+            查看日志
+          </Link>
           <Button
             type="text"
             icon={<EditOutlined />}
