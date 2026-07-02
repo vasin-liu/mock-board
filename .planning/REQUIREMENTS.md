@@ -29,7 +29,7 @@
 - [x] **DATA-04**: 应用可通过配置切换 H2 与 PostgreSQL，无需改代码
 - [x] **DATA-05**: 全部 Flyway 迁移在 PostgreSQL 上通过（含 Testcontainers 集成测试）
 - [x] **DATA-06**: 提供 PostgreSQL 连接与健康检查文档及示例配置（`application-postgres.yml` 或等价）
-- [ ] **DATA-07**: H2 仍可作为本地开发默认；切换 PG 后现有 v1 配置数据可迁移或重新导入
+- [x] **DATA-07**: H2 仍可作为本地开发默认；切换 PG 后现有 v1 配置数据可迁移或重新导入
 
 ### Extended Faults（扩展故障注入）
 
@@ -76,7 +76,7 @@
 | DATA-04 | Phase 8 | Complete |
 | DATA-05 | Phase 8 | Complete |
 | DATA-06 | Phase 8 | Complete |
-| DATA-07 | Phase 8 | Pending |
+| DATA-07 | Phase 8 | Complete |
 | DYN-03 | Phase 9 | Pending |
 | DYN-04 | Phase 9 | Pending |
 | DYN-05 | Phase 9 | Pending |
