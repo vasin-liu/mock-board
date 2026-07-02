@@ -104,7 +104,7 @@
 
 | Phase | Milestone | Plans | Status | Completed |
 |-------|-----------|-------|--------|-----------|
-| 8. PostgreSQL 生产数据库 | v2.0 | 0/? | Not started | — |
+| 8. PostgreSQL 生产数据库 | v2.0 | 1/3 | In Progress | 2026-07-02 |
 | 9. GraalJS 脚本化响应 | v2.0 | 0/? | Not started | — |
 | 10. 扩展故障注入 | v2.0 | 0/? | Not started | — |
 | 11. 配置导入导出 | v2.0 | 0/? | Not started | — |
