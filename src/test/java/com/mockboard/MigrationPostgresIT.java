@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.PostgreSQLContainer;
@@ -18,7 +19,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * D-05 / success criterion 3: the SAME Flyway V1 script runs on real PostgreSQL (not just H2
+ * D-05 / D-08: the same Flyway V1–V3 script set runs on real PostgreSQL (not just H2
  * MODE=PostgreSQL approximation) and {@code jsonb} JSON round-trips match H2 behavior (Pitfall 4).
  * Class name {@code *IT} routes through Failsafe ({@code mvn verify}), not Surefire.
  */
@@ -30,10 +31,10 @@ class MigrationPostgresIT {
     @ServiceConnection
     static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine");
 
-  /**
-   * PostgreSQL parses JSON literals into jsonb natively and rejects H2's {@code FORMAT JSON}
-   * value-expression — override the Flyway placeholder to empty (see 01-02 SUMMARY deviation).
-   */
+    /**
+     * PostgreSQL parses JSON literals into jsonb natively and rejects H2's {@code FORMAT JSON}
+     * value-expression — override the Flyway placeholder to empty (see 01-02 SUMMARY deviation).
+     */
     @DynamicPropertySource
     static void pgFlywayPlaceholders(DynamicPropertyRegistry registry) {
         registry.add("spring.flyway.placeholders.jsonFormat", () -> "");
@@ -42,8 +43,17 @@ class MigrationPostgresIT {
     @Autowired
     MockEndpointRepository repository;
 
+    @Autowired
+    JdbcTemplate jdbc;
+
     @Test
-    void flywayMigratesAndJsonRoundTripsOnRealPostgres() {
+    void flywayAppliesV1ThroughV3OnRealPostgres() {
+        assertThat(tableExists("mock_endpoint")).isTrue();
+        assertThat(tableExists("global_settings")).isTrue();
+        assertThat(tableExists("request_log")).isTrue();
+        assertThat(indexExists("idx_request_log_timestamp")).isTrue();
+        assertThat(indexExists("idx_mock_endpoint_method_path")).isFalse();
+
         assertThat(repository.count()).isGreaterThanOrEqualTo(1);
         assertThat(repository.findByMethodAndPath("GET", "/hello")).isPresent();
 
@@ -58,5 +68,21 @@ class MigrationPostgresIT {
 
         MockEndpoint reloaded = repository.findById(saved.getId()).orElseThrow();
         assertThat(reloaded.getConfig()).isEqualTo(new MockConfig("postgres json round trip"));
+    }
+
+    private boolean tableExists(String name) {
+        Integer count = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM information_schema.tables WHERE table_name = ?",
+                Integer.class,
+                name);
+        return count != null && count > 0;
+    }
+
+    private boolean indexExists(String name) {
+        Integer count = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM pg_indexes WHERE indexname = ?",
+                Integer.class,
+                name);
+        return count != null && count > 0;
     }
 }
