@@ -2,17 +2,18 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Production Power & Extensibility
-current_phase: 8
-status: ready-to-execute
-stopped_at: Phase 8 planned — 3 plans in 3 waves
-last_updated: "2026-07-02T06:45:00.000Z"
+current_phase: 08
+current_phase_name: postgresql
+status: executing
+stopped_at: Completed 08-01-PLAN.md
+last_updated: "2026-07-02T07:16:03.696Z"
 last_activity: 2026-07-02
-last_activity_desc: Phase 8 planned (3 plans)
+last_activity_desc: Phase 08 execution started
 progress:
   total_phases: 5
   completed_phases: 0
   total_plans: 3
-  completed_plans: 0
+  completed_plans: 1
   percent: 0
 ---
 
@@ -23,14 +24,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-07-01)
 
 **Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
-**Current focus:** Phase 8 PostgreSQL — execute 3 plans
+**Current focus:** Phase 08 — postgresql
 
 ## Current Position
 
-Phase: 8 — PostgreSQL 生产数据库 (planned)
-Plan: 3/3 plans ready (08-01, 08-02, 08-03)
-Status: Ready to execute — `/gsd-execute-phase 8`
-Last activity: 2026-07-02 — Phase 8 planned (3 plans)
+Phase: 08 (postgresql) — EXECUTING
+Plan: 2 of 3
+Status: Ready to execute
+Last activity: 2026-07-02 — Phase 08 execution started
 
 ## Performance Metrics
 
@@ -47,6 +48,7 @@ Last activity: 2026-07-02 — Phase 8 planned (3 plans)
 | 02 | 7/7 | Complete |
 | Phase 03 P02 | 25 | 3 tasks | 9 files |
 | Phase 03-05 P5 | 45 | 3 tasks | 11 files |
+| Phase 08-postgresql P01 | 15min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -60,6 +62,7 @@ Recent decisions affecting current work:
 - Path normalization shared between store and dispatch (D-11)
 - Dev/E2E ports: 18080/18081/15173 to avoid 8080 conflicts
 - Mandatory automated testing for features/UI (CONVENTIONS.md)
+- [Phase 08-postgresql]: PG profile sets flyway jsonFormat empty string for PostgreSQL seed INSERTs — v1 Pitfall 2/4 — PG rejects H2 FORMAT JSON clause
 
 ### Pending Todos
 
@@ -77,10 +80,10 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-**Stopped at:** Phase 8 planned — 3 plans in 3 waves
+**Stopped at:** Completed 08-01-PLAN.md
 
-Last session: 2026-07-02T06:45:00.000Z
-Resume file: .planning/phases/08-postgresql/08-01-PLAN.md
+Last session: 2026-07-02T07:15:32.000Z
+Resume file: None
 
 ## Operator Next Steps
 
