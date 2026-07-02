@@ -13,7 +13,7 @@
 
 **Phase Numbering:** Continues from v1.0 (last phase: 7).
 
-- [ ] **Phase 8: PostgreSQL 生产数据库** — 可配置切换 H2/PG，Flyway 双库验证，部署文档
+- [x] **Phase 8: PostgreSQL 生产数据库** — 可配置切换 H2/PG，Flyway 双库验证，部署文档
 - [ ] **Phase 9: GraalJS 脚本化响应** — 沙箱 JS 动态响应 + Monaco 编辑器 + 失败可诊断
 - [ ] **Phase 10: 扩展故障注入** — 超时、连接重置、畸形响应，异步不阻塞
 - [ ] **Phase 11: 配置导入导出** — 版本化 JSON、合并/替换、冲突预览
@@ -104,7 +104,7 @@
 
 | Phase | Milestone | Plans | Status | Completed |
 |-------|-----------|-------|--------|-----------|
-| 8. PostgreSQL 生产数据库 | v2.0 | 2/3 | In Progress|  |
+| 8. PostgreSQL 生产数据库 | v2.0 | 3/3 | Complete | 2026-07-02 |
 | 9. GraalJS 脚本化响应 | v2.0 | 0/? | Not started | — |
 | 10. 扩展故障注入 | v2.0 | 0/? | Not started | — |
 | 11. 配置导入导出 | v2.0 | 0/? | Not started | — |
