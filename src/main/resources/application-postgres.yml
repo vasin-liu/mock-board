@@ -1,0 +1,11 @@
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/mockboard}
+    username: ${SPRING_DATASOURCE_USERNAME:mockboard}
+    password: ${SPRING_DATASOURCE_PASSWORD:mockboard}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: ${SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE:10}
+  flyway:
+    placeholders:
+      jsonFormat: ""
