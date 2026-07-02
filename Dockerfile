@@ -6,7 +6,13 @@ WORKDIR /build
 COPY . .
 RUN chmod +x mvnw && ./mvnw -B -DskipTests package
 
-# Runtime stage: single deployable jar + H2 file persistence volume (DATA-01/D-09).
+# Runtime stage: single deployable jar.
+#
+# Dual-mode persistence (D-13):
+#   Default (no profile): H2 file database at /data via MOCKBOARD_DATA_DIR.
+#   PostgreSQL: docker-compose.yml sets SPRING_PROFILES_ACTIVE=postgres and
+#   SPRING_DATASOURCE_* pointing at the postgres service; /data volume unused.
+# Do NOT bake SPRING_PROFILES_ACTIVE=postgres or production credentials into the image.
 FROM ghcr.io/graalvm/jdk-community:21
 WORKDIR /app
 COPY --from=build /build/target/mock-board-*.jar app.jar
