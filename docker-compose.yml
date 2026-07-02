@@ -1,0 +1,35 @@
+# mock-board team deploy: app + PostgreSQL 16.
+# Works with `docker compose` or `podman compose` (Windows dev: Podman 6 + podman machine start).
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: mockboard
+      POSTGRES_USER: mockboard
+      POSTGRES_PASSWORD: mockboard
+    volumes:
+      - mockboard_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mockboard -d mockboard"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    ports:
+      - "5432:5432"
+
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+      - "8081:8081"
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/mockboard
+      SPRING_DATASOURCE_USERNAME: mockboard
+      SPRING_DATASOURCE_PASSWORD: mockboard
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  mockboard_pg_data:
