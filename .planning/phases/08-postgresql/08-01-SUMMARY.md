@@ -97,7 +97,7 @@ Each task was committed atomically:
 1. **Task 1: Create application-postgres.yml** - `341710b` (feat)
 2. **Task 2: Extend MigrationPostgresIT** - `f30445f` (test)
 
-**Plan metadata:** pending docs commit
+**Plan metadata:** `b5b5e4d` (docs: complete plan), `5386c6e` (ROADMAP sync)
 
 ## Files Created/Modified
 - `src/main/resources/application-postgres.yml` - PostgreSQL profile datasource + Flyway jsonFormat override
