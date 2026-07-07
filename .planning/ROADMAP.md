@@ -52,6 +52,37 @@
 
 **UI hint:** yes
 
+**Plans:** 7 plans
+
+Plans:
+**Wave 1**
+
+- [ ] 09-01-PLAN.md — GraalJS Maven deps + sandbox Context factory + static scanner
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
+- [ ] 09-02-PLAN.md — ScriptRenderService: request context, bindings, compile cache, execution
+
+**Wave 3** *(blocked on Wave 2 completion)*
+
+- [ ] 09-03-PLAN.md — Sandbox integration gate (ScriptSandboxIT)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+
+- [ ] 09-05-PLAN.md — Flyway V4 log generalization + entity/DTO/event chain
+
+**Wave 5** *(blocked on Wave 4 completion)*
+
+- [ ] 09-04-PLAN.md — Dispatch integration: BodyMode.SCRIPT, filter pipeline, admin validation
+
+**Wave 6** *(blocked on Wave 5 completion)*
+
+- [ ] 09-06-PLAN.md — Admin UI: 3-way Segmented, ResponseBodyEditor, cheat sheet, call logs
+
+**Wave 7** *(blocked on Wave 6 completion)*
+
+- [ ] 09-07-PLAN.md — E2E script journeys + full phase verification gate
+
 ### Phase 10: 扩展故障注入
 
 **Goal:** 在现有延迟/错误码基础上，支持超时断连、连接重置、畸形响应等高级故障模式，且异步调度不阻塞。
@@ -105,7 +136,7 @@
 | Phase | Milestone | Plans | Status | Completed |
 |-------|-----------|-------|--------|-----------|
 | 8. PostgreSQL 生产数据库 | v2.0 | 3/3 | Complete    | 2026-07-02 |
-| 9. GraalJS 脚本化响应 | v2.0 | 0/? | Not started | — |
+| 9. GraalJS 脚本化响应 | v2.0 | 0/7 | Not started | — |
 | 10. 扩展故障注入 | v2.0 | 0/? | Not started | — |
 | 11. 配置导入导出 | v2.0 | 0/? | Not started | — |
 | 12. OpenAPI 批量导入 | v2.0 | 0/? | Not started | — |
