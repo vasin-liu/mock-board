@@ -10,13 +10,16 @@ vi.mock('@monaco-editor/react', () => ({
   default: ({
     value,
     onChange,
+    language,
   }: {
     value?: string
     onChange?: (v: string | undefined) => void
+    language?: string
   }) => (
     <textarea
       data-testid="monaco-mock"
-      aria-label="模板响应体"
+      data-language={language}
+      aria-label={language === 'javascript' ? '脚本响应体' : '模板响应体'}
       value={value ?? ''}
       onChange={(e) => onChange?.(e.target.value)}
     />
@@ -249,7 +252,7 @@ describe('EndpointDrawer', () => {
     await user.click(drawer.getByText('模板'))
 
     await waitFor(() => {
-      expect(screen.getByTestId('monaco-mock')).toBeInTheDocument()
+      expect(screen.getByTestId('template-body-editor')).toBeInTheDocument()
     })
   })
 
@@ -512,5 +515,114 @@ describe('EndpointDrawer', () => {
     await waitFor(() => expect(drawer.getByText('分支 2')).toBeInTheDocument())
     const templateTags = drawer.getAllByText('模板')
     expect(templateTags.length).toBeGreaterThanOrEqual(2)
+  })
+
+  describe('script response mode (09-06)', () => {
+    it('Segmented has three options; script mode shows ScriptApiCheatSheet', async () => {
+      const user = userEvent.setup()
+      renderDrawer()
+      const drawer = drawerRoot()
+
+      expect(drawer.getByText('静态')).toBeInTheDocument()
+      expect(drawer.getByText('模板')).toBeInTheDocument()
+      expect(drawer.getByText('脚本')).toBeInTheDocument()
+      expect(drawer.getByTestId('response-body-mode-segmented')).toBeInTheDocument()
+
+      await user.click(drawer.getByText('脚本'))
+
+      await waitFor(() => {
+        expect(screen.getByTestId('script-api-cheat-sheet')).toBeInTheDocument()
+      })
+      await user.click(screen.getByText('脚本 API 速查'))
+      expect(screen.getByText('不支持 async / Promise（v2.0）')).toBeInTheDocument()
+    })
+
+    it('script mode shows script-body-editor with javascript language', async () => {
+      const user = userEvent.setup()
+      renderDrawer()
+      const drawer = drawerRoot()
+
+      await user.click(drawer.getByText('脚本'))
+
+      await waitFor(() => {
+        expect(screen.getByTestId('script-body-editor')).toBeInTheDocument()
+      })
+      expect(screen.getByTestId('monaco-mock')).toHaveAttribute('data-language', 'javascript')
+    })
+
+    it('sidebar shows orange 脚本 Tag when branch mode is script', async () => {
+      const user = userEvent.setup()
+      renderDrawer()
+      const drawer = drawerRoot()
+
+      await user.click(drawer.getByText('脚本'))
+
+      const sidebar = drawer.getByRole('listbox', { name: '响应分支列表' })
+      await waitFor(() => {
+        const tag = within(sidebar).getByText('脚本').closest('.ant-tag')
+        expect(tag).toHaveClass('ant-tag-orange')
+      })
+    })
+
+    it('mode switch static→script→static preserves body text', async () => {
+      const user = userEvent.setup()
+      renderDrawer()
+      const drawer = drawerRoot()
+
+      const bodyField = drawer.getByLabelText('响应体')
+      fireEvent.change(bodyField, { target: { value: '{{queryParam \'id\'}}' } })
+
+      await user.click(drawer.getByText('脚本'))
+      await waitFor(() => expect(screen.getByTestId('script-body-editor')).toBeInTheDocument())
+      expect(screen.getByTestId('monaco-mock')).toHaveValue("{{queryParam 'id'}}")
+
+      await user.click(drawer.getByText('静态'))
+      await waitFor(() => {
+        expect(drawer.getByDisplayValue("{{queryParam 'id'}}")).toBeInTheDocument()
+      })
+    })
+
+    it('save error with branchId applies field error for script', async () => {
+      const user = userEvent.setup()
+      const createSpy = vi
+        .spyOn(endpointsApi, 'createEndpoint')
+        .mockImplementation(async (input) => ({
+          ok: false,
+          status: 400,
+          branchId: input.config.responses![0].id,
+          detail: 'Illegal return',
+        }))
+
+      renderDrawer()
+      const drawer = drawerRoot()
+      fireEvent.change(drawer.getByPlaceholderText(/\/users/), { target: { value: '/script-api' } })
+      await user.click(drawer.getByText('脚本'))
+      await waitFor(() => expect(screen.getByTestId('script-body-editor')).toBeInTheDocument())
+      await user.click(saveButton())
+
+      await waitFor(() => expect(createSpy).toHaveBeenCalled())
+      await waitFor(() => {
+        expect(screen.getByText('无法保存：存在脚本错误')).toBeInTheDocument()
+      })
+      expect(drawer.getByText(/脚本错误/)).toBeInTheDocument()
+    })
+
+    it('buildBranchPayload sends bodyMode script when responseBodyMode is script', async () => {
+      const user = userEvent.setup()
+      const createSpy = vi.spyOn(endpointsApi, 'createEndpoint').mockResolvedValue({ ok: true })
+
+      renderDrawer()
+      const drawer = drawerRoot()
+      fireEvent.change(drawer.getByPlaceholderText(/\/users/), { target: { value: '/script-api' } })
+      await user.click(drawer.getByText('脚本'))
+      const bodyField = await screen.findByTestId('monaco-mock')
+      fireEvent.change(bodyField, {
+        target: { value: 'return { status: 200, body: { ok: true } };' },
+      })
+      await user.click(saveButton())
+
+      await waitFor(() => expect(createSpy).toHaveBeenCalled())
+      expect(createSpy.mock.calls[0][0].config.responses![0].bodyMode).toBe('script')
+    })
   })
 })

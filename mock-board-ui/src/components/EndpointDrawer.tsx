@@ -44,7 +44,8 @@ import {
   MatchingRuleFields,
   type BodyMode,
 } from './MatchingRuleFields'
-import { TemplateBodyEditor } from './TemplateBodyEditor'
+import { ResponseBodyEditor } from './ResponseBodyEditor'
+import { ScriptApiCheatSheet } from './ScriptApiCheatSheet'
 import { TemplateHelperCheatSheet } from './TemplateHelperCheatSheet'
 import type { ResponseBodyMode } from '../api/endpoints'
 
@@ -452,8 +453,12 @@ export function EndpointDrawer({
         }
         if (result.status === 400) {
           if (result.branchId) {
-            applyTemplateSaveError(responses, result.branchId)
-            message.error('无法保存：存在模板语法错误')
+            const kind = applyDynamicSaveError(responses, result.branchId)
+            message.error(
+              kind === 'script'
+                ? '无法保存：存在脚本错误'
+                : '无法保存：存在模板语法错误',
+            )
             return
           }
           message.error(result.detail ?? '请检查表单中的接口与分支配置')
@@ -486,8 +491,12 @@ export function EndpointDrawer({
       }
       if (result.status === 400) {
         if (result.branchId) {
-          applyTemplateSaveError(responses, result.branchId)
-          message.error('无法保存：存在模板语法错误')
+          const kind = applyDynamicSaveError(responses, result.branchId)
+          message.error(
+            kind === 'script'
+              ? '无法保存：存在脚本错误'
+              : '无法保存：存在模板语法错误',
+          )
           return
         }
         message.error(result.detail ?? '请检查表单中的接口与分支配置')
@@ -613,18 +622,28 @@ export function EndpointDrawer({
     setResponsesState(next)
   }
 
-  const applyTemplateSaveError = (responses: BranchFormValues[], branchId?: string) => {
-    if (!branchId) return
+  const applyDynamicSaveError = (
+    responses: BranchFormValues[],
+    branchId?: string,
+  ): 'script' | 'template' => {
+    if (!branchId) return 'template'
     const index = responses.findIndex((b) => b.id === branchId)
-    if (index < 0) return
+    if (index < 0) return 'template'
     setSelectedBranchIndex(index)
-    const branchName = responses[index].name?.trim() || `分支 ${index + 1}`
+    const branch = responses[index]
+    const branchName = branch.name?.trim() || `分支 ${index + 1}`
+    const isScript = branch.responseBodyMode === 'script'
     form.setFields([
       {
         name: ['responses', index, 'body'],
-        errors: [`分支「${branchName}」模板语法错误`],
+        errors: [
+          isScript
+            ? `分支「${branchName}」脚本错误`
+            : `分支「${branchName}」模板语法错误`,
+        ],
       },
     ])
+    return isScript ? 'script' : 'template'
   }
 
   return (
@@ -797,10 +816,13 @@ export function EndpointDrawer({
                         <Tag color={statusTagColor(branch.statusCode ?? 200)}>
                           {branch.statusCode ?? 200}
                         </Tag>
-                        {branch.isDefault ? <Tag color="gold">默认</Tag> : null}
                         {branch.responseBodyMode === 'template' ? (
                           <Tag color="geekblue">模板</Tag>
                         ) : null}
+                        {branch.responseBodyMode === 'script' ? (
+                          <Tag color="orange">脚本</Tag>
+                        ) : null}
+                        {branch.isDefault ? <Tag color="gold">默认</Tag> : null}
                         {branch.delayMs != null ? (
                           <Tag color="orange">延迟 {branch.delayMs}ms</Tag>
                         ) : null}
@@ -1058,21 +1080,43 @@ export function EndpointDrawer({
                   style={{ marginTop: 16 }}
                 >
                   <Segmented
+                    data-testid="response-body-mode-segmented"
+                    aria-label="响应体类型"
                     options={[
                       { label: '静态', value: 'static' },
                       { label: '模板', value: 'template' },
+                      { label: '脚本', value: 'script' },
                     ]}
                   />
                 </Form.Item>
 
+                {branchBodyMode === 'static' ? (
+                  <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 8 }}>
+                    原样返回文本，不解析 {'{{ }}'}
+                  </Typography.Text>
+                ) : null}
+                {branchBodyMode === 'template' ? (
+                  <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 8 }}>
+                    使用 Handlebars 模板；保存后调用 Mock 面验证渲染结果
+                  </Typography.Text>
+                ) : null}
+                {branchBodyMode === 'script' ? (
+                  <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 8 }}>
+                    使用 JavaScript 编写返回逻辑；须同步 return，保存后调用 Mock 面验证
+                  </Typography.Text>
+                ) : null}
+
                 {branchBodyMode === 'template' ? <TemplateHelperCheatSheet /> : null}
+                {branchBodyMode === 'script' ? <ScriptApiCheatSheet /> : null}
 
                 <Form.Item
                   name={['responses', branchIndex, 'body']}
                   label="响应体"
                 >
-                  {branchBodyMode === 'template' ? (
-                    <TemplateBodyEditor aria-label="模板响应体" />
+                  {branchBodyMode === 'template' || branchBodyMode === 'script' ? (
+                    <ResponseBodyEditor
+                      language={branchBodyMode === 'script' ? 'javascript' : 'handlebars'}
+                    />
                   ) : (
                     <Input.TextArea rows={6} placeholder='{"ok": true}' />
                   )}
