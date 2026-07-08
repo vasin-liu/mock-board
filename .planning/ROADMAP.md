@@ -77,7 +77,7 @@ Plans:
 
 **Wave 6** *(blocked on Wave 5 completion)*
 
-- [ ] 09-06-PLAN.md — Admin UI: 3-way Segmented, ResponseBodyEditor, cheat sheet, call logs
+- [x] 09-06-PLAN.md — Admin UI: 3-way Segmented, ResponseBodyEditor, cheat sheet, call logs
 
 **Wave 7** *(blocked on Wave 6 completion)*
 
@@ -136,7 +136,7 @@ Plans:
 | Phase | Milestone | Plans | Status | Completed |
 |-------|-----------|-------|--------|-----------|
 | 8. PostgreSQL 生产数据库 | v2.0 | 3/3 | Complete    | 2026-07-02 |
-| 9. GraalJS 脚本化响应 | v2.0 | 5/7 | In Progress|  |
+| 9. GraalJS 脚本化响应 | v2.0 | 6/7 | In Progress|  |
 | 10. 扩展故障注入 | v2.0 | 0/? | Not started | — |
 | 11. 配置导入导出 | v2.0 | 0/? | Not started | — |
 | 12. OpenAPI 批量导入 | v2.0 | 0/? | Not started | — |
