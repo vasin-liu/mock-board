@@ -29,7 +29,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             String remainder = message.substring("branchId=".length());
             int space = remainder.indexOf(' ');
             String branchId = space > 0 ? remainder.substring(0, space) : remainder;
-            detail = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "分支模板语法错误");
+            boolean isScript = message.contains("Script");
+            detail =
+                    ProblemDetail.forStatusAndDetail(
+                            HttpStatus.BAD_REQUEST,
+                            isScript ? "分支动态渲染语法错误" : "分支模板语法错误");
             detail.setProperty("branchId", branchId);
         } else {
             detail = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, message);

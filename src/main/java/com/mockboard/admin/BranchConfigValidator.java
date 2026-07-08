@@ -1,6 +1,7 @@
 package com.mockboard.admin;
 
 import com.mockboard.domain.MockConfig;
+import com.mockboard.engine.script.ScriptRenderService;
 import com.mockboard.engine.template.TemplateRenderService;
 import org.springframework.stereotype.Component;
 
@@ -11,9 +12,12 @@ import java.util.List;
 class BranchConfigValidator {
 
     private final TemplateRenderService templateRenderService;
+    private final ScriptRenderService scriptRenderService;
 
-    BranchConfigValidator(TemplateRenderService templateRenderService) {
+    BranchConfigValidator(
+            TemplateRenderService templateRenderService, ScriptRenderService scriptRenderService) {
         this.templateRenderService = templateRenderService;
+        this.scriptRenderService = scriptRenderService;
     }
 
     void validate(List<MockConfig.ResponseBranch> responses) {
@@ -29,6 +33,11 @@ class BranchConfigValidator {
                     && branch.body() != null
                     && !branch.body().isBlank()) {
                 templateRenderService.validateCompile(branch.id(), branch.body());
+            }
+            if (MockConfig.BodyMode.normalize(branch.bodyMode()) == MockConfig.BodyMode.SCRIPT
+                    && branch.body() != null
+                    && !branch.body().isBlank()) {
+                scriptRenderService.validateCompile(branch.id(), branch.body());
             }
             if (branch.headers() == null) {
                 continue;

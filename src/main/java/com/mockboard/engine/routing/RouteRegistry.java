@@ -19,6 +19,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
+import com.mockboard.engine.script.ScriptRenderService;
 import com.mockboard.engine.template.TemplateRenderService;
 import tools.jackson.databind.ObjectMapper;
 
@@ -26,6 +27,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 import java.util.concurrent.atomic.AtomicReference;
@@ -43,6 +45,7 @@ public class RouteRegistry {
     private final EndpointMigrationRunner migrationRunner;
     private final ObjectMapper objectMapper;
     private final TemplateRenderService templateRenderService;
+    private final ScriptRenderService scriptRenderService;
     private final AtomicReference<RoutingTable> routingRef =
             new AtomicReference<>(new RoutingTable(List.of(), new FallbackConfig(null, null, null), new ObjectMapper()));
 
@@ -51,12 +54,14 @@ public class RouteRegistry {
             GlobalSettingsRepository globalSettingsRepository,
             EndpointMigrationRunner migrationRunner,
             ObjectMapper objectMapper,
-            TemplateRenderService templateRenderService) {
+            TemplateRenderService templateRenderService,
+            ScriptRenderService scriptRenderService) {
         this.repository = repository;
         this.globalSettingsRepository = globalSettingsRepository;
         this.migrationRunner = migrationRunner;
         this.objectMapper = objectMapper;
         this.templateRenderService = templateRenderService;
+        this.scriptRenderService = scriptRenderService;
     }
 
     public RoutingTable current() {
@@ -87,8 +92,10 @@ public class RouteRegistry {
                 .orElse(new FallbackConfig(null, null, null));
 
         routingRef.set(new RoutingTable(endpoints, fallback, objectMapper));
-        templateRenderService.invalidateForEndpoints(
-                endpoints.stream().map(IndexedEndpoint::endpointId).toList());
+        List<UUID> endpointIds =
+                endpoints.stream().map(IndexedEndpoint::endpointId).toList();
+        templateRenderService.invalidateForEndpoints(endpointIds);
+        scriptRenderService.invalidateForEndpoints(endpointIds);
     }
 
     private Optional<IndexedEndpoint> toIndexedEndpoint(MockEndpoint endpoint) {
