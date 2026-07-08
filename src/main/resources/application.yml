@@ -13,6 +13,10 @@ mock:
     queue-capacity: ${MOCK_LOG_QUEUE_CAPACITY:1000}
     batch-size: ${MOCK_LOG_BATCH_SIZE:50}
     flush-interval-ms: ${MOCK_LOG_FLUSH_INTERVAL_MS:500}
+  script:
+    timeout-ms: ${MOCK_SCRIPT_TIMEOUT_MS:1000}
+    pool-size: ${MOCK_SCRIPT_POOL_SIZE:4}
+    max-output-bytes: ${MOCK_SCRIPT_MAX_OUTPUT_BYTES:1048576}
 
 server:
   # Binds 0.0.0.0 by default so the team can reach it from other machines (DATA-03).

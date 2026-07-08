@@ -55,13 +55,17 @@ public final class ScriptResultMapper {
         return new ScriptResult(status, headers, bodyBytes, contentType);
     }
 
-    private static ScriptResult primitiveBody(Value value) {
-        String text =
-                value.isString()
-                        ? value.asString()
-                        : value.isBoolean()
-                                ? Boolean.toString(value.asBoolean())
-                                : value.isNumber() ? value.asString() : value.toString();
+    private static ScriptResult primitiveBody(org.graalvm.polyglot.Value value) {
+        String text;
+        if (value.isString()) {
+            text = value.asString();
+        } else if (value.isBoolean()) {
+            text = Boolean.toString(value.asBoolean());
+        } else if (value.isNumber()) {
+            text = value.fitsInLong() ? Long.toString(value.asLong()) : Double.toString(value.asDouble());
+        } else {
+            text = value.toString();
+        }
         return new ScriptResult(
                 OptionalInt.empty(),
                 Map.of(),

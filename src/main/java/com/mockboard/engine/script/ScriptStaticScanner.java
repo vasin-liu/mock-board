@@ -1,5 +1,7 @@
 package com.mockboard.engine.script;
 
+import org.springframework.stereotype.Component;
+
 import java.util.List;
 import java.util.regex.Pattern;
 
@@ -8,6 +10,7 @@ import java.util.regex.Pattern;
  *
  * <p>Assumes the caller already enforced the 1MB source limit (D-21).
  */
+@Component
 public class ScriptStaticScanner {
 
     private record ForbiddenRule(String label, Pattern pattern) {}
