@@ -81,7 +81,7 @@ Plans:
 
 **Wave 7** *(blocked on Wave 6 completion)*
 
-- [ ] 09-07-PLAN.md — E2E script journeys + full phase verification gate
+- [x] 09-07-PLAN.md — E2E script journeys + full phase verification gate
 
 ### Phase 10: 扩展故障注入
 
@@ -136,7 +136,7 @@ Plans:
 | Phase | Milestone | Plans | Status | Completed |
 |-------|-----------|-------|--------|-----------|
 | 8. PostgreSQL 生产数据库 | v2.0 | 3/3 | Complete    | 2026-07-02 |
-| 9. GraalJS 脚本化响应 | v2.0 | 6/7 | In Progress|  |
+| 9. GraalJS 脚本化响应 | v2.0 | 7/7 | Complete   | 2026-07-08 |
 | 10. 扩展故障注入 | v2.0 | 0/? | Not started | — |
 | 11. 配置导入导出 | v2.0 | 0/? | Not started | — |
 | 12. OpenAPI 批量导入 | v2.0 | 0/? | Not started | — |
