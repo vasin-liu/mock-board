@@ -1,6 +1,7 @@
 package com.mockboard.dispatch;
 
 import com.mockboard.engine.routing.RouteRegistry;
+import com.mockboard.engine.script.ScriptRenderService;
 import com.mockboard.engine.template.TemplateRenderService;
 import com.mockboard.logging.RequestLogWriter;
 import com.mockboard.repository.RequestLogRepository;
@@ -49,6 +50,7 @@ public class MockDispatchFilterConfig {
             RouteRegistry registry,
             RequestBodyReader bodyReader,
             TemplateRenderService templateRenderService,
+            ScriptRenderService scriptRenderService,
             DelayScheduler delayScheduler,
             RequestLogWriter requestLogWriter,
             ObjectMapper objectMapper) {
@@ -59,6 +61,7 @@ public class MockDispatchFilterConfig {
                         registry,
                         bodyReader,
                         templateRenderService,
+                        scriptRenderService,
                         delayScheduler,
                         requestLogWriter,
                         objectMapper));

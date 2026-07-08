@@ -9,6 +9,11 @@ import com.mockboard.engine.matching.MatchResult;
 import com.mockboard.engine.routing.PathNormalizer;
 import com.mockboard.engine.routing.RouteRegistry;
 import com.mockboard.engine.routing.RoutingTable;
+import com.mockboard.engine.script.ScriptCompileException;
+import com.mockboard.engine.script.ScriptRenderException;
+import com.mockboard.engine.script.ScriptRenderService;
+import com.mockboard.engine.script.ScriptResult;
+import com.mockboard.engine.script.ScriptResultMapper;
 import com.mockboard.engine.template.TemplateContext;
 import com.mockboard.engine.template.TemplateRenderException;
 import com.mockboard.engine.template.TemplateRenderService;
@@ -35,6 +40,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Enumeration;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -59,6 +65,7 @@ public class MockDispatchFilter extends OncePerRequestFilter {
     private final RouteRegistry registry;
     private final RequestBodyReader bodyReader;
     private final TemplateRenderService templateRenderService;
+    private final ScriptRenderService scriptRenderService;
     private final DelayScheduler delayScheduler;
     private final RequestLogWriter requestLogWriter;
     private final ObjectMapper objectMapper;
@@ -68,6 +75,7 @@ public class MockDispatchFilter extends OncePerRequestFilter {
             RouteRegistry registry,
             RequestBodyReader bodyReader,
             TemplateRenderService templateRenderService,
+            ScriptRenderService scriptRenderService,
             DelayScheduler delayScheduler,
             RequestLogWriter requestLogWriter,
             ObjectMapper objectMapper) {
@@ -75,6 +83,7 @@ public class MockDispatchFilter extends OncePerRequestFilter {
         this.registry = registry;
         this.bodyReader = bodyReader;
         this.templateRenderService = templateRenderService;
+        this.scriptRenderService = scriptRenderService;
         this.delayScheduler = delayScheduler;
         this.requestLogWriter = requestLogWriter;
         this.objectMapper = objectMapper;
@@ -122,7 +131,8 @@ public class MockDispatchFilter extends OncePerRequestFilter {
                         requestMetrics);
                 return;
             }
-            ResponseWriteResult writeResult = writeMatchedResponse(response, result, matchRequest);
+            ResponseWriteResult writeResult =
+                    writeMatchedResponse(response, result, matchRequest, context, requestMetrics.bodyTruncated());
             finalizeLog(
                     start,
                     clientIp,
@@ -199,7 +209,13 @@ public class MockDispatchFilter extends OncePerRequestFilter {
                                 if (asyncResponse.isCommitted()) {
                                     return;
                                 }
-                                writeResult = writeMatchedResponse(asyncResponse, result, matchRequest);
+                                writeResult =
+                                        writeMatchedResponse(
+                                                asyncResponse,
+                                                result,
+                                                matchRequest,
+                                                context,
+                                                requestMetrics.bodyTruncated());
                             } catch (IOException ex) {
                                 log.error(
                                         "Failed to write delayed response for endpoint {} branch {}",
@@ -273,8 +289,16 @@ public class MockDispatchFilter extends OncePerRequestFilter {
     }
 
     private ResponseWriteResult writeMatchedResponse(
-            HttpServletResponse response, MatchResult result, MatchRequest matchRequest) throws IOException {
+            HttpServletResponse response,
+            MatchResult result,
+            MatchRequest matchRequest,
+            MatchContext matchContext,
+            boolean bodyTruncated)
+            throws IOException {
         try {
+            if (result.bodyMode() == MockConfig.BodyMode.SCRIPT) {
+                return writeScriptResponse(response, result, matchRequest, matchContext, bodyTruncated);
+            }
             String responseBody = resolveResponseBody(result, matchRequest);
             return writeResponse(
                     response,
@@ -288,14 +312,61 @@ public class MockDispatchFilter extends OncePerRequestFilter {
                     result.endpointId(),
                     result.branchId(),
                     ex);
-            response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-            response.setContentType("application/json");
-            objectMapper.writeValue(
-                    response.getOutputStream(),
-                    Map.of("error", "template render failed", "message", ex.getMessage()));
-            return new ResponseWriteResult(
-                    HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "application/json", 0, true);
+            return writeDynamicRenderFailure(response, "template render failed", ex.getMessage());
+        } catch (ScriptRenderException ex) {
+            log.error(
+                    "Script execution failed for endpoint {} branch {}",
+                    result.endpointId(),
+                    result.branchId(),
+                    ex);
+            return writeDynamicRenderFailure(response, "script execution failed", ex.getMessage());
+        } catch (ScriptCompileException ex) {
+            log.error(
+                    "Script compile/scan failed for endpoint {} branch {}",
+                    result.endpointId(),
+                    result.branchId(),
+                    ex);
+            return writeDynamicRenderFailure(response, "script execution failed", ex.getMessage());
         }
+    }
+
+    private ResponseWriteResult writeScriptResponse(
+            HttpServletResponse response,
+            MatchResult result,
+            MatchRequest matchRequest,
+            MatchContext matchContext,
+            boolean bodyTruncated)
+            throws IOException {
+        ScriptResult scriptResult =
+                scriptRenderService.execute(
+                        result.endpointId(),
+                        result.endpointVersion(),
+                        result.branchId(),
+                        result.body(),
+                        matchRequest,
+                        matchContext,
+                        bodyTruncated,
+                        new ScriptResultMapper.BranchDefaults(result.contentType(), result.statusCode()));
+
+        int status =
+                scriptResult.status().isPresent()
+                        ? scriptResult.status().getAsInt()
+                        : result.statusCode();
+        String contentType =
+                scriptResult.contentType() != null ? scriptResult.contentType() : result.contentType();
+        List<MockConfig.ResponseHeader> mergedHeaders =
+                mergeHeaders(result.headers(), scriptResult.headers());
+        String body = new String(scriptResult.bodyBytes(), StandardCharsets.UTF_8);
+        return writeResponse(response, status, body, contentType, mergedHeaders);
+    }
+
+    private ResponseWriteResult writeDynamicRenderFailure(
+            HttpServletResponse response, String errorKey, String message) throws IOException {
+        response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+        response.setContentType("application/json");
+        objectMapper.writeValue(response.getOutputStream(), Map.of("error", errorKey, "message", message));
+        return new ResponseWriteResult(
+                HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "application/json", 0, true);
     }
 
     private ResponseWriteResult writeDelayPoolSaturated(HttpServletResponse response) throws IOException {
@@ -372,6 +443,22 @@ public class MockDispatchFilter extends OncePerRequestFilter {
             return xff.split(",")[0].trim();
         }
         return request.getRemoteAddr();
+    }
+
+    private static List<MockConfig.ResponseHeader> mergeHeaders(
+            List<MockConfig.ResponseHeader> branchHeaders, Map<String, String> scriptHeaders) {
+        Map<String, String> merged = new LinkedHashMap<>();
+        if (branchHeaders != null) {
+            for (MockConfig.ResponseHeader header : branchHeaders) {
+                merged.put(header.name(), header.value());
+            }
+        }
+        if (scriptHeaders != null) {
+            scriptHeaders.forEach(merged::put);
+        }
+        return merged.entrySet().stream()
+                .map(entry -> new MockConfig.ResponseHeader(entry.getKey(), entry.getValue()))
+                .toList();
     }
 
     private String resolveResponseBody(MatchResult result, MatchRequest matchRequest) {

@@ -49,12 +49,14 @@ public record MockConfig(
         this(description, null, body, contentType, null, null, null);
     }
 
-    /** Response body interpretation: static literal or Handlebars template (D-02/D-03). */
+    /** Response body interpretation: static literal, Handlebars template, or GraalJS script (D-02/D-03/D-26). */
     public enum BodyMode {
         @JsonProperty("static")
         STATIC,
         @JsonProperty("template")
-        TEMPLATE;
+        TEMPLATE,
+        @JsonProperty("script")
+        SCRIPT;
 
         public static BodyMode normalize(BodyMode mode) {
             return mode != null ? mode : STATIC;
@@ -179,12 +181,12 @@ public record MockConfig(
             @Pattern(regexp = "^[\\w.+-]+/[\\w.+-]+$") String contentType,
             @Valid @AssertNoDuplicateHeaderLines @Size(max = 64) List<ResponseHeader> headers,
             @Schema(
-                            description = "Response body mode: static literal or Handlebars template",
-                            allowableValues = {"static", "template"},
+                            description = "Response body mode: static literal, Handlebars template, or GraalJS script",
+                            allowableValues = {"static", "template", "script"},
                             example = "template")
                     BodyMode bodyMode,
             @Schema(
-                            description = "Response body; Handlebars when bodyMode=template",
+                            description = "Response body; Handlebars when bodyMode=template; JavaScript when bodyMode=script",
                             example = "{\"name\":\"{{faker 'name.fullName'}}\"}")
                     @Size(max = 1_048_576)
                     String body,
