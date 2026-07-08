@@ -638,6 +638,143 @@ class MockEndpointApiTest {
     }
 
     @Test
+    void rejectsDangerousScript() {
+        String path = "/dangerous-script-" + UUID.randomUUID();
+        String branchId = UUID.randomUUID().toString();
+        MockConfig invalidConfig =
+                new MockConfig(
+                        null,
+                        List.of(
+                                new MockConfig.ResponseBranch(
+                                        branchId,
+                                        "main",
+                                        true,
+                                        null,
+                                        true,
+                                        null,
+                                        null,
+                                        null,
+                                        200,
+                                        "application/json",
+                                        null,
+                                        MockConfig.BodyMode.SCRIPT,
+                                        "var rt = Java.type('java.lang.Runtime'); return { body: 'pwned' };",
+                                        null)),
+                        null,
+                        null,
+                        null,
+                        null,
+                        null);
+
+        ResponseEntity<String> response =
+                client.post()
+                        .uri(base())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .accept(MediaType.APPLICATION_PROBLEM_JSON)
+                        .body(new CreateMockEndpointRequest("GET", path, invalidConfig, null, true))
+                        .exchange(
+                                (req, res) ->
+                                        ResponseEntity.status(res.getStatusCode())
+                                                .body(new String(res.getBody().readAllBytes())));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).contains("\"branchId\":\"" + branchId + "\"");
+    }
+
+    @Test
+    void rejectsInvalidScriptSyntax() {
+        String path = "/invalid-script-" + UUID.randomUUID();
+        String branchId = UUID.randomUUID().toString();
+        MockConfig invalidConfig =
+                new MockConfig(
+                        null,
+                        List.of(
+                                new MockConfig.ResponseBranch(
+                                        branchId,
+                                        "main",
+                                        true,
+                                        null,
+                                        true,
+                                        null,
+                                        null,
+                                        null,
+                                        200,
+                                        "application/json",
+                                        null,
+                                        MockConfig.BodyMode.SCRIPT,
+                                        "return { status: 201, body: ",
+                                        null)),
+                        null,
+                        null,
+                        null,
+                        null,
+                        null);
+
+        ResponseEntity<String> response =
+                client.post()
+                        .uri(base())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .accept(MediaType.APPLICATION_PROBLEM_JSON)
+                        .body(new CreateMockEndpointRequest("GET", path, invalidConfig, null, true))
+                        .exchange(
+                                (req, res) ->
+                                        ResponseEntity.status(res.getStatusCode())
+                                                .body(new String(res.getBody().readAllBytes())));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).contains("\"branchId\":\"" + branchId + "\"");
+    }
+
+    @Test
+    void scriptModeRoundTrip() {
+        prepareDefaultMockMissFallback();
+        String path = "/script-roundtrip-" + UUID.randomUUID();
+        String branchId = UUID.randomUUID().toString();
+        MockConfig config =
+                new MockConfig(
+                        null,
+                        List.of(
+                                new MockConfig.ResponseBranch(
+                                        branchId,
+                                        "main",
+                                        true,
+                                        null,
+                                        true,
+                                        null,
+                                        null,
+                                        null,
+                                        200,
+                                        "application/json",
+                                        null,
+                                        MockConfig.BodyMode.SCRIPT,
+                                        "return { status: 201, headers: { 'X-Custom': '1' }, body: { ok: true } };",
+                                        null)),
+                        null,
+                        null,
+                        null,
+                        null,
+                        null);
+
+        ResponseEntity<MockEndpointCreateResponse> created =
+                client.post()
+                        .uri(base())
+                        .body(new CreateMockEndpointRequest("GET", path, config, null, true))
+                        .retrieve()
+                        .toEntity(MockEndpointCreateResponse.class);
+
+        assertThat(created.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(created.getBody().endpoint().config().responses().getFirst().bodyMode())
+                .isEqualTo(MockConfig.BodyMode.SCRIPT);
+
+        HeaderProbe probe =
+                mockClient().get().uri(path)
+                        .exchange((req, res) -> new HeaderProbe(res.getStatusCode(), res.getHeaders()));
+
+        assertThat(probe.status().value()).isEqualTo(201);
+        assertThat(probe.headers().getFirst("X-Custom")).isEqualTo("1");
+    }
+
+    @Test
     void invalidTemplateReturns400WithBranchId() {
         String path = "/invalid-template-" + UUID.randomUUID();
         String branchId = UUID.randomUUID().toString();
