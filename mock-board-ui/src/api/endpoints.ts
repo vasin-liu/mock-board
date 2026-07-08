@@ -27,7 +27,7 @@ export type ResponseHeader = {
   value: string
 }
 
-export type ResponseBodyMode = 'static' | 'template'
+export type ResponseBodyMode = 'static' | 'template' | 'script'
 
 export type ResponseBranch = {
   id: string
