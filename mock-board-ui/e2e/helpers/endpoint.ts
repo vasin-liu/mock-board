@@ -109,13 +109,15 @@ export async function setResponseBodyMode(
     return
   }
   const formItem = drawer.locator('.ant-form-item').filter({ hasText: '响应体类型' })
-  const templateOption = formItem.locator('.ant-segmented-item').filter({ hasText: '模板' })
-  const templateRadio = formItem.getByRole('radio', { name: '模板' })
-  if (!(await templateRadio.isChecked())) {
-    await templateOption.click()
+  const label = mode === 'script' ? '脚本' : '模板'
+  const testId = mode === 'script' ? 'script-body-editor' : 'template-body-editor'
+  const option = formItem.locator('.ant-segmented-item').filter({ hasText: label })
+  const radio = formItem.getByRole('radio', { name: label })
+  if (!(await radio.isChecked())) {
+    await option.click()
   }
-  await expect(templateRadio).toBeChecked({ timeout: 5_000 })
-  await drawer.getByTestId('template-body-editor').waitFor({ state: 'visible', timeout: 15_000 })
+  await expect(radio).toBeChecked({ timeout: 5_000 })
+  await drawer.getByTestId(testId).waitFor({ state: 'visible', timeout: 15_000 })
 }
 
 export async function fillTemplateBody(drawer: Locator, body: string): Promise<void> {
@@ -124,6 +126,14 @@ export async function fillTemplateBody(drawer: Locator, body: string): Promise<v
   await editor.locator('.monaco-editor').click()
   await drawer.page().keyboard.press('ControlOrMeta+a')
   await drawer.page().keyboard.insertText(body)
+}
+
+export async function fillScriptBody(drawer: Locator, code: string): Promise<void> {
+  const editor = drawer.getByTestId('script-body-editor')
+  await editor.waitFor({ state: 'visible' })
+  await editor.locator('.monaco-editor').click()
+  await drawer.page().keyboard.press('ControlOrMeta+a')
+  await drawer.page().keyboard.insertText(code)
 }
 
 export async function setBranchDelay(
@@ -180,6 +190,8 @@ export async function fillBranchResponse(
   if (options.body != null) {
     if (options.responseBodyMode === 'template') {
       await fillTemplateBody(drawer, options.body)
+    } else if (options.responseBodyMode === 'script') {
+      await fillScriptBody(drawer, options.body)
     } else {
       await drawer.getByLabel('响应体').fill(options.body)
     }
