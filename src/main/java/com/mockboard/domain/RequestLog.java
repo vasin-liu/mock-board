@@ -3,6 +3,7 @@ package com.mockboard.domain;
 import com.mockboard.logging.AttributionPayload;
 import com.mockboard.logging.LogOutcome;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -79,8 +80,15 @@ public class RequestLog {
     @Column(name = "delay_saturated", nullable = false)
     private boolean delaySaturated;
 
-    @Column(name = "template_render_failed", nullable = false)
-    private boolean templateRenderFailed;
+    @Column(name = "dynamic_render_failed", nullable = false)
+    private boolean dynamicRenderFailed;
+
+    @Convert(converter = RenderFailureKindConverter.class)
+    @Column(name = "render_failure_kind", length = 16)
+    private RenderFailureKind renderFailureKind;
+
+    @Column(name = "render_failure_message", length = 1024)
+    private String renderFailureMessage;
 
     @Column(name = "attribution_summary", length = 256)
     private String attributionSummary;
@@ -225,12 +233,28 @@ public class RequestLog {
         this.delaySaturated = delaySaturated;
     }
 
-    public boolean isTemplateRenderFailed() {
-        return templateRenderFailed;
+    public boolean isDynamicRenderFailed() {
+        return dynamicRenderFailed;
     }
 
-    public void setTemplateRenderFailed(boolean templateRenderFailed) {
-        this.templateRenderFailed = templateRenderFailed;
+    public void setDynamicRenderFailed(boolean dynamicRenderFailed) {
+        this.dynamicRenderFailed = dynamicRenderFailed;
+    }
+
+    public RenderFailureKind getRenderFailureKind() {
+        return renderFailureKind;
+    }
+
+    public void setRenderFailureKind(RenderFailureKind renderFailureKind) {
+        this.renderFailureKind = renderFailureKind;
+    }
+
+    public String getRenderFailureMessage() {
+        return renderFailureMessage;
+    }
+
+    public void setRenderFailureMessage(String renderFailureMessage) {
+        this.renderFailureMessage = renderFailureMessage;
     }
 
     public String getAttributionSummary() {
