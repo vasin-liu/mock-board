@@ -65,7 +65,7 @@ Plans:
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
-- [ ] 09-03-PLAN.md — Sandbox integration gate (ScriptSandboxIT)
+- [x] 09-03-PLAN.md — Sandbox integration gate (ScriptSandboxIT)
 
 **Wave 4** *(blocked on Wave 3 completion)*
 
@@ -136,7 +136,7 @@ Plans:
 | Phase | Milestone | Plans | Status | Completed |
 |-------|-----------|-------|--------|-----------|
 | 8. PostgreSQL 生产数据库 | v2.0 | 3/3 | Complete    | 2026-07-02 |
-| 9. GraalJS 脚本化响应 | v2.0 | 2/7 | In Progress|  |
+| 9. GraalJS 脚本化响应 | v2.0 | 3/7 | In Progress|  |
 | 10. 扩展故障注入 | v2.0 | 0/? | Not started | — |
 | 11. 配置导入导出 | v2.0 | 0/? | Not started | — |
 | 12. OpenAPI 批量导入 | v2.0 | 0/? | Not started | — |
