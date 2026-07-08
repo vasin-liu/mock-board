@@ -84,7 +84,7 @@ Generalized call-log schema and Java model from template-only `templateRenderFai
 2. **Partial index skipped** — Research suggested `CREATE INDEX ... WHERE dynamic_render_failed`; omitted with SQL comment for H2 MODE=PostgreSQL compatibility.
 3. **RequestLogIT** — Removed `@AfterEach shutdownWriter()` on shared Spring bean (was stopping worker between tests).
 
-## Verification
+## Test Results
 
 ```
 ./build.ps1 -q test                                              → PASS
