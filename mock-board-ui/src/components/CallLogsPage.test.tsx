@@ -185,4 +185,98 @@ describe('CallLogsPage', () => {
     await user.click(expandButton)
     expect(screen.queryByText('{"secret":true}')).not.toBeInTheDocument()
   })
+
+  describe('dynamic render failure (09-06)', () => {
+    const scriptFailureLog: RequestLogEntry = {
+      ...sampleLog,
+      statusCode: 500,
+      dynamicRenderFailed: true,
+      renderFailureKind: 'script',
+      renderFailureMessage: 'ReferenceError: x is not defined',
+      renderFailureStack: 'at script.js:1:1\nat run (<anonymous>)',
+      attributionSummary: '脚本执行失败',
+    }
+
+    const templateFailureLog: RequestLogEntry = {
+      ...sampleLog,
+      id: 'log-tpl-fail',
+      dynamicRenderFailed: true,
+      renderFailureKind: 'template',
+      renderFailureMessage: 'Parse error on line 1',
+      attributionSummary: '模板渲染失败',
+    }
+
+    it('shows 动态渲染失败 and 脚本 Tag for script failure', async () => {
+      vi.mocked(logsApi.listLogs).mockResolvedValue({
+        content: [scriptFailureLog],
+        totalElements: 1,
+        page: 0,
+        size: 20,
+        retentionLimit: 10_000,
+      })
+      renderPage()
+      await screen.findByText('脚本执行失败')
+      expect(screen.getByTestId('log-dynamic-render-failed-tag')).toHaveTextContent(
+        '动态渲染失败',
+      )
+      expect(screen.getByTestId('log-render-failure-kind-script')).toHaveTextContent('脚本')
+    })
+
+    it('expand panel shows 失败原因 with renderFailureMessage', async () => {
+      const user = userEvent.setup()
+      vi.mocked(logsApi.listLogs).mockResolvedValue({
+        content: [scriptFailureLog],
+        totalElements: 1,
+        page: 0,
+        size: 20,
+        retentionLimit: 10_000,
+      })
+      renderPage()
+      await screen.findByText('脚本执行失败')
+      const expandButton = document.querySelector('.ant-table-row-expand-icon') as HTMLElement
+      await user.click(expandButton)
+
+      expect(await screen.findByText('失败类型')).toBeInTheDocument()
+      expect(screen.getByText('失败原因')).toBeInTheDocument()
+      expect(screen.getByTestId('log-render-failure-message')).toHaveTextContent(
+        'ReferenceError: x is not defined',
+      )
+    })
+
+    it('stack toggle reveals renderFailureStack when present', async () => {
+      const user = userEvent.setup()
+      vi.mocked(logsApi.listLogs).mockResolvedValue({
+        content: [scriptFailureLog],
+        totalElements: 1,
+        page: 0,
+        size: 20,
+        retentionLimit: 10_000,
+      })
+      renderPage()
+      await screen.findByText('脚本执行失败')
+      const expandButton = document.querySelector('.ant-table-row-expand-icon') as HTMLElement
+      await user.click(expandButton)
+
+      await user.click(screen.getByTestId('log-render-failure-stack-toggle'))
+      expect(await screen.findByTestId('log-render-failure-stack')).toHaveTextContent(
+        'at script.js:1:1',
+      )
+    })
+
+    it('template kind shows 模板 failure label in summary', async () => {
+      vi.mocked(logsApi.listLogs).mockResolvedValue({
+        content: [templateFailureLog],
+        totalElements: 1,
+        page: 0,
+        size: 20,
+        retentionLimit: 10_000,
+      })
+      renderPage()
+      await screen.findByText('模板渲染失败')
+      expect(screen.getByTestId('log-dynamic-render-failed-tag')).toBeInTheDocument()
+      const templateTags = screen.getAllByText('模板')
+      const kindTag = templateTags.find((el) => el.closest('[data-testid]') === null)
+      expect(kindTag?.closest('.ant-tag-geekblue, .ant-tag-blue')).toBeTruthy()
+    })
+  })
 })

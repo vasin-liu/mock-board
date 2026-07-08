@@ -16,6 +16,8 @@ export type AttributionPayload = {
   endpointVersion?: number | null
 }
 
+export type RenderFailureKind = 'template' | 'script'
+
 export type RequestLogEntry = {
   id: string
   timestamp: string
@@ -34,7 +36,10 @@ export type RequestLogEntry = {
   responseBodySizeBytes?: number
   delayMs?: number | null
   delaySaturated?: boolean
-  templateRenderFailed?: boolean
+  dynamicRenderFailed?: boolean
+  renderFailureKind?: RenderFailureKind | null
+  renderFailureMessage?: string | null
+  renderFailureStack?: string | null
   attributionSummary?: string
   attribution?: AttributionPayload | null
 }

@@ -3,6 +3,7 @@ import {
   App,
   Button,
   Col,
+  Collapse,
   DatePicker,
   Descriptions,
   Empty,
@@ -26,6 +27,7 @@ import {
   listLogs,
   type ListLogsParams,
   type LogOutcome,
+  type RenderFailureKind,
   type RequestLogEntry,
 } from '../api/logs'
 import { METHOD_COLORS } from './EndpointTable'
@@ -57,6 +59,12 @@ function statusTagColor(code: number): string {
 
 function boolLabel(value?: boolean): string {
   return value ? '是' : '否'
+}
+
+function renderFailureKindLabel(kind?: RenderFailureKind | null): string {
+  if (kind === 'script') return '脚本'
+  if (kind === 'template') return '模板'
+  return '—'
 }
 
 function LogExpandPanel({
@@ -120,10 +128,57 @@ function LogExpandPanel({
           <Descriptions.Item label="配置延迟">{record.delayMs} ms</Descriptions.Item>
         ) : null}
         <Descriptions.Item label="延迟饱和">{boolLabel(record.delaySaturated)}</Descriptions.Item>
-        <Descriptions.Item label="模板失败">
-          {boolLabel(record.templateRenderFailed)}
+        <Descriptions.Item label="动态渲染失败">
+          {boolLabel(record.dynamicRenderFailed)}
         </Descriptions.Item>
+        {record.dynamicRenderFailed ? (
+          <>
+            <Descriptions.Item label="失败类型">
+              {renderFailureKindLabel(record.renderFailureKind)}
+            </Descriptions.Item>
+            <Descriptions.Item label="失败原因" span={2}>
+              <Typography.Text
+                data-testid="log-render-failure-message"
+                type={record.renderFailureKind === 'script' ? 'danger' : undefined}
+                style={{ fontFamily: 'monospace', whiteSpace: 'pre-wrap' }}
+              >
+                {record.renderFailureMessage ?? '—'}
+              </Typography.Text>
+            </Descriptions.Item>
+          </>
+        ) : null}
       </Descriptions>
+
+      {record.dynamicRenderFailed && record.renderFailureStack?.trim() ? (
+        <Collapse
+          ghost
+          style={{ marginTop: 8 }}
+          items={[
+            {
+              key: 'stack',
+              label: (
+                <span data-testid="log-render-failure-stack-toggle">查看堆栈</span>
+              ),
+              children: (
+                <pre
+                  data-testid="log-render-failure-stack"
+                  style={{
+                    margin: 0,
+                    padding: 16,
+                    maxHeight: 240,
+                    overflow: 'auto',
+                    fontSize: 12,
+                    fontFamily: 'monospace',
+                    whiteSpace: 'pre-wrap',
+                  }}
+                >
+                  {record.renderFailureStack}
+                </pre>
+              ),
+            },
+          ]}
+        />
+      ) : null}
 
       <div style={{ marginTop: 24 }}>
         <Space wrap>
@@ -215,7 +270,21 @@ function SummaryCell({ record }: { record: RequestLogEntry }) {
       <Tag color={statusTagColor(record.statusCode)}>{record.statusCode}</Tag>
       {record.delayMs != null ? <Tag color="orange">延迟 {record.delayMs}ms</Tag> : null}
       {record.delaySaturated ? <Tag color="red">延迟饱和</Tag> : null}
-      {record.templateRenderFailed ? <Tag color="red">模板失败</Tag> : null}
+      {record.dynamicRenderFailed ? (
+        <>
+          <Tag color="red" data-testid="log-dynamic-render-failed-tag">
+            动态渲染失败
+          </Tag>
+          {record.renderFailureKind === 'script' ? (
+            <Tag color="orange" data-testid="log-render-failure-kind-script">
+              脚本
+            </Tag>
+          ) : null}
+          {record.renderFailureKind === 'template' ? (
+            <Tag color="geekblue">模板</Tag>
+          ) : null}
+        </>
+      ) : null}
       {record.attributionSummary ? (
         <Typography.Text ellipsis style={{ maxWidth: 280 }}>
           {record.attributionSummary}
