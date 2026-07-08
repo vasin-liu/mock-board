@@ -10,11 +10,11 @@
 
 ### Scripting（脚本化动态响应）
 
-- [ ] **DYN-03**: 用户可为响应分支选择「脚本」模式，用 JavaScript 编写返回逻辑（状态码、header、body）
-- [ ] **DYN-04**: 脚本在 GraalJS 沙箱中执行——默认禁止主机/文件系统/网络访问，并设执行超时与资源上限
-- [ ] **DYN-05**: 脚本可访问与 Handlebars 等价的请求上下文（method、path、query、header、body、匹配元数据）
-- [ ] **DYN-06**: 脚本执行失败时返回可诊断的错误响应，且错误记入调用日志（不拖垮 mock 平面）
-- [ ] **DYN-07**: UI 提供 Monaco JS 编辑器（语法高亮、基础校验）及脚本与模板模式的清晰切换
+- [x] **DYN-03**: 用户可为响应分支选择「脚本」模式，用 JavaScript 编写返回逻辑（状态码、header、body）
+- [x] **DYN-04**: 脚本在 GraalJS 沙箱中执行——默认禁止主机/文件系统/网络访问，并设执行超时与资源上限
+- [x] **DYN-05**: 脚本可访问与 Handlebars 等价的请求上下文（method、path、query、header、body、匹配元数据）
+- [x] **DYN-06**: 脚本执行失败时返回可诊断的错误响应，且错误记入调用日志（不拖垮 mock 平面）
+- [x] **DYN-07**: UI 提供 Monaco JS 编辑器（语法高亮、基础校验）及脚本与模板模式的清晰切换
 
 ### Import / Export（配置导入导出）
 
@@ -77,11 +77,11 @@
 | DATA-05 | Phase 8 | Complete |
 | DATA-06 | Phase 8 | Complete |
 | DATA-07 | Phase 8 | Complete |
-| DYN-03 | Phase 9 | Pending |
-| DYN-04 | Phase 9 | Pending |
-| DYN-05 | Phase 9 | Pending |
-| DYN-06 | Phase 9 | Pending |
-| DYN-07 | Phase 9 | Pending |
+| DYN-03 | Phase 9 | Complete |
+| DYN-04 | Phase 9 | Complete |
+| DYN-05 | Phase 9 | Complete |
+| DYN-06 | Phase 9 | Complete |
+| DYN-07 | Phase 9 | Complete |
 | FAULT-04 | Phase 10 | Pending |
 | FAULT-05 | Phase 10 | Pending |
 | FAULT-06 | Phase 10 | Pending |
