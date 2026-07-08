@@ -153,10 +153,19 @@ public class RequestLogWriter {
         log.setResponseBodySizeBytes(event.responseBodySizeBytes());
         log.setDelayMs(event.delayMs());
         log.setDelaySaturated(event.delaySaturated());
-        log.setTemplateRenderFailed(event.templateRenderFailed());
+        log.setDynamicRenderFailed(event.dynamicRenderFailed());
+        log.setRenderFailureKind(event.failureKind());
+        log.setRenderFailureMessage(truncateMessage(event.failureMessage()));
         log.setAttributionSummary(event.attributionSummary());
         log.setAttribution(event.attribution());
         return log;
+    }
+
+    private static String truncateMessage(String message) {
+        if (message == null || message.length() <= 1024) {
+            return message;
+        }
+        return message.substring(0, 1024);
     }
 
     private static Thread daemonThread(String prefix, Runnable runnable) {

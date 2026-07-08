@@ -1,5 +1,7 @@
 package com.mockboard.logging;
 
+import com.mockboard.domain.RenderFailureKind;
+
 import java.time.Instant;
 import java.util.UUID;
 
@@ -23,6 +25,8 @@ public record CallLogEvent(
         int responseBodySizeBytes,
         Integer delayMs,
         boolean delaySaturated,
-        boolean templateRenderFailed,
+        boolean dynamicRenderFailed,
+        RenderFailureKind failureKind,
+        String failureMessage,
         String attributionSummary,
         AttributionPayload attribution) {}

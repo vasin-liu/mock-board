@@ -2,6 +2,7 @@ package com.mockboard.dispatch;
 
 import com.mockboard.dispatch.RequestBodyReader.BodySnapshot;
 import com.mockboard.domain.MockConfig;
+import com.mockboard.domain.RenderFailureKind;
 import com.mockboard.engine.matching.FallbackConfig;
 import com.mockboard.engine.matching.MatchContext;
 import com.mockboard.engine.matching.MatchRequest;
@@ -227,7 +228,9 @@ public class MockDispatchFilter extends OncePerRequestFilter {
                                                 HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
                                                 "application/json",
                                                 0,
-                                                false);
+                                                false,
+                                                null,
+                                                null);
                             } finally {
                                 if (writeResult != null) {
                                     finalizeLog(
@@ -312,21 +315,24 @@ public class MockDispatchFilter extends OncePerRequestFilter {
                     result.endpointId(),
                     result.branchId(),
                     ex);
-            return writeDynamicRenderFailure(response, "template render failed", ex.getMessage());
+            return writeDynamicRenderFailure(
+                    response, "template render failed", ex.getMessage(), RenderFailureKind.TEMPLATE);
         } catch (ScriptRenderException ex) {
             log.error(
                     "Script execution failed for endpoint {} branch {}",
                     result.endpointId(),
                     result.branchId(),
                     ex);
-            return writeDynamicRenderFailure(response, "script execution failed", ex.getMessage());
+            return writeDynamicRenderFailure(
+                    response, "script execution failed", ex.getMessage(), RenderFailureKind.SCRIPT);
         } catch (ScriptCompileException ex) {
             log.error(
                     "Script compile/scan failed for endpoint {} branch {}",
                     result.endpointId(),
                     result.branchId(),
                     ex);
-            return writeDynamicRenderFailure(response, "script execution failed", ex.getMessage());
+            return writeDynamicRenderFailure(
+                    response, "script execution failed", ex.getMessage(), RenderFailureKind.SCRIPT);
         }
     }
 
@@ -361,12 +367,13 @@ public class MockDispatchFilter extends OncePerRequestFilter {
     }
 
     private ResponseWriteResult writeDynamicRenderFailure(
-            HttpServletResponse response, String errorKey, String message) throws IOException {
+            HttpServletResponse response, String errorKey, String message, RenderFailureKind kind)
+            throws IOException {
         response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
         response.setContentType("application/json");
         objectMapper.writeValue(response.getOutputStream(), Map.of("error", errorKey, "message", message));
         return new ResponseWriteResult(
-                HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "application/json", 0, true);
+                HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "application/json", 0, true, kind, message);
     }
 
     private ResponseWriteResult writeDelayPoolSaturated(HttpServletResponse response) throws IOException {
@@ -382,7 +389,8 @@ public class MockDispatchFilter extends OncePerRequestFilter {
                                         "Too many concurrent delayed responses; retry later"))
                         ;
         response.getOutputStream().write(bytes);
-        return new ResponseWriteResult(HttpServletResponse.SC_SERVICE_UNAVAILABLE, "application/json", bytes.length, false);
+        return new ResponseWriteResult(
+                HttpServletResponse.SC_SERVICE_UNAVAILABLE, "application/json", bytes.length, false, null, null);
     }
 
     private ResponseWriteResult writeNoMatch(HttpServletResponse response, String method, String path)
@@ -393,7 +401,7 @@ public class MockDispatchFilter extends OncePerRequestFilter {
                 objectMapper.writeValueAsBytes(
                         Map.of("error", "no mock matched", "method", method, "path", path));
         response.getOutputStream().write(bytes);
-        return new ResponseWriteResult(HttpServletResponse.SC_NOT_FOUND, "application/json", bytes.length, false);
+        return new ResponseWriteResult(HttpServletResponse.SC_NOT_FOUND, "application/json", bytes.length, false, null, null);
     }
 
     void finalizeLog(
@@ -431,7 +439,9 @@ public class MockDispatchFilter extends OncePerRequestFilter {
                         writeResult.responseBodySizeBytes(),
                         delayMs,
                         requestMetrics.delaySaturated(),
-                        writeResult.templateRenderFailed(),
+                        writeResult.dynamicRenderFailed(),
+                        writeResult.renderFailureKind(),
+                        writeResult.renderFailureMessage(),
                         summary,
                         attribution);
         requestLogWriter.enqueue(event);
@@ -527,11 +537,16 @@ public class MockDispatchFilter extends OncePerRequestFilter {
         }
         byte[] bytes = body != null ? body.getBytes(StandardCharsets.UTF_8) : new byte[0];
         response.getOutputStream().write(bytes);
-        return new ResponseWriteResult(status, resolvedContentType, bytes.length, false);
+        return new ResponseWriteResult(status, resolvedContentType, bytes.length, false, null, null);
     }
 
     private record ResponseWriteResult(
-            int statusCode, String contentType, int responseBodySizeBytes, boolean templateRenderFailed) {}
+            int statusCode,
+            String contentType,
+            int responseBodySizeBytes,
+            boolean dynamicRenderFailed,
+            RenderFailureKind renderFailureKind,
+            String renderFailureMessage) {}
 
     private record RequestMetrics(int bodySizeBytes, boolean bodyTruncated, boolean delaySaturated) {
 

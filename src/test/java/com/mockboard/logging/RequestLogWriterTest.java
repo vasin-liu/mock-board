@@ -1,5 +1,6 @@
 package com.mockboard.logging;
 
+import com.mockboard.domain.RenderFailureKind;
 import com.mockboard.domain.RequestLog;
 import com.mockboard.repository.RequestLogRepository;
 import org.junit.jupiter.api.AfterEach;
@@ -143,6 +144,8 @@ class RequestLogWriterTest {
                 null,
                 false,
                 false,
+                null,
+                null,
                 "matched summary",
                 new AttributionPayload(
                         null,

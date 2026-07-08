@@ -26,7 +26,9 @@ public record RequestLogResponse(
         int responseBodySizeBytes,
         Integer delayMs,
         boolean delaySaturated,
-        boolean templateRenderFailed,
+        boolean dynamicRenderFailed,
+        String renderFailureKind,
+        String renderFailureMessage,
         String attributionSummary,
         AttributionPayload attribution) {
 
@@ -49,7 +51,9 @@ public record RequestLogResponse(
                 entity.getResponseBodySizeBytes(),
                 entity.getDelayMs(),
                 entity.isDelaySaturated(),
-                entity.isTemplateRenderFailed(),
+                entity.isDynamicRenderFailed(),
+                entity.getRenderFailureKind() != null ? entity.getRenderFailureKind().toApiValue() : null,
+                entity.getRenderFailureMessage(),
                 entity.getAttributionSummary(),
                 entity.getAttribution());
     }
