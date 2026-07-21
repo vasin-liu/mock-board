@@ -1,5 +1,29 @@
 import { expect, type Locator, type Page } from '@playwright/test'
-import type { ResponseBodyMode, ResponseBranch } from '../../src/api/endpoints'
+import type {
+  FaultMode,
+  MalformedPreset,
+  ResponseBodyMode,
+  ResponseBranch,
+  TimeoutStyle,
+} from '../../src/api/endpoints'
+
+const FAULT_MODE_LABEL: Record<FaultMode | 'none', string> = {
+  none: '无',
+  timeout: '超时',
+  connection_reset: '连接重置',
+  malformed: '畸形',
+}
+
+const TIMEOUT_STYLE_LABEL: Record<TimeoutStyle, string> = {
+  close: '断连',
+  gateway: '网关 504',
+}
+
+const MALFORMED_PRESET_LABEL: Record<MalformedPreset, string> = {
+  truncated_body: '截断 Body',
+  wrong_content_length: '错误 Content-Length',
+  invalid_json: '无效 JSON',
+}
 
 export const mockPlaneBase = process.env.MOCK_PLANE_BASE_URL ?? 'http://127.0.0.1:18081'
 
@@ -154,6 +178,47 @@ export async function setBranchDelay(
   await delayInput.blur()
 }
 
+async function selectAntOption(
+  drawer: Locator,
+  comboboxName: string | RegExp,
+  optionLabel: string,
+): Promise<void> {
+  const combo = drawer.getByRole('combobox', { name: comboboxName })
+  await combo.click()
+  await drawer
+    .page()
+    .locator('.ant-select-dropdown:visible .ant-select-item-option')
+    .filter({ hasText: optionLabel })
+    .click()
+}
+
+/** Set branch faultMode via UI-SPEC Chinese labels (D-14). Pass null/'none' to clear. */
+export async function setBranchFaultMode(
+  drawer: Locator,
+  faultMode: FaultMode | 'none' | null,
+): Promise<void> {
+  const key = faultMode ?? 'none'
+  await selectAntOption(drawer, '故障类型', FAULT_MODE_LABEL[key])
+}
+
+export async function setBranchTimeoutStyle(
+  drawer: Locator,
+  timeoutStyle: TimeoutStyle,
+): Promise<void> {
+  const label = TIMEOUT_STYLE_LABEL[timeoutStyle]
+  // AntD Radio.Button hides the native input; click the visible wrapper label.
+  const group = drawer.getByRole('radiogroup', { name: '超时方式' })
+  await expect(group).toBeVisible()
+  await group.locator('.ant-radio-button-wrapper').filter({ hasText: label }).click()
+}
+
+export async function setBranchMalformedPreset(
+  drawer: Locator,
+  malformedPreset: MalformedPreset,
+): Promise<void> {
+  await selectAntOption(drawer, '畸形预设', MALFORMED_PRESET_LABEL[malformedPreset])
+}
+
 export async function fillBranchResponse(
   drawer: Locator,
   options: {
@@ -163,12 +228,24 @@ export async function fillBranchResponse(
     statusCode?: number
     delayMs?: number | 'clear'
     responseBodyMode?: ResponseBodyMode
+    faultMode?: FaultMode | 'none' | null
+    timeoutStyle?: TimeoutStyle
+    malformedPreset?: MalformedPreset
   } = {},
 ): Promise<void> {
   if (options.name) {
     const nameInput = drawer.getByLabel('分支名称')
     await nameInput.fill(options.name)
     await nameInput.blur()
+  }
+  if (options.faultMode !== undefined) {
+    await setBranchFaultMode(drawer, options.faultMode)
+  }
+  if (options.timeoutStyle != null) {
+    await setBranchTimeoutStyle(drawer, options.timeoutStyle)
+  }
+  if (options.malformedPreset != null) {
+    await setBranchMalformedPreset(drawer, options.malformedPreset)
   }
   if (options.delayMs != null) {
     await setBranchDelay(drawer, options.delayMs)
@@ -193,7 +270,8 @@ export async function fillBranchResponse(
     } else if (options.responseBodyMode === 'script') {
       await fillScriptBody(drawer, options.body)
     } else {
-      await drawer.getByLabel('响应体').fill(options.body)
+      // Prefer exact textbox — getByLabel('响应体') also matches 响应体类型 segmented.
+      await drawer.getByRole('textbox', { name: '响应体' }).fill(options.body)
     }
   }
 }

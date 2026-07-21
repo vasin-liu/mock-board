@@ -102,4 +102,34 @@ test.describe('Phase 6 fault injection E2E (D-40)', () => {
     await expect(edit.getByRole('spinbutton', { name: '响应延迟毫秒' })).toHaveValue(String(delayMs))
     await expect(edit.getByText(`延迟 ${delayMs}ms`)).toBeVisible()
   })
+
+  test('@extended configure gateway timeout and assert mock-plane 504', async ({
+    page,
+    request,
+  }) => {
+    const path = `/fault-gateway-${Date.now()}`
+    const delayMs = 500
+
+    const drawer = await openCreateDrawer(page)
+    await fillEndpointShell(drawer, { path })
+    await fillBranchResponse(drawer, {
+      faultMode: 'timeout',
+      timeoutStyle: 'gateway',
+      delayMs,
+      // Branch status/body remain editable but must not be written (D-03 / Alert)
+      statusCode: 200,
+      body: '{"shouldNotAppear":true}',
+      contentType: 'application/json',
+    })
+    await expect(drawer.getByText(/等待「响应延迟」后返回 HTTP 504/)).toBeVisible()
+    await saveDrawer(drawer)
+
+    const start = Date.now()
+    const res = await request.get(`${mockPlaneBase}${path}`)
+    const elapsed = Date.now() - start
+
+    expect(res.status()).toBe(504)
+    expect(await res.text()).toContain('gateway timeout')
+    expect(elapsed).toBeGreaterThanOrEqual(350)
+  })
 })
