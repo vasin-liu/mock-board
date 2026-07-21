@@ -33,10 +33,10 @@
 
 ### Extended Faults（扩展故障注入）
 
-- [ ] **FAULT-04**: 用户可配置「超时」故障——在指定延迟后关闭连接或返回网关超时类响应
-- [ ] **FAULT-05**: 用户可配置「连接重置」类故障——模拟 RST/异常断开
-- [ ] **FAULT-06**: 用户可配置「畸形响应」——如截断 body、错误 Content-Length、无效 JSON 等预设畸形模式
-- [ ] **FAULT-07**: 扩展故障与现有延迟/错误码故障一样异步调度，不阻塞 mock 平面线程
+- [x] **FAULT-04**: 用户可配置「超时」故障——在指定延迟后关闭连接或返回网关超时类响应
+- [x] **FAULT-05**: 用户可配置「连接重置」类故障——模拟 RST/异常断开
+- [x] **FAULT-06**: 用户可配置「畸形响应」——如截断 body、错误 Content-Length、无效 JSON 等预设畸形模式
+- [x] **FAULT-07**: 扩展故障与现有延迟/错误码故障一样异步调度，不阻塞 mock 平面线程
 - [x] **FAULT-08**: UI 在分支故障配置中可选择故障类型并预览行为说明
 
 ### OpenAPI Import（OpenAPI 批量生成）
@@ -82,10 +82,10 @@
 | DYN-05 | Phase 9 | Complete |
 | DYN-06 | Phase 9 | Complete |
 | DYN-07 | Phase 9 | Complete |
-| FAULT-04 | Phase 10 | Pending |
-| FAULT-05 | Phase 10 | Pending |
-| FAULT-06 | Phase 10 | Pending |
-| FAULT-07 | Phase 10 | Pending |
+| FAULT-04 | Phase 10 | Complete |
+| FAULT-05 | Phase 10 | Complete |
+| FAULT-06 | Phase 10 | Complete |
+| FAULT-07 | Phase 10 | Complete |
 | FAULT-08 | Phase 10 | Complete |
 | IMEX-01 | Phase 11 | Pending |
 | IMEX-02 | Phase 11 | Pending |

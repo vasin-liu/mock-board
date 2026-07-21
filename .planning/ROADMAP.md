@@ -113,7 +113,7 @@ Plans:
 
 **Wave 3** *(blocked on 10-02)*
 
-- [ ] 10-03-PLAN.md — ExtendedFaultExecutor + async gate + observable FaultDispatch IT
+- [x] 10-03-PLAN.md — ExtendedFaultExecutor + async gate + observable FaultDispatch IT
 
 **Wave 4** *(blocked on 10-03)*
 
@@ -161,7 +161,7 @@ Plans:
 |-------|-----------|-------|--------|-----------|
 | 8. PostgreSQL 生产数据库 | v2.0 | 3/3 | Complete    | 2026-07-02 |
 | 9. GraalJS 脚本化响应 | v2.0 | 7/7 | Complete    | 2026-07-08 |
-| 10. 扩展故障注入 | v2.0 | 3/6 | In Progress|  |
+| 10. 扩展故障注入 | v2.0 | 4/6 | In Progress|  |
 | 11. 配置导入导出 | v2.0 | 0/? | Not started | — |
 | 12. OpenAPI 批量导入 | v2.0 | 0/? | Not started | — |
 

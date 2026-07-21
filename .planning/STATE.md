@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Production Power & Extensibility
 status: executing
-stopped_at: Completed 10-05-PLAN.md
-last_updated: "2026-07-21T07:39:17.545Z"
+stopped_at: Completed 10-03-PLAN.md
+last_updated: "2026-07-21T08:35:34.153Z"
 last_activity: 2026-07-21 -- Phase 10 execution started
 progress:
   total_phases: 5
   completed_phases: 2
   total_plans: 16
-  completed_plans: 13
-  percent: 40
+  completed_plans: 14
+  percent: 88
 current_phase: 10
 current_phase_name: 扩展故障注入
 ---
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-07-01)
 ## Current Position
 
 Phase: 10 (extended-faults) — EXECUTING
-Plan: 4 of 6
+Plan: 5 of 6
 Status: Ready to execute
 Last activity: 2026-07-21 -- Phase 10 execution started
 
@@ -51,6 +51,7 @@ Last activity: 2026-07-21 -- Phase 10 execution started
 | Phase 10 P01 | 25min | 2 tasks | 19 files |
 | Phase 10 P02 | 22min | 2 tasks | 4 files |
 | Phase 10 P05 | 35min | 2 tasks | 3 files |
+| Phase 10 P03 | 55min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -65,8 +66,9 @@ Recent decisions affecting current work:
 - Dev/E2E ports: 18080/18081/15173 to avoid 8080 conflicts
 - Mandatory automated testing for features/UI (CONVENTIONS.md)
 - [Phase 08-postgresql]: PG profile sets flyway jsonFormat empty string for PostgreSQL seed INSERTs — v1 Pitfall 2/4 — PG rejects H2 FORMAT JSON clause
-- [Phase 10]: MalformedPayload + Tomcat close vs RST (SO_LINGER 0) helpers unit-locked before ExtendedFaultExecutor (10-03); FAULT-05/06 stay Pending until dispatch IT
+- [Phase 10]: MalformedPayload + Tomcat close vs RST helpers unit-locked in 10-02; FAULT-04/05/06/07 proven observable in ExtendedFaultDispatchIT (10-03)
 - [Phase 10]: FAULT-08 Alert uses AntD 6 title prop; timeout Radio.Button for RTL aria — message deprecated; options API lacked accessible names in Vitest
+- [Phase 10]: startAsync before DelayScheduler.schedule for waitMs=0 faults — schedule(0) raced past unset AsyncContext; clients hung without RST/close
 
 ### Pending Todos
 
@@ -84,9 +86,9 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-**Stopped at:** Completed 10-05-PLAN.md
+**Stopped at:** Completed 10-03-PLAN.md
 
-Last session: 2026-07-21T07:38:17.423Z
+Last session: 2026-07-21T08:34:14.084Z
 Resume file: None
 
 ## Operator Next Steps
