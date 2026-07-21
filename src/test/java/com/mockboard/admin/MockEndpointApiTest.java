@@ -26,6 +26,8 @@ import org.springframework.web.client.RestClient;
 
 import java.io.IOException;
 import java.net.ServerSocket;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -882,6 +884,109 @@ class MockEndpointApiTest {
     }
 
     @Test
+    void rejectsTimeoutWithoutDelayMs() {
+        Map<String, Object> branch = faultBranchBase();
+        branch.put("faultMode", "timeout");
+        branch.put("timeoutStyle", "close");
+        assertThat(postEndpointRaw(uniquePath("timeout-no-delay"), branch))
+                .isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void rejectsTimeoutWithoutTimeoutStyle() {
+        Map<String, Object> branch = faultBranchBase();
+        branch.put("faultMode", "timeout");
+        branch.put("delayMs", 500);
+        assertThat(postEndpointRaw(uniquePath("timeout-no-style"), branch))
+                .isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void rejectsTimeoutWithMalformedPreset() {
+        Map<String, Object> branch = faultBranchBase();
+        branch.put("faultMode", "timeout");
+        branch.put("timeoutStyle", "close");
+        branch.put("delayMs", 500);
+        branch.put("malformedPreset", "truncated_body");
+        assertThat(postEndpointRaw(uniquePath("timeout-with-malformed"), branch))
+                .isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void rejectsConnectionResetWithTimeoutStyle() {
+        Map<String, Object> branch = faultBranchBase();
+        branch.put("faultMode", "connection_reset");
+        branch.put("timeoutStyle", "close");
+        assertThat(postEndpointRaw(uniquePath("rst-with-style"), branch))
+                .isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void rejectsConnectionResetWithMalformedPreset() {
+        Map<String, Object> branch = faultBranchBase();
+        branch.put("faultMode", "connection_reset");
+        branch.put("malformedPreset", "invalid_json");
+        assertThat(postEndpointRaw(uniquePath("rst-with-malformed"), branch))
+                .isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void rejectsMalformedWithoutPreset() {
+        Map<String, Object> branch = faultBranchBase();
+        branch.put("faultMode", "malformed");
+        assertThat(postEndpointRaw(uniquePath("malformed-no-preset"), branch))
+                .isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void rejectsMalformedWithTimeoutStyle() {
+        Map<String, Object> branch = faultBranchBase();
+        branch.put("faultMode", "malformed");
+        branch.put("malformedPreset", "truncated_body");
+        branch.put("timeoutStyle", "gateway");
+        assertThat(postEndpointRaw(uniquePath("malformed-with-style"), branch))
+                .isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void rejectsUnknownFaultMode() {
+        Map<String, Object> branch = faultBranchBase();
+        branch.put("faultMode", "explode");
+        assertThat(postEndpointRaw(uniquePath("unknown-fault"), branch))
+                .isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void acceptsTimeoutCloseWithDelayMs() {
+        Map<String, Object> branch = faultBranchBase();
+        branch.put("faultMode", "timeout");
+        branch.put("timeoutStyle", "close");
+        branch.put("delayMs", 500);
+        assertThat(postEndpointRaw(uniquePath("timeout-ok"), branch)).isEqualTo(HttpStatus.CREATED);
+    }
+
+    @Test
+    void acceptsConnectionResetWithNullDelayMs() {
+        Map<String, Object> branch = faultBranchBase();
+        branch.put("faultMode", "connection_reset");
+        assertThat(postEndpointRaw(uniquePath("rst-ok"), branch)).isEqualTo(HttpStatus.CREATED);
+    }
+
+    @Test
+    void acceptsMalformedTruncatedBody() {
+        Map<String, Object> branch = faultBranchBase();
+        branch.put("faultMode", "malformed");
+        branch.put("malformedPreset", "truncated_body");
+        assertThat(postEndpointRaw(uniquePath("malformed-ok"), branch)).isEqualTo(HttpStatus.CREATED);
+    }
+
+    @Test
+    void acceptsOmittedFaultMode() {
+        Map<String, Object> branch = faultBranchBase();
+        assertThat(postEndpointRaw(uniquePath("no-fault"), branch)).isEqualTo(HttpStatus.CREATED);
+    }
+
+    @Test
     void invalidFakerProviderReturns400WithBranchId() {
         String path = "/invalid-faker-" + UUID.randomUUID();
         String branchId = UUID.randomUUID().toString();
@@ -974,6 +1079,35 @@ class MockEndpointApiTest {
                 null,
                 responseBody != null ? responseBody : body,
                 delayMs);
+    }
+
+    private static String uniquePath(String prefix) {
+        return "/" + prefix + "-" + UUID.randomUUID();
+    }
+
+    private static Map<String, Object> faultBranchBase() {
+        Map<String, Object> branch = new LinkedHashMap<>();
+        branch.put("id", UUID.randomUUID().toString());
+        branch.put("name", "main");
+        branch.put("enabled", true);
+        branch.put("isDefault", true);
+        branch.put("statusCode", 200);
+        branch.put("contentType", "application/json");
+        branch.put("body", "ok");
+        return branch;
+    }
+
+    private HttpStatusCode postEndpointRaw(String path, Map<String, Object> branch) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("method", "GET");
+        body.put("path", path);
+        body.put("enabled", true);
+        body.put("config", Map.of("responses", List.of(branch)));
+        return client.post()
+                .uri(base())
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .exchange((req, res) -> res.getStatusCode());
     }
 
     private record Hit(HttpStatusCode status, String body) {
