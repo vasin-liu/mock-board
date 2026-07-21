@@ -99,6 +99,27 @@ Plans:
 
 **UI hint:** yes
 
+**Plans:** 6 plans
+
+Plans:
+**Wave 1**
+
+- [ ] 10-01-PLAN.md — Flat faultMode model + cross-field validation + API reject tests
+- [ ] 10-02-PLAN.md — MalformedResponseFactory + TomcatConnectionFaults (close vs RST)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
+- [ ] 10-03-PLAN.md — ExtendedFaultExecutor + async gate + observable FaultDispatch IT
+
+**Wave 3** *(blocked on Wave 2 for 10-04; 10-05 blocked on 10-01)*
+
+- [ ] 10-04-PLAN.md — LIVE-01 reload + saturation regression + minimal call-log attribution
+- [ ] 10-05-PLAN.md — EndpointDrawer fault Select, Alert, Tags, help + Vitest
+
+**Wave 4** *(blocked on 10-03 + 10-05)*
+
+- [ ] 10-06-PLAN.md — Playwright extended-fault journey + phase verification gate
+
 ### Phase 11: 配置导入导出
 
 **Goal:** 用户可备份、迁移、版本化管理 Mock 配置 JSON，支持合并/全量替换及冲突预览。
@@ -137,7 +158,7 @@ Plans:
 |-------|-----------|-------|--------|-----------|
 | 8. PostgreSQL 生产数据库 | v2.0 | 3/3 | Complete    | 2026-07-02 |
 | 9. GraalJS 脚本化响应 | v2.0 | 7/7 | Complete    | 2026-07-08 |
-| 10. 扩展故障注入 | v2.0 | 0/? | Not started | — |
+| 10. 扩展故障注入 | v2.0 | 0/6 | Planned | — |
 | 11. 配置导入导出 | v2.0 | 0/? | Not started | — |
 | 12. OpenAPI 批量导入 | v2.0 | 0/? | Not started | — |
 
