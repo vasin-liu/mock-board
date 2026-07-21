@@ -83,7 +83,20 @@ Each task was committed atomically:
 
 ## Deviations from Plan
 
-None - plan executed exactly as written.
+### Auto-fixed Issues
+
+**1. [Rule 2 - Missing Critical] Keep FAULT-05/06 Pending in REQUIREMENTS until dispatch**
+- **Found during:** Close-out (requirements.mark-complete)
+- **Issue:** Plan frontmatter lists FAULT-05/06, but 10-01 explicitly kept them Pending until filter/IT wiring (10-03); helpers alone are not observable faults
+- **Fix:** Reverted REQUIREMENTS checkboxes/traceability to Pending (same as 10-01 docs commit)
+- **Files modified:** `.planning/REQUIREMENTS.md`
+- **Verification:** FAULT-05/06 show Pending; SUMMARY still records plan requirement IDs
+- **Committed in:** tracking docs commit after SUMMARY
+
+---
+
+**Total deviations:** 1 auto-fixed (1 missing critical / tracking honesty)
+**Impact on plan:** No code change; avoids false “requirements complete” before ExtendedFaultExecutor.
 
 ## Issues Encountered
 

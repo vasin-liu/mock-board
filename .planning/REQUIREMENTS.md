@@ -82,9 +82,9 @@
 | DYN-05 | Phase 9 | Complete |
 | DYN-06 | Phase 9 | Complete |
 | DYN-07 | Phase 9 | Complete |
-| FAULT-04 | Phase 10 | Complete |
-| FAULT-05 | Phase 10 | Complete |
-| FAULT-06 | Phase 10 | Complete |
+| FAULT-04 | Phase 10 | Pending |
+| FAULT-05 | Phase 10 | Pending |
+| FAULT-06 | Phase 10 | Pending |
 | FAULT-07 | Phase 10 | Pending |
 | FAULT-08 | Phase 10 | Pending |
 | IMEX-01 | Phase 11 | Pending |

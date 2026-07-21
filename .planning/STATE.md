@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Production Power & Extensibility
 status: executing
-stopped_at: Completed 10-01-PLAN.md
-last_updated: "2026-07-21T06:49:47.799Z"
+stopped_at: Completed 10-02-PLAN.md
+last_updated: "2026-07-21T07:25:36.371Z"
 last_activity: 2026-07-21 -- Phase 10 execution started
 progress:
   total_phases: 5
   completed_phases: 2
   total_plans: 16
-  completed_plans: 11
-  percent: 40
+  completed_plans: 12
+  percent: 75
 current_phase: 10
 current_phase_name: 扩展故障注入
 ---
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-07-01)
 ## Current Position
 
 Phase: 10 (extended-faults) — EXECUTING
-Plan: 2 of 6
+Plan: 3 of 6
 Status: Ready to execute
 Last activity: 2026-07-21 -- Phase 10 execution started
 
@@ -49,6 +49,7 @@ Last activity: 2026-07-21 -- Phase 10 execution started
 | Phase 03-05 P5 | 45 | 3 tasks | 11 files |
 | Phase 08-postgresql P01 | 15min | 2 tasks | 2 files |
 | Phase 10 P01 | 25min | 2 tasks | 19 files |
+| Phase 10 P02 | 22min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -63,6 +64,7 @@ Recent decisions affecting current work:
 - Dev/E2E ports: 18080/18081/15173 to avoid 8080 conflicts
 - Mandatory automated testing for features/UI (CONVENTIONS.md)
 - [Phase 08-postgresql]: PG profile sets flyway jsonFormat empty string for PostgreSQL seed INSERTs — v1 Pitfall 2/4 — PG rejects H2 FORMAT JSON clause
+- [Phase 10]: MalformedPayload + Tomcat close vs RST (SO_LINGER 0) helpers unit-locked before ExtendedFaultExecutor (10-03); FAULT-05/06 stay Pending until dispatch IT
 
 ### Pending Todos
 
@@ -80,9 +82,9 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-**Stopped at:** Completed 10-01-PLAN.md
+**Stopped at:** Completed 10-02-PLAN.md
 
-Last session: 2026-07-21T06:48:10.876Z
+Last session: 2026-07-21T07:25:36.346Z
 Resume file: None
 
 ## Operator Next Steps
