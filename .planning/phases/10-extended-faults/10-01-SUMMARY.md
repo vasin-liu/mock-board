@@ -92,7 +92,20 @@ Each task was committed atomically:
 
 ## Deviations from Plan
 
-None - plan executed exactly as written.
+### Auto-fixed Issues
+
+**1. [Rule 2 - Missing Critical] Left FAULT-04/05/06 Pending in REQUIREMENTS.md**
+- **Found during:** Close-out (requirements.mark-complete)
+- **Issue:** Plan frontmatter lists FAULT-04/05/06 but this plan only delivers the data/validation contract; dispatch behavior lands in later plans
+- **Fix:** Reverted REQUIREMENTS checkboxes to Pending after gsd-tools mark-complete
+- **Files modified:** `.planning/REQUIREMENTS.md`
+- **Verification:** FAULT-04/05/06 show `[ ]` / Pending
+- **Committed in:** `4576cb3`
+
+---
+
+**Total deviations:** 1 auto-fixed (requirements tracking)
+**Impact on plan:** No code scope change; avoids falsely closing phase requirements early.
 
 ## Issues Encountered
 
