@@ -29,6 +29,10 @@ export type ResponseHeader = {
 
 export type ResponseBodyMode = 'static' | 'template' | 'script'
 
+export type FaultMode = 'timeout' | 'connection_reset' | 'malformed'
+export type TimeoutStyle = 'close' | 'gateway'
+export type MalformedPreset = 'truncated_body' | 'wrong_content_length' | 'invalid_json'
+
 export type ResponseBranch = {
   id: string
   name?: string
@@ -44,6 +48,9 @@ export type ResponseBranch = {
   bodyMode?: ResponseBodyMode
   body?: string
   delayMs?: number | null
+  faultMode?: FaultMode | null
+  timeoutStyle?: TimeoutStyle | null
+  malformedPreset?: MalformedPreset | null
 }
 
 export type EndpointConfig = {

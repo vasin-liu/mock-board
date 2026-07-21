@@ -478,7 +478,7 @@ describe('EndpointDrawer', () => {
       const payload = createSpy.mock.calls[0][0]
       expect(payload.config.responses![0].statusCode).toBe(500)
       expect(payload.config.responses![0].delayMs).toBe(1000)
-      expect(screen.queryByText(/延迟.*状态码|状态码.*延迟/)).not.toBeInTheDocument()
+      expect(screen.queryByText(/延迟与状态码冲突|状态码与延迟冲突/)).not.toBeInTheDocument()
     })
   })
 
@@ -640,10 +640,17 @@ describe('EndpointDrawer', () => {
     async function selectFaultOption(
       user: ReturnType<typeof userEvent.setup>,
       optionLabel: string,
+      comboboxName = '故障类型',
     ) {
-      const select = screen.getByRole('combobox', { name: '故障类型' })
+      const select = screen.getByRole('combobox', { name: comboboxName })
       await user.click(select)
-      const option = await screen.findByRole('option', { name: optionLabel })
+      await waitFor(() => {
+        expect(document.querySelector('.ant-select-dropdown:not(.ant-select-dropdown-hidden)')).toBeTruthy()
+      })
+      const dropdown = document.querySelector(
+        '.ant-select-dropdown:not(.ant-select-dropdown-hidden)',
+      ) as HTMLElement
+      const option = within(dropdown).getByText(optionLabel)
       await user.click(option)
     }
 
@@ -657,10 +664,16 @@ describe('EndpointDrawer', () => {
       expect(drawer.queryByText(ALERT_MSG)).not.toBeInTheDocument()
 
       await user.click(drawer.getByRole('combobox', { name: '故障类型' }))
-      expect(await screen.findByRole('option', { name: '无' })).toBeInTheDocument()
-      expect(screen.getByRole('option', { name: '超时' })).toBeInTheDocument()
-      expect(screen.getByRole('option', { name: '连接重置' })).toBeInTheDocument()
-      expect(screen.getByRole('option', { name: '畸形' })).toBeInTheDocument()
+      await waitFor(() => {
+        expect(document.querySelector('.ant-select-dropdown:not(.ant-select-dropdown-hidden)')).toBeTruthy()
+      })
+      const dropdown = document.querySelector(
+        '.ant-select-dropdown:not(.ant-select-dropdown-hidden)',
+      ) as HTMLElement
+      expect(within(dropdown).getByText('无')).toBeInTheDocument()
+      expect(within(dropdown).getByText('超时')).toBeInTheDocument()
+      expect(within(dropdown).getByText('连接重置')).toBeInTheDocument()
+      expect(within(dropdown).getByText('畸形')).toBeInTheDocument()
     })
 
     it('selecting 超时 shows Radio close default, help, Alert; fields stay editable', async () => {
@@ -671,14 +684,14 @@ describe('EndpointDrawer', () => {
       await selectFaultOption(user, '超时')
 
       await waitFor(() => {
-        expect(drawer.getByRole('radiogroup', { name: '超时方式' })).toBeInTheDocument()
+        expect(drawer.getByLabelText('超时方式')).toBeInTheDocument()
       })
       expect(drawer.getByRole('radio', { name: '断连' })).toBeChecked()
       expect(drawer.getByText(HELP_TIMEOUT_CLOSE)).toBeInTheDocument()
       expect(drawer.getByText(ALERT_MSG)).toBeInTheDocument()
       expect(drawer.getByText('超时故障必须配置延迟（1–60000 毫秒）；等待后再断连或返回网关 504')).toBeInTheDocument()
 
-      const statusInput = drawer.getByRole('spinbutton', { name: /状态码|statusCode/i })
+      const statusInput = drawer.getByRole('spinbutton', { name: '状态码' })
       expect(statusInput).not.toBeDisabled()
       const bodyField = drawer.getByLabelText('响应体')
       expect(bodyField).not.toBeDisabled()
@@ -754,10 +767,11 @@ describe('EndpointDrawer', () => {
       await user.click(drawer.getByRole('button', { name: '设置延迟 500 毫秒' }))
 
       await waitFor(() => {
-        expect(drawer.getByText('超时')).toBeInTheDocument()
         expect(drawer.getByText('延迟 500ms')).toBeInTheDocument()
       })
-      expect(drawer.getByText('超时').closest('.ant-tag')).toHaveClass('ant-tag-magenta')
+      const timeoutTag = drawer.getAllByText('超时').find((el) => el.closest('.ant-tag'))
+      expect(timeoutTag).toBeTruthy()
+      expect(timeoutTag!.closest('.ant-tag')).toHaveClass('ant-tag-magenta')
       expect(drawer.getByText('延迟 500ms').closest('.ant-tag')).toHaveClass('ant-tag-orange')
     })
 
@@ -777,7 +791,7 @@ describe('EndpointDrawer', () => {
               delayMs: 1000,
               faultMode: 'timeout',
               timeoutStyle: 'gateway',
-            } as endpointsApi.ResponseBranch,
+            },
           ],
         },
       }
@@ -785,12 +799,15 @@ describe('EndpointDrawer', () => {
 
       renderDrawer({ mode: 'edit', initialData: faultEndpoint })
       const drawer = drawerRoot()
-      await waitFor(() => expect(drawer.getByText('超时')).toBeInTheDocument())
+      await waitFor(() => {
+        const tags = drawer.getAllByText('超时').filter((el) => el.closest('.ant-tag'))
+        expect(tags.length).toBeGreaterThanOrEqual(1)
+      })
 
       await user.click(drawer.getByRole('button', { name: '复制分支' }))
 
       await waitFor(() => expect(drawer.getByText('分支 2')).toBeInTheDocument())
-      const timeoutTags = drawer.getAllByText('超时')
+      const timeoutTags = drawer.getAllByText('超时').filter((el) => el.closest('.ant-tag'))
       expect(timeoutTags.length).toBeGreaterThanOrEqual(2)
     })
 
@@ -805,8 +822,7 @@ describe('EndpointDrawer', () => {
       })
 
       await selectFaultOption(user, '畸形')
-      await user.click(drawer.getByRole('combobox', { name: '畸形预设' }))
-      await user.click(await screen.findByRole('option', { name: '截断 Body' }))
+      await selectFaultOption(user, '截断 Body', '畸形预设')
 
       await waitFor(() => {
         expect(drawer.getByText(HELP_TRUNCATED)).toBeInTheDocument()
@@ -828,8 +844,8 @@ describe('EndpointDrawer', () => {
 
       await waitFor(() => expect(createSpy).toHaveBeenCalled())
       const branch = createSpy.mock.calls[0][0].config.responses![0]
-      expect((branch as { faultMode?: string }).faultMode).toBe('timeout')
-      expect((branch as { timeoutStyle?: string }).timeoutStyle).toBe('close')
+      expect(branch.faultMode).toBe('timeout')
+      expect(branch.timeoutStyle).toBe('close')
       expect(branch.delayMs).toBe(1000)
       expect(branch).not.toHaveProperty('malformedPreset')
     })
@@ -848,7 +864,7 @@ describe('EndpointDrawer', () => {
               body: '{}',
               delayMs: 800,
               faultMode: 'connection_reset',
-            } as endpointsApi.ResponseBranch,
+            },
           ],
         },
       }
@@ -859,7 +875,10 @@ describe('EndpointDrawer', () => {
 
       await waitFor(() => expect(endpointsApi.getEndpoint).toHaveBeenCalledWith('ep-1'))
       await waitFor(() => {
-        expect(drawer.getByText('连接重置')).toBeInTheDocument()
+        const resetTags = drawer
+          .getAllByText('连接重置')
+          .filter((el) => el.closest('.ant-tag'))
+        expect(resetTags.length).toBeGreaterThanOrEqual(1)
         expect(drawer.getByText(HELP_CONNECTION_RESET)).toBeInTheDocument()
         expect(drawer.getByText(ALERT_MSG)).toBeInTheDocument()
       })

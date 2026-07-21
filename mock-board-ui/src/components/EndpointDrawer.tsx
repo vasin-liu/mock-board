@@ -30,11 +30,14 @@ import {
   updateEndpoint,
   type Endpoint,
   type EndpointConfig,
+  type FaultMode,
   type HeaderMatchType,
+  type MalformedPreset,
   type PathType,
   type QueryMatchType,
   type ResponseBranch,
   type ResponseHeader,
+  type TimeoutStyle,
 } from '../api/endpoints'
 import {
   bodyRuleToForm,
@@ -76,6 +79,9 @@ type BranchFormValues = {
   bodyValue?: string
   responseBodyMode?: ResponseBodyMode
   delayMs?: number | null
+  faultMode?: FaultMode | null
+  timeoutStyle?: TimeoutStyle | null
+  malformedPreset?: MalformedPreset | null
 }
 
 type FormValues = {
@@ -97,6 +103,66 @@ const PRIORITY_PRESET_VALUES: Record<Exclude<PriorityPreset, 'custom'>, number> 
 const STATUS_PRESETS = [200, 201, 400, 401, 404, 500]
 
 const DELAY_PRESETS = [500, 1000, 3000]
+
+const FAULT_MODE_OPTIONS: Array<{ value: FaultMode | ''; label: string }> = [
+  { value: '', label: '无' },
+  { value: 'timeout', label: '超时' },
+  { value: 'connection_reset', label: '连接重置' },
+  { value: 'malformed', label: '畸形' },
+]
+
+const MALFORMED_PRESET_OPTIONS: Array<{ value: MalformedPreset; label: string }> = [
+  { value: 'truncated_body', label: '截断 Body' },
+  { value: 'wrong_content_length', label: '错误 Content-Length' },
+  { value: 'invalid_json', label: '无效 JSON' },
+]
+
+const FAULT_ALERT_MESSAGE =
+  '当前已启用扩展故障：保存后 Mock 面不会写出下方的状态码、Header 与 Body（字段仍可编辑，切回「无」后生效）。'
+
+const FAULT_TAG_LABEL: Record<FaultMode, string> = {
+  timeout: '超时',
+  connection_reset: '连接重置',
+  malformed: '畸形',
+}
+
+const FAULT_TAG_COLOR: Record<FaultMode, string> = {
+  timeout: 'magenta',
+  connection_reset: 'red',
+  malformed: 'purple',
+}
+
+function faultHelpText(
+  faultMode?: FaultMode | null,
+  timeoutStyle?: TimeoutStyle | null,
+  malformedPreset?: MalformedPreset | null,
+): string {
+  if (!faultMode) {
+    return '不注入扩展故障；响应按下方状态码与 Body 正常返回（可叠加延迟）。'
+  }
+  if (faultMode === 'timeout') {
+    if (timeoutStyle === 'gateway') {
+      return '等待「响应延迟」后返回 HTTP 504 与 {"error":"gateway timeout"}。须配置延迟。'
+    }
+    if (timeoutStyle === 'close') {
+      return '等待「响应延迟」后关闭已建立的连接，不返回完整 HTTP 响应。须配置延迟。'
+    }
+    return '请选择超时方式：断连（关闭连接）或网关 504。须配置延迟。'
+  }
+  if (faultMode === 'connection_reset') {
+    return '尽快（可叠加延迟）以 TCP RST 断开；客户端通常看到 Connection reset。与「超时 → 断连」不同：RST 为连接重置，断连为延迟后正常关闭。'
+  }
+  if (malformedPreset === 'truncated_body') {
+    return '固定 HTTP 200：按已保存 Body 原文截断写出（不渲染模板/脚本）。可叠加延迟。'
+  }
+  if (malformedPreset === 'wrong_content_length') {
+    return '固定 HTTP 200：Body 完整写出，但 Content-Length 故意偏大。可叠加延迟。'
+  }
+  if (malformedPreset === 'invalid_json') {
+    return '固定 HTTP 200：破坏已保存 Body 首字符，Content-Type 为 JSON。可叠加延迟。'
+  }
+  return '请选择畸形预设。固定返回 200，原材料为已保存 Body 原文（不渲染模板/脚本）。'
+}
 
 const PATH_TYPE_LABELS: Record<PathType, string> = {
   EXACT: '精确',
@@ -208,6 +274,9 @@ function branchToForm(branch: ResponseBranch): BranchFormValues {
     bodyValue: bodyForm.bodyValue,
     responseBodyMode: branch.bodyMode ?? 'static',
     delayMs: branch.delayMs ?? undefined,
+    faultMode: branch.faultMode ?? undefined,
+    timeoutStyle: branch.timeoutStyle ?? undefined,
+    malformedPreset: branch.malformedPreset ?? undefined,
   }
 }
 
@@ -247,6 +316,15 @@ function buildBranchPayload(branch: BranchFormValues): ResponseBranch {
   }
   if (branch.delayMs != null) {
     payload.delayMs = branch.delayMs
+  }
+  if (branch.faultMode) {
+    payload.faultMode = branch.faultMode
+    if (branch.faultMode === 'timeout' && branch.timeoutStyle) {
+      payload.timeoutStyle = branch.timeoutStyle
+    }
+    if (branch.faultMode === 'malformed' && branch.malformedPreset) {
+      payload.malformedPreset = branch.malformedPreset
+    }
   }
   return payload
 }
@@ -823,6 +901,11 @@ export function EndpointDrawer({
                           <Tag color="orange">脚本</Tag>
                         ) : null}
                         {branch.isDefault ? <Tag color="gold">默认</Tag> : null}
+                        {branch.faultMode ? (
+                          <Tag color={FAULT_TAG_COLOR[branch.faultMode]}>
+                            {FAULT_TAG_LABEL[branch.faultMode]}
+                          </Tag>
+                        ) : null}
                         {branch.delayMs != null ? (
                           <Tag color="orange">延迟 {branch.delayMs}ms</Tag>
                         ) : null}
@@ -932,35 +1015,119 @@ export function EndpointDrawer({
                 <Typography.Title level={5} style={{ marginTop: 24 }}>
                   响应配置
                 </Typography.Title>
-                <Form.Item
-                  name={['responses', branchIndex, 'statusCode']}
-                  label="状态码"
-                  rules={[
-                    { required: true, message: '请输入状态码' },
-                    { type: 'number', min: 100, max: 599, message: '状态码需在 100–599 之间' },
-                  ]}
-                >
-                  <InputNumber min={100} max={599} placeholder="200" style={{ width: 120 }} />
-                </Form.Item>
-                <Flex gap={8} wrap="wrap" style={{ marginTop: -12, marginBottom: 16 }}>
-                  {STATUS_PRESETS.map((code) => (
-                    <Button
-                      key={code}
-                      size="small"
-                      onClick={() =>
-                        form.setFieldValue(['responses', branchIndex, 'statusCode'], code)
-                      }
-                    >
-                      {code}
-                    </Button>
-                  ))}
-                </Flex>
+                {(() => {
+                  const faultMode =
+                    (watchedResponses?.[branchIndex]?.faultMode ?? branch.faultMode) || undefined
+                  const timeoutStyle =
+                    watchedResponses?.[branchIndex]?.timeoutStyle ?? branch.timeoutStyle
+                  const malformedPreset =
+                    watchedResponses?.[branchIndex]?.malformedPreset ?? branch.malformedPreset
+                  const helpId = `fault-help-${branchIndex}`
+                  return (
+                    <>
+                      <Form.Item
+                        name={['responses', branchIndex, 'faultMode']}
+                        label="故障类型"
+                        getValueFromEvent={(value: FaultMode | '' | null | undefined) =>
+                          value || undefined
+                        }
+                        getValueProps={(value: FaultMode | null | undefined) => ({
+                          value: value ?? '',
+                        })}
+                        style={{ marginBottom: 8 }}
+                      >
+                        <Select
+                          aria-label="故障类型"
+                          aria-describedby={helpId}
+                          options={FAULT_MODE_OPTIONS}
+                          style={{ width: '100%' }}
+                          onChange={(value: FaultMode | '') => {
+                            const mode = value || undefined
+                            const prefix = ['responses', branchIndex] as const
+                            form.setFieldValue([...prefix, 'faultMode'], mode)
+                            if (!mode) {
+                              form.setFieldValue([...prefix, 'timeoutStyle'], undefined)
+                              form.setFieldValue([...prefix, 'malformedPreset'], undefined)
+                            } else if (mode === 'timeout') {
+                              const currentStyle = form.getFieldValue([
+                                ...prefix,
+                                'timeoutStyle',
+                              ]) as TimeoutStyle | undefined
+                              form.setFieldValue(
+                                [...prefix, 'timeoutStyle'],
+                                currentStyle ?? 'close',
+                              )
+                              form.setFieldValue([...prefix, 'malformedPreset'], undefined)
+                            } else if (mode === 'connection_reset') {
+                              form.setFieldValue([...prefix, 'timeoutStyle'], undefined)
+                              form.setFieldValue([...prefix, 'malformedPreset'], undefined)
+                            } else if (mode === 'malformed') {
+                              form.setFieldValue([...prefix, 'timeoutStyle'], undefined)
+                            }
+                          }}
+                        />
+                      </Form.Item>
+                      <Typography.Paragraph
+                        id={helpId}
+                        type="secondary"
+                        style={{ marginTop: 0, marginBottom: 8 }}
+                      >
+                        {faultHelpText(faultMode, timeoutStyle, malformedPreset)}
+                      </Typography.Paragraph>
+                      {faultMode === 'timeout' ? (
+                        <Form.Item
+                          name={['responses', branchIndex, 'timeoutStyle']}
+                          label="超时方式"
+                          rules={[{ required: true, message: '请选择超时方式' }]}
+                          style={{ marginBottom: 8 }}
+                        >
+                          <Radio.Group optionType="button" aria-label="超时方式">
+                            <Radio.Button value="close">断连</Radio.Button>
+                            <Radio.Button value="gateway">网关 504</Radio.Button>
+                          </Radio.Group>
+                        </Form.Item>
+                      ) : null}
+                      {faultMode === 'malformed' ? (
+                        <Form.Item
+                          name={['responses', branchIndex, 'malformedPreset']}
+                          label="畸形预设"
+                          rules={[{ required: true, message: '请选择畸形预设' }]}
+                          style={{ marginBottom: 8 }}
+                        >
+                          <Select
+                            aria-label="畸形预设"
+                            placeholder="请选择畸形预设"
+                            options={MALFORMED_PRESET_OPTIONS}
+                            style={{ width: '100%' }}
+                          />
+                        </Form.Item>
+                      ) : null}
+                      {faultMode ? (
+                        <Alert
+                          type="warning"
+                          showIcon
+                          closable={false}
+                          title={FAULT_ALERT_MESSAGE}
+                          style={{ marginBottom: 8 }}
+                        />
+                      ) : null}
+                    </>
+                  )
+                })()}
                 <Form.Item
                   name={['responses', branchIndex, 'delayMs']}
                   label="响应延迟 (ms)"
                   rules={[
                     {
                       validator: async (_, value) => {
+                        const faultMode = form.getFieldValue([
+                          'responses',
+                          branchIndex,
+                          'faultMode',
+                        ]) as FaultMode | undefined
+                        if (faultMode === 'timeout' && (value == null || value === '')) {
+                          throw new Error('超时故障必须设置响应延迟')
+                        }
                         if (value == null || value === '') {
                           return
                         }
@@ -976,7 +1143,11 @@ export function EndpointDrawer({
                       },
                     },
                   ]}
-                  extra="保存后 Mock 面按配置等待再返回响应；留空表示无延迟"
+                  extra={
+                    (watchedResponses?.[branchIndex]?.faultMode ?? branch.faultMode) === 'timeout'
+                      ? '超时故障必须配置延迟（1–60000 毫秒）；等待后再断连或返回网关 504'
+                      : '保存后 Mock 面按配置等待再返回响应；留空表示无延迟'
+                  }
                 >
                   <InputNumber
                     precision={0}
@@ -1008,6 +1179,29 @@ export function EndpointDrawer({
                   >
                     清除延迟
                   </Button>
+                </Flex>
+                <Form.Item
+                  name={['responses', branchIndex, 'statusCode']}
+                  label="状态码"
+                  rules={[
+                    { required: true, message: '请输入状态码' },
+                    { type: 'number', min: 100, max: 599, message: '状态码需在 100–599 之间' },
+                  ]}
+                >
+                  <InputNumber min={100} max={599} placeholder="200" style={{ width: 120 }} />
+                </Form.Item>
+                <Flex gap={8} wrap="wrap" style={{ marginTop: -12, marginBottom: 16 }}>
+                  {STATUS_PRESETS.map((code) => (
+                    <Button
+                      key={code}
+                      size="small"
+                      onClick={() =>
+                        form.setFieldValue(['responses', branchIndex, 'statusCode'], code)
+                      }
+                    >
+                      {code}
+                    </Button>
+                  ))}
                 </Flex>
                 <Form.Item
                   name={['responses', branchIndex, 'contentType']}
