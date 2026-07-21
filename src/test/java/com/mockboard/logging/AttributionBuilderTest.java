@@ -124,6 +124,56 @@ class AttributionBuilderTest {
         assertThat(summary.length()).isLessThanOrEqualTo(80);
     }
 
+    @Test
+    void extendedFaultPrefixCoversTimeoutRstAndMalformed() {
+        assertThat(
+                        AttributionBuilder.extendedFaultPrefix(
+                                MockConfig.FaultMode.TIMEOUT,
+                                MockConfig.TimeoutStyle.GATEWAY,
+                                null))
+                .isEqualTo("扩展故障:timeout/gateway");
+        assertThat(
+                        AttributionBuilder.extendedFaultPrefix(
+                                MockConfig.FaultMode.TIMEOUT, MockConfig.TimeoutStyle.CLOSE, null))
+                .isEqualTo("扩展故障:timeout/close");
+        assertThat(
+                        AttributionBuilder.extendedFaultPrefix(
+                                MockConfig.FaultMode.CONNECTION_RESET, null, null))
+                .isEqualTo("扩展故障:connection_reset");
+        assertThat(
+                        AttributionBuilder.extendedFaultPrefix(
+                                MockConfig.FaultMode.MALFORMED,
+                                null,
+                                MockConfig.MalformedPreset.TRUNCATED_BODY))
+                .isEqualTo("扩展故障:malformed:truncated_body");
+        assertThat(AttributionBuilder.extendedFaultPrefix(null, null, null)).isNull();
+    }
+
+    @Test
+    void summarizeWithExtendedFaultPrefixesBaseNarrative() {
+        AttributionPayload payload =
+                new AttributionPayload(
+                        null,
+                        "在候选接口中按方法特异性(10)、路径特异性(0)、优先级(5)选中",
+                        "精确",
+                        List.of(),
+                        List.of(),
+                        null,
+                        false,
+                        1L);
+
+        String summary =
+                AttributionBuilder.summarizeWithExtendedFault(
+                        payload,
+                        MockConfig.FaultMode.TIMEOUT,
+                        MockConfig.TimeoutStyle.GATEWAY,
+                        null);
+
+        assertThat(summary).startsWith("扩展故障:timeout/gateway");
+        assertThat(summary).contains("方法特异性");
+        assertThat(summary.length()).isLessThanOrEqualTo(80);
+    }
+
     private static IndexedEndpoint endpoint(
             String method, String path, PathType pathType, int pathScore, int priority) {
         return new IndexedEndpoint(

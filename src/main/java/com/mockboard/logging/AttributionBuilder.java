@@ -99,6 +99,57 @@ public final class AttributionBuilder {
         return "";
     }
 
+    /**
+     * Prefix call-log summary with extended-fault kind (Phase 10 Pattern 7).
+     * Saturation / no-fault paths leave {@code baseSummary} unchanged.
+     */
+    public static String summarizeWithExtendedFault(
+            AttributionPayload payload,
+            MockConfig.FaultMode faultMode,
+            MockConfig.TimeoutStyle timeoutStyle,
+            MockConfig.MalformedPreset malformedPreset) {
+        String base = summarize(payload);
+        String prefix = extendedFaultPrefix(faultMode, timeoutStyle, malformedPreset);
+        if (prefix == null) {
+            return base;
+        }
+        if (base == null || base.isBlank()) {
+            return truncate(prefix, 80);
+        }
+        return truncate(prefix + " | " + base, 80);
+    }
+
+    /** @return e.g. {@code 扩展故障:timeout/gateway}, or null when no extended fault */
+    public static String extendedFaultPrefix(
+            MockConfig.FaultMode faultMode,
+            MockConfig.TimeoutStyle timeoutStyle,
+            MockConfig.MalformedPreset malformedPreset) {
+        if (faultMode == null) {
+            return null;
+        }
+        return switch (faultMode) {
+            case TIMEOUT -> {
+                String style =
+                        timeoutStyle == MockConfig.TimeoutStyle.CLOSE ? "close" : "gateway";
+                yield "扩展故障:timeout/" + style;
+            }
+            case CONNECTION_RESET -> "扩展故障:connection_reset";
+            case MALFORMED ->
+                    "扩展故障:malformed:"
+                            + (malformedPreset != null
+                                    ? malformedPresetLabel(malformedPreset)
+                                    : "unknown");
+        };
+    }
+
+    private static String malformedPresetLabel(MockConfig.MalformedPreset preset) {
+        return switch (preset) {
+            case TRUNCATED_BODY -> "truncated_body";
+            case WRONG_CONTENT_LENGTH -> "wrong_content_length";
+            case INVALID_JSON -> "invalid_json";
+        };
+    }
+
     private static List<String> summarizeQueryRules(List<QueryMatcher.CompiledQueryRule> rules) {
         if (rules == null || rules.isEmpty()) {
             return List.of();

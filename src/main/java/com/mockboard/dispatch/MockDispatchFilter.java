@@ -439,7 +439,17 @@ public class MockDispatchFilter extends OncePerRequestFilter {
                 context != null
                         ? AttributionBuilder.build(context, matchRequest)
                         : AttributionBuilder.buildStatic(outcome, method, normalizedPath);
-        String summary = AttributionBuilder.summarize(attribution);
+        // 扩展故障: prefix MATCHED/CATCHALL summaries (status 0/200/504 from FaultApplyResult)
+        String summary =
+                matchResult != null
+                                && matchResult.faultMode() != null
+                                && (outcome == LogOutcome.MATCHED || outcome == LogOutcome.CATCHALL)
+                        ? AttributionBuilder.summarizeWithExtendedFault(
+                                attribution,
+                                matchResult.faultMode(),
+                                matchResult.timeoutStyle(),
+                                matchResult.malformedPreset())
+                        : AttributionBuilder.summarize(attribution);
         Integer delayMs = matchResult != null ? matchResult.delayMs() : null;
         CallLogEvent event =
                 new CallLogEvent(
