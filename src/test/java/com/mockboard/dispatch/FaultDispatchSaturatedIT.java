@@ -78,6 +78,63 @@ class FaultDispatchSaturatedIT {
         holder.join(3_000);
     }
 
+    /**
+     * FAULT-07 / D-13 — extended-fault schedules share DelayScheduler; saturation still 503 flat JSON.
+     */
+    @Test
+    void saturatedExtendedFault() throws InterruptedException {
+        String path = "/saturated-ext-" + UUID.randomUUID();
+        MockConfig.ResponseBranch branch =
+                new MockConfig.ResponseBranch(
+                        UUID.randomUUID().toString(),
+                        null,
+                        true,
+                        null,
+                        true,
+                        null,
+                        null,
+                        null,
+                        200,
+                        "application/json",
+                        null,
+                        null,
+                        "ignored",
+                        500,
+                        MockConfig.FaultMode.CONNECTION_RESET,
+                        null,
+                        null);
+        postEndpoint("GET", path, List.of(branch));
+
+        CountDownLatch firstStarted = new CountDownLatch(1);
+        Thread holder =
+                Thread.startVirtualThread(
+                        () -> {
+                            firstStarted.countDown();
+                            try {
+                                mockClient().get().uri(path).retrieve().body(String.class);
+                            } catch (Exception ignored) {
+                                // connection_reset expected for the holder once it runs
+                            }
+                        });
+        assertThat(firstStarted.await(2, TimeUnit.SECONDS)).isTrue();
+        Thread.sleep(80);
+
+        Probe probe =
+                mockClient()
+                        .get()
+                        .uri(path)
+                        .exchange(
+                                (req, res) ->
+                                        new Probe(
+                                                res.getStatusCode(),
+                                                res.bodyTo(new ParameterizedTypeReference<Map<String, Object>>() {})));
+
+        assertThat(probe.status().value()).isEqualTo(503);
+        assertThat(probe.body()).containsEntry("error", "delay pool saturated");
+
+        holder.join(3_000);
+    }
+
     private static MockConfig.ResponseBranch delayedBranch(int delayMs, String body) {
         return new MockConfig.ResponseBranch(
                 UUID.randomUUID().toString(),

@@ -2,6 +2,8 @@ package com.mockboard.dispatch;
 
 import com.mockboard.admin.dto.CreateMockEndpointRequest;
 import com.mockboard.admin.dto.MockEndpointCreateResponse;
+import com.mockboard.admin.dto.MockEndpointResponse;
+import com.mockboard.admin.dto.UpdateMockEndpointRequest;
 import com.mockboard.domain.MockConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Value;
@@ -162,6 +164,82 @@ class ExtendedFaultDispatchIT {
         assertThat(hit.body()).doesNotContain("template render failed");
     }
 
+    /** D-18 / LIVE-01 — PUT faultMode takes effect on next mock-plane call without restart. */
+    @Test
+    void liveReloadFaultMode() {
+        String path = "/fault-live-" + UUID.randomUUID();
+        String branchId = UUID.randomUUID().toString();
+        MockConfig.ResponseBranch normal =
+                new MockConfig.ResponseBranch(
+                        branchId,
+                        null,
+                        true,
+                        null,
+                        true,
+                        null,
+                        null,
+                        null,
+                        200,
+                        "text/plain",
+                        null,
+                        null,
+                        "ok",
+                        null,
+                        null,
+                        null,
+                        null);
+        MockEndpointCreateResponse created = postEndpointReturning("GET", path, List.of(normal));
+
+        Hit before =
+                mockClient()
+                        .get()
+                        .uri(path)
+                        .exchange((req, res) -> new Hit(res.getStatusCode(), res.bodyTo(String.class)));
+        assertThat(before.status().value()).isEqualTo(200);
+        assertThat(before.body()).isEqualTo("ok");
+
+        int delayMs = 200;
+        MockConfig updatedConfig =
+                new MockConfig(
+                        null,
+                        List.of(
+                                faultBranch(
+                                        delayMs,
+                                        "ignored",
+                                        MockConfig.FaultMode.TIMEOUT,
+                                        MockConfig.TimeoutStyle.GATEWAY,
+                                        null,
+                                        null,
+                                        branchId)),
+                        null,
+                        null,
+                        null,
+                        null,
+                        null);
+        UpdateMockEndpointRequest update =
+                new UpdateMockEndpointRequest(
+                        "GET",
+                        path,
+                        updatedConfig,
+                        5,
+                        true,
+                        created.endpoint().version());
+        adminClient()
+                .put()
+                .uri("/api/endpoints/" + created.endpoint().id())
+                .body(update)
+                .retrieve()
+                .body(MockEndpointResponse.class);
+
+        Hit after =
+                mockClient()
+                        .get()
+                        .uri(path)
+                        .exchange((req, res) -> new Hit(res.getStatusCode(), res.bodyTo(String.class)));
+        assertThat(after.status().value()).isEqualTo(504);
+        assertThat(after.body()).contains("\"error\":\"gateway timeout\"");
+    }
+
     @Test
     void malformedWrongContentLengthHeaderVsBody() throws Exception {
         String path = "/fault-wrong-cl-" + UUID.randomUUID();
@@ -191,8 +269,20 @@ class ExtendedFaultDispatchIT {
             MockConfig.TimeoutStyle timeoutStyle,
             MockConfig.MalformedPreset malformedPreset,
             MockConfig.BodyMode bodyMode) {
+        return faultBranch(
+                delayMs, body, faultMode, timeoutStyle, malformedPreset, bodyMode, UUID.randomUUID().toString());
+    }
+
+    private static MockConfig.ResponseBranch faultBranch(
+            Integer delayMs,
+            String body,
+            MockConfig.FaultMode faultMode,
+            MockConfig.TimeoutStyle timeoutStyle,
+            MockConfig.MalformedPreset malformedPreset,
+            MockConfig.BodyMode bodyMode,
+            String branchId) {
         return new MockConfig.ResponseBranch(
-                UUID.randomUUID().toString(),
+                branchId,
                 null,
                 true,
                 null,
@@ -212,6 +302,11 @@ class ExtendedFaultDispatchIT {
     }
 
     private void postEndpoint(String method, String path, List<MockConfig.ResponseBranch> branches) {
+        postEndpointReturning(method, path, branches);
+    }
+
+    private MockEndpointCreateResponse postEndpointReturning(
+            String method, String path, List<MockConfig.ResponseBranch> branches) {
         MockConfig config = new MockConfig(null, branches, null, null, null, null, null);
         CreateMockEndpointRequest request = new CreateMockEndpointRequest(method, path, config, 5, true);
         MockEndpointCreateResponse created =
@@ -223,6 +318,7 @@ class ExtendedFaultDispatchIT {
                         .body(MockEndpointCreateResponse.class);
         assertThat(created).isNotNull();
         assertThat(created.endpoint()).isNotNull();
+        return created;
     }
 
     /**
