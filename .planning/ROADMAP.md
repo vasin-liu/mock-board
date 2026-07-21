@@ -104,7 +104,7 @@ Plans:
 Plans:
 **Wave 1**
 
-- [ ] 10-01-PLAN.md — Flat faultMode model + cross-field validation + API reject tests
+- [x] 10-01-PLAN.md — Flat faultMode model + cross-field validation + API reject tests
 
 **Wave 2** *(blocked on Wave 1 / 10-01)*
 
@@ -161,7 +161,7 @@ Plans:
 |-------|-----------|-------|--------|-----------|
 | 8. PostgreSQL 生产数据库 | v2.0 | 3/3 | Complete    | 2026-07-02 |
 | 9. GraalJS 脚本化响应 | v2.0 | 7/7 | Complete    | 2026-07-08 |
-| 10. 扩展故障注入 | v2.0 | 0/6 | Planned | — |
+| 10. 扩展故障注入 | v2.0 | 1/6 | In Progress|  |
 | 11. 配置导入导出 | v2.0 | 0/? | Not started | — |
 | 12. OpenAPI 批量导入 | v2.0 | 0/? | Not started | — |
 
