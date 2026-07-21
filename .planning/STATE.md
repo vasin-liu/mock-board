@@ -4,7 +4,7 @@ milestone: v2.0
 milestone_name: Production Power & Extensibility
 status: executing
 stopped_at: Completed 10-04-PLAN.md
-last_updated: "2026-07-21T09:11:37.542Z"
+last_updated: "2026-07-21T09:12:51.145Z"
 last_activity: 2026-07-21 -- Phase 10 execution started
 progress:
   total_phases: 5
@@ -70,6 +70,7 @@ Recent decisions affecting current work:
 - [Phase 10]: MalformedPayload + Tomcat close vs RST helpers unit-locked in 10-02; FAULT-04/05/06/07 proven observable in ExtendedFaultDispatchIT (10-03)
 - [Phase 10]: FAULT-08 Alert uses AntD 6 title prop; timeout Radio.Button for RTL aria — message deprecated; options API lacked accessible names in Vitest
 - [Phase 10]: startAsync before DelayScheduler.schedule for waitMs=0 faults — schedule(0) raced past unset AsyncContext; clients hung without RST/close
+- [Phase 10]: 10-04: status sentinel from executor; summary prefix only; DELAY_SATURATED unprefixed — Pattern 7 minimal logging without Flyway
 
 ### Pending Todos
 
