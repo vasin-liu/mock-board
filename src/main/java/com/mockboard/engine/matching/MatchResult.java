@@ -20,7 +20,10 @@ public record MatchResult(
         String body,
         String contentType,
         List<MockConfig.ResponseHeader> headers,
-        Integer delayMs) {
+        Integer delayMs,
+        MockConfig.FaultMode faultMode,
+        MockConfig.TimeoutStyle timeoutStyle,
+        MockConfig.MalformedPreset malformedPreset) {
 
     public MatchResult {
         headers = headers != null ? List.copyOf(headers) : List.of();
@@ -38,7 +41,10 @@ public record MatchResult(
                 branch.body(),
                 branch.contentType(),
                 branch.headers() != null ? branch.headers() : List.of(),
-                branch.delayMs());
+                branch.delayMs(),
+                branch.faultMode(),
+                branch.timeoutStyle(),
+                branch.malformedPreset());
     }
 
     public static MatchResult from(IndexedEndpoint endpoint, IndexedBranch branch) {

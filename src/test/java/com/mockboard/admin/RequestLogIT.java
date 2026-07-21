@@ -275,6 +275,9 @@ class RequestLogIT {
                 null,
                 null,
                 body,
+                null,
+                null,
+                null,
                 null);
     }
 
@@ -293,7 +296,10 @@ class RequestLogIT {
                 null,
                 null,
                 body,
-                delayMs);
+                delayMs,
+                null,
+                null,
+                null);
     }
 
     private MockEndpointCreateResponse postEndpoint(

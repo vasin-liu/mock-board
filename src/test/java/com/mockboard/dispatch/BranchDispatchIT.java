@@ -67,7 +67,10 @@ class BranchDispatchIT {
                         null,
                         null,
                         "A",
-                        null);
+                        null,
+                null,
+                null,
+                null);
         MockConfig.ResponseBranch branchB =
                 new MockConfig.ResponseBranch(
                         UUID.randomUUID().toString(),
@@ -83,7 +86,10 @@ class BranchDispatchIT {
                         null,
                         null,
                         "default",
-                        null);
+                        null,
+                null,
+                null,
+                null);
         postEndpointWithBranches("GET", path, List.of(branchA, branchB));
 
         Hit withQuery =
@@ -117,7 +123,10 @@ class BranchDispatchIT {
                         null,
                         null,
                         "{\"error\":\"not found\"}",
-                        null);
+                        null,
+                null,
+                null,
+                null);
         MockConfig.ResponseBranch defaultBranch =
                 new MockConfig.ResponseBranch(
                         UUID.randomUUID().toString(),
@@ -133,7 +142,10 @@ class BranchDispatchIT {
                         null,
                         null,
                         "{\"ok\":true}",
-                        null);
+                        null,
+                null,
+                null,
+                null);
         postEndpointWithBranches("GET", path, List.of(notFoundBranch, defaultBranch));
 
         Hit hit =
@@ -167,7 +179,10 @@ class BranchDispatchIT {
                         headers,
                         null,
                         "ok",
-                        null);
+                        null,
+                null,
+                null,
+                null);
         postEndpointWithBranches("GET", path, List.of(branch));
 
         HeaderProbe probe =
@@ -197,7 +212,10 @@ class BranchDispatchIT {
                         null,
                         null,
                         "disabled-hit",
-                        null);
+                        null,
+                null,
+                null,
+                null);
         MockConfig.ResponseBranch defaultBranch =
                 new MockConfig.ResponseBranch(
                         UUID.randomUUID().toString(),
@@ -213,7 +231,10 @@ class BranchDispatchIT {
                         null,
                         null,
                         "default-only",
-                        null);
+                        null,
+                null,
+                null,
+                null);
         postEndpointWithBranches("GET", path, List.of(disabledBranch, defaultBranch));
 
         Hit hit =
@@ -275,7 +296,10 @@ class BranchDispatchIT {
                         null,
                         MockConfig.BodyMode.TEMPLATE,
                         "{\"userId\":\"{{body '$.user.id'}}\"}",
-                        null);
+                        null,
+                null,
+                null,
+                null);
         postEndpointWithBranches("POST", path, List.of(branch));
 
         Hit hit =
@@ -323,7 +347,10 @@ class BranchDispatchIT {
                         null,
                         MockConfig.BodyMode.STATIC,
                         "{\"x\":\"{{not rendered}}\"}",
-                        null);
+                        null,
+                null,
+                null,
+                null);
         postEndpointWithBranches("GET", path, List.of(branch));
 
         Hit hit =
@@ -349,6 +376,9 @@ class BranchDispatchIT {
                 null,
                 MockConfig.BodyMode.TEMPLATE,
                 body,
+                null,
+                null,
+                null,
                 null);
     }
 
@@ -434,7 +464,10 @@ class BranchDispatchIT {
                         null,
                         MockConfig.BodyMode.TEMPLATE,
                         "{\"msg\":\"v1\"}",
-                        null);
+                        null,
+                null,
+                null,
+                null);
         MockEndpointCreateResponse created = postEndpointWithBranchesReturning("GET", path, List.of(branch));
 
         Hit first =
@@ -460,7 +493,10 @@ class BranchDispatchIT {
                                         null,
                                         MockConfig.BodyMode.TEMPLATE,
                                         "{\"msg\":\"v2\"}",
-                                        null)),
+                                        null,
+                null,
+                null,
+                null)),
                         null,
                         null,
                         null,

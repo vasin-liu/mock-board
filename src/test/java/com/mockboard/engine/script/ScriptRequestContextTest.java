@@ -100,7 +100,10 @@ class ScriptRequestContextTest {
                         List.of(),
                         MockConfig.BodyMode.STATIC,
                         "{}",
-                        null);
+                        null,
+                null,
+                null,
+                null);
         IndexedEndpoint endpoint =
                 new IndexedEndpoint(
                         endpointId,

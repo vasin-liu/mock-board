@@ -22,4 +22,7 @@ public record IndexedBranch(
         List<MockConfig.ResponseHeader> headers,
         MockConfig.BodyMode bodyMode,
         String body,
-        Integer delayMs) {}
+        Integer delayMs,
+        MockConfig.FaultMode faultMode,
+        MockConfig.TimeoutStyle timeoutStyle,
+        MockConfig.MalformedPreset malformedPreset) {}

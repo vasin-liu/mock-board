@@ -110,7 +110,10 @@ class FaultDispatchIT {
                         null,
                         null,
                         "fast",
-                        null);
+                        null,
+                null,
+                null,
+                null);
         MockEndpointCreateResponse created = postEndpointReturning("GET", path, List.of(branch));
 
         long fastStart = System.nanoTime();
@@ -136,7 +139,10 @@ class FaultDispatchIT {
                                         null,
                                         null,
                                         "slow",
-                                        400)),
+                                        400,
+                null,
+                null,
+                null)),
                         null,
                         null,
                         null,
@@ -227,7 +233,10 @@ class FaultDispatchIT {
                         headers,
                         null,
                         "{\"error\":\"server blew up\"}",
-                        null);
+                        null,
+                null,
+                null,
+                null);
         MockEndpointCreateResponse created = postEndpointReturning("GET", path, List.of(branch));
 
         HeaderProbe probe =
@@ -272,7 +281,10 @@ class FaultDispatchIT {
                         null,
                         null,
                         "{\"error\":\"delayed failure\"}",
-                        400);
+                        400,
+                null,
+                null,
+                null);
         postEndpoint("GET", path, List.of(branch));
 
         long start = System.nanoTime();
@@ -305,7 +317,10 @@ class FaultDispatchIT {
                         null,
                         MockConfig.BodyMode.TEMPLATE,
                         "{\"ts\":\"{{now}}\"}",
-                        delayMs);
+                        delayMs,
+                        null,
+                        null,
+                        null);
         postEndpoint("GET", path, List.of(branch));
 
         Instant before = Instant.now();
@@ -340,7 +355,10 @@ class FaultDispatchIT {
                         null,
                         null,
                         "{\"error\":\"default down\"}",
-                        350);
+                        350,
+                null,
+                null,
+                null);
         postEndpoint("GET", path, List.of(branch));
 
         long start = System.nanoTime();
@@ -372,7 +390,10 @@ class FaultDispatchIT {
                         null,
                         MockConfig.BodyMode.TEMPLATE,
                         "{\"x\":\"{{faker 'name.badMethod'}}\"}",
-                        350);
+                        350,
+                null,
+                null,
+                null);
         postEndpoint("GET", path, List.of(branch));
 
         long start = System.nanoTime();
@@ -405,7 +426,10 @@ class FaultDispatchIT {
                         null,
                         null,
                         "{\"error\":\"disabled\"}",
-                        500);
+                        500,
+                null,
+                null,
+                null);
         MockConfig.ResponseBranch defaultBranch =
                 new MockConfig.ResponseBranch(
                         UUID.randomUUID().toString(),
@@ -421,7 +445,10 @@ class FaultDispatchIT {
                         null,
                         null,
                         "fallback-fast",
-                        null);
+                        null,
+                null,
+                null,
+                null);
         postEndpoint("GET", path, List.of(disabledBranch, defaultBranch));
 
         long start = System.nanoTime();
@@ -472,7 +499,10 @@ class FaultDispatchIT {
                 null,
                 null,
                 body,
-                delayMs);
+                delayMs,
+                null,
+                null,
+                null);
     }
 
     private void postEndpoint(String method, String path, List<MockConfig.ResponseBranch> branches) {

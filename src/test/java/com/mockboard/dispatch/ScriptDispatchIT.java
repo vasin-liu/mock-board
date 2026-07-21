@@ -133,7 +133,10 @@ class ScriptDispatchIT {
                         null,
                         MockConfig.BodyMode.SCRIPT,
                         "return { body: { msg: 'v1' } };",
-                        null);
+                        null,
+                null,
+                null,
+                null);
         MockEndpointCreateResponse created = postEndpointWithBranchesReturning("GET", path, List.of(branch));
 
         Map<String, Object> first =
@@ -158,7 +161,10 @@ class ScriptDispatchIT {
                                         null,
                                         MockConfig.BodyMode.SCRIPT,
                                         "return { body: { msg: 'v2' } };",
-                                        null)),
+                                        null,
+                null,
+                null,
+                null)),
                         null,
                         null,
                         null,
@@ -235,6 +241,9 @@ class ScriptDispatchIT {
                 null,
                 MockConfig.BodyMode.SCRIPT,
                 scriptBody,
+                null,
+                null,
+                null,
                 null);
     }
 

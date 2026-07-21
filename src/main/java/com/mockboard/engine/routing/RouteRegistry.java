@@ -143,7 +143,10 @@ public class RouteRegistry {
                     rb.headers() != null ? List.copyOf(rb.headers()) : List.of(),
                     MockConfig.BodyMode.normalize(rb.bodyMode()),
                     rb.body(),
-                    rb.delayMs()));
+                    rb.delayMs(),
+                    rb.faultMode(),
+                    rb.timeoutStyle(),
+                    rb.malformedPreset()));
         }
 
         return Optional.of(new IndexedEndpoint(

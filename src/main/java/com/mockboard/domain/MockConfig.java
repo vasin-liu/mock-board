@@ -63,6 +63,34 @@ public record MockConfig(
         }
     }
 
+    /** Extended fault mode; omit/null means no extended fault (D-01/D-02). */
+    public enum FaultMode {
+        @JsonProperty("timeout")
+        TIMEOUT,
+        @JsonProperty("connection_reset")
+        CONNECTION_RESET,
+        @JsonProperty("malformed")
+        MALFORMED
+    }
+
+    /** Timeout sub-mode when {@link FaultMode#TIMEOUT} (D-05). */
+    public enum TimeoutStyle {
+        @JsonProperty("close")
+        CLOSE,
+        @JsonProperty("gateway")
+        GATEWAY
+    }
+
+    /** Malformed response preset when {@link FaultMode#MALFORMED} (D-09). */
+    public enum MalformedPreset {
+        @JsonProperty("truncated_body")
+        TRUNCATED_BODY,
+        @JsonProperty("wrong_content_length")
+        WRONG_CONTENT_LENGTH,
+        @JsonProperty("invalid_json")
+        INVALID_JSON
+    }
+
     /** Single default branch used when clients omit {@code responses[]} on create (Open Q6). */
     public static ResponseBranch emptyDefaultBranch() {
         return new ResponseBranch(
@@ -71,6 +99,9 @@ public record MockConfig(
                 true,
                 null,
                 true,
+                null,
+                null,
+                null,
                 null,
                 null,
                 null,
@@ -106,6 +137,9 @@ public record MockConfig(
                         null,
                         null,
                         source.body(),
+                        null,
+                        null,
+                        null,
                         null);
         return new MockConfig(
                 source.description(),
@@ -195,7 +229,24 @@ public record MockConfig(
                             example = "500")
                     @Min(1)
                     @Max(60_000)
-                    Integer delayMs) {}
+                    Integer delayMs,
+            @Schema(
+                            description =
+                                    "Extended fault mode: timeout, connection_reset, or malformed; omit/null for off",
+                            allowableValues = {"timeout", "connection_reset", "malformed"},
+                            example = "timeout")
+                    FaultMode faultMode,
+            @Schema(
+                            description = "Required when faultMode=timeout: close or gateway",
+                            allowableValues = {"close", "gateway"},
+                            example = "close")
+                    TimeoutStyle timeoutStyle,
+            @Schema(
+                            description =
+                                    "Required when faultMode=malformed: truncated_body, wrong_content_length, or invalid_json",
+                            allowableValues = {"truncated_body", "wrong_content_length", "invalid_json"},
+                            example = "truncated_body")
+                    MalformedPreset malformedPreset) {}
 
     public record ResponseHeader(@NotBlank String name, @Size(max = 4096) String value) {}
 

@@ -148,6 +148,9 @@ class BranchSelectorTest {
                 List.of(),
                 MockConfig.BodyMode.STATIC,
                 body,
+                null,
+                null,
+                null,
                 null);
     }
 }

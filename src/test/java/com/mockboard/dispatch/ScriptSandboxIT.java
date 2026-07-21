@@ -157,6 +157,9 @@ class ScriptSandboxIT {
                 null,
                 MockConfig.BodyMode.SCRIPT,
                 scriptBody,
+                null,
+                null,
+                null,
                 null);
     }
 

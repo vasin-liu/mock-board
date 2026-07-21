@@ -93,6 +93,9 @@ class BranchScorerTest {
                 List.of(),
                 MockConfig.BodyMode.STATIC,
                 "{}",
+                null,
+                null,
+                null,
                 null);
     }
 }

@@ -135,6 +135,9 @@ public class EndpointMigrationRunner {
                 null,
                 null,
                 cfg.body(),
+                null,
+                null,
+                null,
                 null);
     }
 
@@ -158,7 +161,10 @@ public class EndpointMigrationRunner {
                             branch.headers(),
                             branch.bodyMode(),
                             branch.body(),
-                            branch.delayMs()));
+                            branch.delayMs(),
+                            branch.faultMode(),
+                            branch.timeoutStyle(),
+                            branch.malformedPreset()));
         }
         return updated;
     }

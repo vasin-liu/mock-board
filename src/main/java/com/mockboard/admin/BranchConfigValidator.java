@@ -39,6 +39,7 @@ class BranchConfigValidator {
                     && !branch.body().isBlank()) {
                 scriptRenderService.validateCompile(branch.id(), branch.body());
             }
+            validateFaultFields(branch);
             if (branch.headers() == null) {
                 continue;
             }
@@ -48,6 +49,43 @@ class BranchConfigValidator {
                 }
                 if (header.name().contains("\r") || header.name().contains("\n")) {
                     throw new IllegalArgumentException("Response header name must not contain CR or LF");
+                }
+            }
+        }
+    }
+
+    private static void validateFaultFields(MockConfig.ResponseBranch branch) {
+        MockConfig.FaultMode faultMode = branch.faultMode();
+        if (faultMode == null) {
+            if (branch.timeoutStyle() != null || branch.malformedPreset() != null) {
+                throw new IllegalArgumentException(
+                        "timeoutStyle and malformedPreset require faultMode");
+            }
+            return;
+        }
+        switch (faultMode) {
+            case TIMEOUT -> {
+                if (branch.timeoutStyle() == null || branch.delayMs() == null) {
+                    throw new IllegalArgumentException(
+                            "timeout requires timeoutStyle and delayMs");
+                }
+                if (branch.malformedPreset() != null) {
+                    throw new IllegalArgumentException(
+                            "timeout must not set malformedPreset");
+                }
+            }
+            case CONNECTION_RESET -> {
+                if (branch.timeoutStyle() != null || branch.malformedPreset() != null) {
+                    throw new IllegalArgumentException(
+                            "connection_reset must not set timeoutStyle or malformedPreset");
+                }
+            }
+            case MALFORMED -> {
+                if (branch.malformedPreset() == null) {
+                    throw new IllegalArgumentException("malformed requires malformedPreset");
+                }
+                if (branch.timeoutStyle() != null) {
+                    throw new IllegalArgumentException("malformed must not set timeoutStyle");
                 }
             }
         }
