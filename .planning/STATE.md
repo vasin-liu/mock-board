@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Production Power & Extensibility
 status: executing
-stopped_at: Completed 10-02-PLAN.md
-last_updated: "2026-07-21T07:25:36.371Z"
+stopped_at: Completed 10-05-PLAN.md
+last_updated: "2026-07-21T07:39:17.545Z"
 last_activity: 2026-07-21 -- Phase 10 execution started
 progress:
   total_phases: 5
   completed_phases: 2
   total_plans: 16
-  completed_plans: 12
-  percent: 75
+  completed_plans: 13
+  percent: 40
 current_phase: 10
 current_phase_name: 扩展故障注入
 ---
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-07-01)
 ## Current Position
 
 Phase: 10 (extended-faults) — EXECUTING
-Plan: 3 of 6
+Plan: 4 of 6
 Status: Ready to execute
 Last activity: 2026-07-21 -- Phase 10 execution started
 
@@ -50,6 +50,7 @@ Last activity: 2026-07-21 -- Phase 10 execution started
 | Phase 08-postgresql P01 | 15min | 2 tasks | 2 files |
 | Phase 10 P01 | 25min | 2 tasks | 19 files |
 | Phase 10 P02 | 22min | 2 tasks | 4 files |
+| Phase 10 P05 | 35min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -65,6 +66,7 @@ Recent decisions affecting current work:
 - Mandatory automated testing for features/UI (CONVENTIONS.md)
 - [Phase 08-postgresql]: PG profile sets flyway jsonFormat empty string for PostgreSQL seed INSERTs — v1 Pitfall 2/4 — PG rejects H2 FORMAT JSON clause
 - [Phase 10]: MalformedPayload + Tomcat close vs RST (SO_LINGER 0) helpers unit-locked before ExtendedFaultExecutor (10-03); FAULT-05/06 stay Pending until dispatch IT
+- [Phase 10]: FAULT-08 Alert uses AntD 6 title prop; timeout Radio.Button for RTL aria — message deprecated; options API lacked accessible names in Vitest
 
 ### Pending Todos
 
@@ -82,9 +84,9 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-**Stopped at:** Completed 10-02-PLAN.md
+**Stopped at:** Completed 10-05-PLAN.md
 
-Last session: 2026-07-21T07:25:36.346Z
+Last session: 2026-07-21T07:38:17.423Z
 Resume file: None
 
 ## Operator Next Steps

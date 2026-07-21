@@ -109,7 +109,7 @@ Plans:
 **Wave 2** *(blocked on Wave 1 / 10-01)*
 
 - [x] 10-02-PLAN.md — MalformedResponseFactory + TomcatConnectionFaults (close vs RST)
-- [ ] 10-05-PLAN.md — EndpointDrawer fault Select, Alert, Tags, help + Vitest
+- [x] 10-05-PLAN.md — EndpointDrawer fault Select, Alert, Tags, help + Vitest
 
 **Wave 3** *(blocked on 10-02)*
 
@@ -161,7 +161,7 @@ Plans:
 |-------|-----------|-------|--------|-----------|
 | 8. PostgreSQL 生产数据库 | v2.0 | 3/3 | Complete    | 2026-07-02 |
 | 9. GraalJS 脚本化响应 | v2.0 | 7/7 | Complete    | 2026-07-08 |
-| 10. 扩展故障注入 | v2.0 | 2/6 | In Progress|  |
+| 10. 扩展故障注入 | v2.0 | 3/6 | In Progress|  |
 | 11. 配置导入导出 | v2.0 | 0/? | Not started | — |
 | 12. OpenAPI 批量导入 | v2.0 | 0/? | Not started | — |
 
