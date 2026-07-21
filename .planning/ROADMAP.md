@@ -15,7 +15,7 @@
 
 - [x] **Phase 8: PostgreSQL 生产数据库** — 可配置切换 H2/PG，Flyway 双库验证，部署文档
 - [x] **Phase 9: GraalJS 脚本化响应** — 沙箱 JS 动态响应 + Monaco 编辑器 + 失败可诊断 (completed 2026-07-08)
-- [ ] **Phase 10: 扩展故障注入** — 超时、连接重置、畸形响应，异步不阻塞
+- [x] **Phase 10: 扩展故障注入** — 超时、连接重置、畸形响应，异步不阻塞 (completed 2026-07-21)
 - [ ] **Phase 11: 配置导入导出** — 版本化 JSON、合并/替换、冲突预览
 - [ ] **Phase 12: OpenAPI 批量导入** — OpenAPI 3.x 解析，选择性生成端点草稿
 
@@ -99,7 +99,7 @@ Plans:
 
 **UI hint:** yes
 
-**Plans:** 6 plans
+**Plans:** 6/6 plans complete
 
 Plans:
 **Wave 1**
@@ -121,7 +121,7 @@ Plans:
 
 **Wave 5** *(blocked on 10-03 + 10-04 + 10-05)*
 
-- [ ] 10-06-PLAN.md — Playwright extended-fault journey + phase verification gate
+- [x] 10-06-PLAN.md — Playwright extended-fault journey + phase verification gate
 
 ### Phase 11: 配置导入导出
 
