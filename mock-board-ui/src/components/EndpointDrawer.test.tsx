@@ -625,4 +625,244 @@ describe('EndpointDrawer', () => {
       expect(createSpy.mock.calls[0][0].config.responses![0].bodyMode).toBe('script')
     })
   })
+
+  describe('faultMode (10-05)', () => {
+    const ALERT_MSG =
+      '当前已启用扩展故障：保存后 Mock 面不会写出下方的状态码、Header 与 Body（字段仍可编辑，切回「无」后生效）。'
+    const HELP_NONE = '不注入扩展故障；响应按下方状态码与 Body 正常返回（可叠加延迟）。'
+    const HELP_TIMEOUT_CLOSE =
+      '等待「响应延迟」后关闭已建立的连接，不返回完整 HTTP 响应。须配置延迟。'
+    const HELP_CONNECTION_RESET =
+      '尽快（可叠加延迟）以 TCP RST 断开；客户端通常看到 Connection reset。与「超时 → 断连」不同：RST 为连接重置，断连为延迟后正常关闭。'
+    const HELP_TRUNCATED =
+      '固定 HTTP 200：按已保存 Body 原文截断写出（不渲染模板/脚本）。可叠加延迟。'
+
+    async function selectFaultOption(
+      user: ReturnType<typeof userEvent.setup>,
+      optionLabel: string,
+    ) {
+      const select = screen.getByRole('combobox', { name: '故障类型' })
+      await user.click(select)
+      const option = await screen.findByRole('option', { name: optionLabel })
+      await user.click(option)
+    }
+
+    it('renders 故障类型 options 无/超时/连接重置/畸形 and none help', async () => {
+      const user = userEvent.setup()
+      renderDrawer()
+      const drawer = drawerRoot()
+
+      expect(drawer.getByText('故障类型')).toBeInTheDocument()
+      expect(drawer.getByText(HELP_NONE)).toBeInTheDocument()
+      expect(drawer.queryByText(ALERT_MSG)).not.toBeInTheDocument()
+
+      await user.click(drawer.getByRole('combobox', { name: '故障类型' }))
+      expect(await screen.findByRole('option', { name: '无' })).toBeInTheDocument()
+      expect(screen.getByRole('option', { name: '超时' })).toBeInTheDocument()
+      expect(screen.getByRole('option', { name: '连接重置' })).toBeInTheDocument()
+      expect(screen.getByRole('option', { name: '畸形' })).toBeInTheDocument()
+    })
+
+    it('selecting 超时 shows Radio close default, help, Alert; fields stay editable', async () => {
+      const user = userEvent.setup()
+      renderDrawer()
+      const drawer = drawerRoot()
+
+      await selectFaultOption(user, '超时')
+
+      await waitFor(() => {
+        expect(drawer.getByRole('radiogroup', { name: '超时方式' })).toBeInTheDocument()
+      })
+      expect(drawer.getByRole('radio', { name: '断连' })).toBeChecked()
+      expect(drawer.getByText(HELP_TIMEOUT_CLOSE)).toBeInTheDocument()
+      expect(drawer.getByText(ALERT_MSG)).toBeInTheDocument()
+      expect(drawer.getByText('超时故障必须配置延迟（1–60000 毫秒）；等待后再断连或返回网关 504')).toBeInTheDocument()
+
+      const statusInput = drawer.getByRole('spinbutton', { name: /状态码|statusCode/i })
+      expect(statusInput).not.toBeDisabled()
+      const bodyField = drawer.getByLabelText('响应体')
+      expect(bodyField).not.toBeDisabled()
+    })
+
+    it('selecting 无 hides Alert and omits fault fields from POST payload', async () => {
+      const user = userEvent.setup()
+      const createSpy = vi.spyOn(endpointsApi, 'createEndpoint').mockResolvedValue({ ok: true })
+
+      renderDrawer()
+      const drawer = drawerRoot()
+      fireEvent.change(drawer.getByPlaceholderText(/\/users/), { target: { value: '/fault-none' } })
+
+      await selectFaultOption(user, '超时')
+      await waitFor(() => expect(drawer.getByText(ALERT_MSG)).toBeInTheDocument())
+      await selectFaultOption(user, '无')
+
+      await waitFor(() => {
+        expect(drawer.queryByText(ALERT_MSG)).not.toBeInTheDocument()
+        expect(drawer.getByText(HELP_NONE)).toBeInTheDocument()
+      })
+
+      await user.click(saveButton())
+      await waitFor(() => expect(createSpy).toHaveBeenCalled())
+      const branch = createSpy.mock.calls[0][0].config.responses![0]
+      expect(branch).not.toHaveProperty('faultMode')
+      expect(branch).not.toHaveProperty('timeoutStyle')
+      expect(branch).not.toHaveProperty('malformedPreset')
+    })
+
+    it('timeout without delayMs blocks save with 超时故障必须设置响应延迟', async () => {
+      const user = userEvent.setup()
+      const createSpy = vi.spyOn(endpointsApi, 'createEndpoint').mockResolvedValue({ ok: true })
+
+      renderDrawer()
+      const drawer = drawerRoot()
+      fireEvent.change(drawer.getByPlaceholderText(/\/users/), {
+        target: { value: '/fault-timeout-no-delay' },
+      })
+      await selectFaultOption(user, '超时')
+      await user.click(saveButton())
+
+      await waitFor(() => {
+        expect(drawer.getByText('超时故障必须设置响应延迟')).toBeInTheDocument()
+      })
+      expect(createSpy).not.toHaveBeenCalled()
+    })
+
+    it('malformed without preset blocks with 请选择畸形预设', async () => {
+      const user = userEvent.setup()
+      const createSpy = vi.spyOn(endpointsApi, 'createEndpoint').mockResolvedValue({ ok: true })
+
+      renderDrawer()
+      const drawer = drawerRoot()
+      fireEvent.change(drawer.getByPlaceholderText(/\/users/), {
+        target: { value: '/fault-malformed-no-preset' },
+      })
+      await selectFaultOption(user, '畸形')
+      await user.click(saveButton())
+
+      await waitFor(() => {
+        expect(drawer.getByText('请选择畸形预设')).toBeInTheDocument()
+      })
+      expect(createSpy).not.toHaveBeenCalled()
+    })
+
+    it('sidebar shows 超时 Tag and 延迟 Tag when delay set', async () => {
+      const user = userEvent.setup()
+      renderDrawer()
+      const drawer = drawerRoot()
+
+      await selectFaultOption(user, '超时')
+      await user.click(drawer.getByRole('button', { name: '设置延迟 500 毫秒' }))
+
+      await waitFor(() => {
+        expect(drawer.getByText('超时')).toBeInTheDocument()
+        expect(drawer.getByText('延迟 500ms')).toBeInTheDocument()
+      })
+      expect(drawer.getByText('超时').closest('.ant-tag')).toHaveClass('ant-tag-magenta')
+      expect(drawer.getByText('延迟 500ms').closest('.ant-tag')).toHaveClass('ant-tag-orange')
+    })
+
+    it('copy branch inherits faultMode and children', async () => {
+      const user = userEvent.setup()
+      const faultEndpoint: endpointsApi.Endpoint = {
+        ...editEndpoint,
+        config: {
+          responses: [
+            {
+              id: 'branch-fault',
+              enabled: true,
+              isDefault: true,
+              statusCode: 200,
+              contentType: 'application/json',
+              body: '{}',
+              delayMs: 1000,
+              faultMode: 'timeout',
+              timeoutStyle: 'gateway',
+            } as endpointsApi.ResponseBranch,
+          ],
+        },
+      }
+      vi.spyOn(endpointsApi, 'getEndpoint').mockResolvedValue(faultEndpoint)
+
+      renderDrawer({ mode: 'edit', initialData: faultEndpoint })
+      const drawer = drawerRoot()
+      await waitFor(() => expect(drawer.getByText('超时')).toBeInTheDocument())
+
+      await user.click(drawer.getByRole('button', { name: '复制分支' }))
+
+      await waitFor(() => expect(drawer.getByText('分支 2')).toBeInTheDocument())
+      const timeoutTags = drawer.getAllByText('超时')
+      expect(timeoutTags.length).toBeGreaterThanOrEqual(2)
+    })
+
+    it('help swaps for connection_reset and truncated_body preset', async () => {
+      const user = userEvent.setup()
+      renderDrawer()
+      const drawer = drawerRoot()
+
+      await selectFaultOption(user, '连接重置')
+      await waitFor(() => {
+        expect(drawer.getByText(HELP_CONNECTION_RESET)).toBeInTheDocument()
+      })
+
+      await selectFaultOption(user, '畸形')
+      await user.click(drawer.getByRole('combobox', { name: '畸形预设' }))
+      await user.click(await screen.findByRole('option', { name: '截断 Body' }))
+
+      await waitFor(() => {
+        expect(drawer.getByText(HELP_TRUNCATED)).toBeInTheDocument()
+      })
+    })
+
+    it('includes timeout fault fields in POST when configured with delay', async () => {
+      const user = userEvent.setup()
+      const createSpy = vi.spyOn(endpointsApi, 'createEndpoint').mockResolvedValue({ ok: true })
+
+      renderDrawer()
+      const drawer = drawerRoot()
+      fireEvent.change(drawer.getByPlaceholderText(/\/users/), {
+        target: { value: '/fault-timeout-ok' },
+      })
+      await selectFaultOption(user, '超时')
+      await user.click(drawer.getByRole('button', { name: '设置延迟 1000 毫秒' }))
+      await user.click(saveButton())
+
+      await waitFor(() => expect(createSpy).toHaveBeenCalled())
+      const branch = createSpy.mock.calls[0][0].config.responses![0]
+      expect((branch as { faultMode?: string }).faultMode).toBe('timeout')
+      expect((branch as { timeoutStyle?: string }).timeoutStyle).toBe('close')
+      expect(branch.delayMs).toBe(1000)
+      expect(branch).not.toHaveProperty('malformedPreset')
+    })
+
+    it('loads faultMode from getEndpoint in edit mode', async () => {
+      const faultEndpoint: endpointsApi.Endpoint = {
+        ...editEndpoint,
+        config: {
+          responses: [
+            {
+              id: 'branch-fault',
+              enabled: true,
+              isDefault: true,
+              statusCode: 200,
+              contentType: 'application/json',
+              body: '{}',
+              delayMs: 800,
+              faultMode: 'connection_reset',
+            } as endpointsApi.ResponseBranch,
+          ],
+        },
+      }
+      vi.spyOn(endpointsApi, 'getEndpoint').mockResolvedValue(faultEndpoint)
+
+      renderDrawer({ mode: 'edit', initialData: faultEndpoint })
+      const drawer = drawerRoot()
+
+      await waitFor(() => expect(endpointsApi.getEndpoint).toHaveBeenCalledWith('ep-1'))
+      await waitFor(() => {
+        expect(drawer.getByText('连接重置')).toBeInTheDocument()
+        expect(drawer.getByText(HELP_CONNECTION_RESET)).toBeInTheDocument()
+        expect(drawer.getByText(ALERT_MSG)).toBeInTheDocument()
+      })
+    })
+  })
 })
