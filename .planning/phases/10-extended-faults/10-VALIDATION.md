@@ -48,12 +48,12 @@ created: 2026-07-19
 | 10-04-01 | 04 | 4 | FAULT-07/D-13 | — | Saturation still 503 | integration | Delay pool saturation IT | ❌ W0 | ⬜ pending |
 | 10-04-02 | 04 | 4 | D-18 LIVE-01 | — | PUT faultMode → next call changes | integration | Live reload IT | ❌ W0 | ⬜ pending |
 | 10-05-01 | 05 | 2 | FAULT-08 | — | Select/Alert/Tag/help + copy inherit (primary fast UI feedback) | component | `npm test -- EndpointDrawer` | ❌ W0 | ⬜ pending |
-| 10-06-01 | 06 | 4 | FAULT-04..08 | — | UI → observable extended fault (Playwright journey; Vitest is 10-05) | e2e | `npm run test:e2e -- faults` | ❌ W0 | ⬜ pending |
-| 10-06-02 | 06 | 4 | Success #6 | — | ≥2 extended faults green + Phase 6 regression | gate | `./build.ps1 verify && npm test && npm run test:e2e` | ❌ W0 | ⬜ pending |
+| 10-06-01 | 06 | 5 | FAULT-04..08 | — | UI → observable extended fault (Playwright journey; Vitest is 10-05) | e2e | `npm run test:e2e -- faults` | ❌ W0 | ⬜ pending |
+| 10-06-02 | 06 | 5 | Success #6 | — | ≥2 extended faults green + Phase 6 regression | gate | `./build.ps1 verify && npm test && npm run test:e2e` | ❌ W0 | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
-*Wave alignment (frontmatter): 10-01 w1 · 10-02 w2 (depends 10-01) · 10-05 w2 (depends 10-01, parallel) · 10-03 w3 · 10-04/10-06 w4.*
+*Wave alignment (frontmatter): 10-01 w1 · 10-02+10-05 w2 (parallel after 10-01) · 10-03 w3 · 10-04 w4 · 10-06 w5 (depends 10-03+10-04+10-05).*
 
 ---
 

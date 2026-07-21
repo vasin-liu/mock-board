@@ -105,18 +105,21 @@ Plans:
 **Wave 1**
 
 - [ ] 10-01-PLAN.md — Flat faultMode model + cross-field validation + API reject tests
-- [ ] 10-02-PLAN.md — MalformedResponseFactory + TomcatConnectionFaults (close vs RST)
 
-**Wave 2** *(blocked on Wave 1 completion)*
+**Wave 2** *(blocked on Wave 1 / 10-01)*
+
+- [ ] 10-02-PLAN.md — MalformedResponseFactory + TomcatConnectionFaults (close vs RST)
+- [ ] 10-05-PLAN.md — EndpointDrawer fault Select, Alert, Tags, help + Vitest
+
+**Wave 3** *(blocked on 10-02)*
 
 - [ ] 10-03-PLAN.md — ExtendedFaultExecutor + async gate + observable FaultDispatch IT
 
-**Wave 3** *(blocked on Wave 2 for 10-04; 10-05 blocked on 10-01)*
+**Wave 4** *(blocked on 10-03)*
 
 - [ ] 10-04-PLAN.md — LIVE-01 reload + saturation regression + minimal call-log attribution
-- [ ] 10-05-PLAN.md — EndpointDrawer fault Select, Alert, Tags, help + Vitest
 
-**Wave 4** *(blocked on 10-03 + 10-05)*
+**Wave 5** *(blocked on 10-03 + 10-04 + 10-05)*
 
 - [ ] 10-06-PLAN.md — Playwright extended-fault journey + phase verification gate
 
