@@ -39,18 +39,21 @@ created: 2026-07-19
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
 | 10-01-01 | 01 | 1 | FAULT-04/D-04 | — | Invalid fault combos rejected on save | api | `./build.ps1 -q -Dtest=MockEndpointApiTest test` | ❌ W0 | ⬜ pending |
-| 10-02-01 | 02 | 1 | FAULT-06 | — | Malformed byte rules stable | unit | `./build.ps1 -q -Dtest=MalformedResponseFactoryTest test` | ❌ W0 | ⬜ pending |
-| 10-02-02 | 02 | 1 | FAULT-04/05 | — | close vs RST distinguishable | unit/IT | Tomcat fault helper + IT | ❌ W0 | ⬜ pending |
-| 10-03-01 | 03 | 1 | FAULT-04 | — | gateway → 504 + flat JSON | integration | `./build.ps1 -q -Dit.test=*Fault*IT verify` | ❌ W0 | ⬜ pending |
-| 10-03-02 | 03 | 1 | FAULT-05/D-08 | — | RST / close observable & distinct | integration | Extended fault IT | ❌ W0 | ⬜ pending |
-| 10-03-03 | 03 | 1 | FAULT-06/D-10 | — | Raw body corrupted; no template/script | integration | Extended fault IT | ❌ W0 | ⬜ pending |
-| 10-04-01 | 04 | 2 | FAULT-07/D-13 | — | Saturation still 503 | integration | Delay pool saturation IT | ❌ W0 | ⬜ pending |
-| 10-04-02 | 04 | 2 | D-18 LIVE-01 | — | PUT faultMode → next call changes | integration | Live reload IT | ❌ W0 | ⬜ pending |
-| 10-05-01 | 05 | 3 | FAULT-08 | — | Select/Alert/Tag/help + copy inherit | component | `npm test -- EndpointDrawer` | ❌ W0 | ⬜ pending |
-| 10-06-01 | 06 | 3 | FAULT-04..08 | — | UI → observable extended fault | e2e | `npm run test:e2e -- faults` | ❌ W0 | ⬜ pending |
-| 10-06-02 | 06 | 3 | Success #6 | — | ≥2 extended faults green + Phase 6 regression | gate | `./build.ps1 verify && npm test && npm run test:e2e` | ❌ W0 | ⬜ pending |
+| 10-01-02 | 01 | 1 | FAULT-04/05/06 | T-10-01 | Flat fields + all ResponseBranch/IndexedBranch call sites compile | unit | `./build.ps1 -q test` | ❌ W0 | ⬜ pending |
+| 10-02-01 | 02 | 2 | FAULT-06 | — | Malformed byte rules stable | unit | `./build.ps1 -q -Dtest=MalformedResponseFactoryTest test` | ❌ W0 | ⬜ pending |
+| 10-02-02 | 02 | 2 | FAULT-04/05 | — | close vs RST distinguishable | unit/IT | Tomcat fault helper + IT | ❌ W0 | ⬜ pending |
+| 10-03-01 | 03 | 3 | FAULT-04 | — | gateway → 504 + flat JSON | integration | `./build.ps1 -q -Dit.test=*Fault*IT verify` | ❌ W0 | ⬜ pending |
+| 10-03-02 | 03 | 3 | FAULT-05/D-08 | — | RST / close observable & distinct | integration | Extended fault IT | ❌ W0 | ⬜ pending |
+| 10-03-03 | 03 | 3 | FAULT-06/D-10 | — | Raw body corrupted; no template/script | integration | Extended fault IT | ❌ W0 | ⬜ pending |
+| 10-04-01 | 04 | 4 | FAULT-07/D-13 | — | Saturation still 503 | integration | Delay pool saturation IT | ❌ W0 | ⬜ pending |
+| 10-04-02 | 04 | 4 | D-18 LIVE-01 | — | PUT faultMode → next call changes | integration | Live reload IT | ❌ W0 | ⬜ pending |
+| 10-05-01 | 05 | 2 | FAULT-08 | — | Select/Alert/Tag/help + copy inherit (primary fast UI feedback) | component | `npm test -- EndpointDrawer` | ❌ W0 | ⬜ pending |
+| 10-06-01 | 06 | 4 | FAULT-04..08 | — | UI → observable extended fault (Playwright journey; Vitest is 10-05) | e2e | `npm run test:e2e -- faults` | ❌ W0 | ⬜ pending |
+| 10-06-02 | 06 | 4 | Success #6 | — | ≥2 extended faults green + Phase 6 regression | gate | `./build.ps1 verify && npm test && npm run test:e2e` | ❌ W0 | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
+
+*Wave alignment (frontmatter): 10-01 w1 · 10-02 w2 (depends 10-01) · 10-05 w2 (depends 10-01, parallel) · 10-03 w3 · 10-04/10-06 w4.*
 
 ---
 
