@@ -46,7 +46,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Port-scoped catch-all dispatcher for the mock plane (Pattern 1, D-08/D-10).
@@ -68,6 +67,7 @@ public class MockDispatchFilter extends OncePerRequestFilter {
     private final TemplateRenderService templateRenderService;
     private final ScriptRenderService scriptRenderService;
     private final DelayScheduler delayScheduler;
+    private final ExtendedFaultExecutor extendedFaultExecutor;
     private final RequestLogWriter requestLogWriter;
     private final ObjectMapper objectMapper;
 
@@ -78,6 +78,7 @@ public class MockDispatchFilter extends OncePerRequestFilter {
             TemplateRenderService templateRenderService,
             ScriptRenderService scriptRenderService,
             DelayScheduler delayScheduler,
+            ExtendedFaultExecutor extendedFaultExecutor,
             RequestLogWriter requestLogWriter,
             ObjectMapper objectMapper) {
         this.mockPort = mockPort;
@@ -86,6 +87,7 @@ public class MockDispatchFilter extends OncePerRequestFilter {
         this.templateRenderService = templateRenderService;
         this.scriptRenderService = scriptRenderService;
         this.delayScheduler = delayScheduler;
+        this.extendedFaultExecutor = extendedFaultExecutor;
         this.requestLogWriter = requestLogWriter;
         this.objectMapper = objectMapper;
     }
@@ -117,7 +119,8 @@ public class MockDispatchFilter extends OncePerRequestFilter {
             request.setAttribute(MATCHED_BRANCH_ID_ATTR, result.branchId());
             LogOutcome outcome =
                     AttributionBuilder.isCatchall(context.endpoint()) ? LogOutcome.CATCHALL : LogOutcome.MATCHED;
-            if (result.delayMs() != null) {
+            boolean needsAsync = result.delayMs() != null || result.faultMode() != null;
+            if (needsAsync) {
                 dispatchWithDelay(
                         request,
                         response,
@@ -194,29 +197,44 @@ public class MockDispatchFilter extends OncePerRequestFilter {
             String path,
             RequestMetrics requestMetrics)
             throws IOException {
-        AtomicReference<AsyncContext> asyncRef = new AtomicReference<>();
+        long waitMs = result.delayMs() != null ? result.delayMs() : 0L;
+
+        // startAsync before schedule so waitMs=0 cannot fire before AsyncContext exists (FAULT-07)
+        AsyncContext async = request.startAsync(request, response);
+        async.setTimeout(0);
 
         DelayResult delayResult =
                 delayScheduler.schedule(
-                        result.delayMs(),
+                        waitMs,
                         () -> {
-                            AsyncContext async = asyncRef.get();
-                            if (async == null) {
-                                return;
-                            }
+                            HttpServletRequest asyncRequest = (HttpServletRequest) async.getRequest();
                             HttpServletResponse asyncResponse = (HttpServletResponse) async.getResponse();
                             ResponseWriteResult writeResult = null;
                             try {
                                 if (asyncResponse.isCommitted()) {
                                     return;
                                 }
-                                writeResult =
-                                        writeMatchedResponse(
-                                                asyncResponse,
-                                                result,
-                                                matchRequest,
-                                                context,
-                                                requestMetrics.bodyTruncated());
+                                if (result.faultMode() != null) {
+                                    ExtendedFaultExecutor.FaultApplyResult fault =
+                                            extendedFaultExecutor.apply(
+                                                    asyncRequest, asyncResponse, result);
+                                    writeResult =
+                                            new ResponseWriteResult(
+                                                    fault.statusCode(),
+                                                    fault.contentType(),
+                                                    fault.responseBodySizeBytes(),
+                                                    false,
+                                                    null,
+                                                    null);
+                                } else {
+                                    writeResult =
+                                            writeMatchedResponse(
+                                                    asyncResponse,
+                                                    result,
+                                                    matchRequest,
+                                                    context,
+                                                    requestMetrics.bodyTruncated());
+                                }
                             } catch (IOException ex) {
                                 log.error(
                                         "Failed to write delayed response for endpoint {} branch {}",
@@ -245,7 +263,11 @@ public class MockDispatchFilter extends OncePerRequestFilter {
                                             result,
                                             requestMetrics);
                                 }
-                                async.complete();
+                                try {
+                                    async.complete();
+                                } catch (IllegalStateException ignored) {
+                                    // socket already aborted by close/RST — context may be recycled
+                                }
                             }
                         });
 
@@ -262,13 +284,11 @@ public class MockDispatchFilter extends OncePerRequestFilter {
                     writeResult,
                     result,
                     requestMetrics.withDelaySaturated(true));
+            async.complete();
             return;
         }
 
         DelayHandle handle = ((DelayResult.Accepted) delayResult).handle();
-        AsyncContext async = request.startAsync(request, response);
-        async.setTimeout(0);
-        asyncRef.set(async);
         async.addListener(
                 new AsyncListener() {
                     @Override

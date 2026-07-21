@@ -45,6 +45,11 @@ public class MockDispatchFilterConfig {
     }
 
     @Bean
+    public ExtendedFaultExecutor extendedFaultExecutor(ObjectMapper objectMapper) {
+        return new ExtendedFaultExecutor(objectMapper);
+    }
+
+    @Bean
     public FilterRegistrationBean<MockDispatchFilter> mockDispatchFilter(
             @Value("${mock.port:8081}") int mockPort,
             RouteRegistry registry,
@@ -52,6 +57,7 @@ public class MockDispatchFilterConfig {
             TemplateRenderService templateRenderService,
             ScriptRenderService scriptRenderService,
             DelayScheduler delayScheduler,
+            ExtendedFaultExecutor extendedFaultExecutor,
             RequestLogWriter requestLogWriter,
             ObjectMapper objectMapper) {
         FilterRegistrationBean<MockDispatchFilter> registration = new FilterRegistrationBean<>();
@@ -63,6 +69,7 @@ public class MockDispatchFilterConfig {
                         templateRenderService,
                         scriptRenderService,
                         delayScheduler,
+                        extendedFaultExecutor,
                         requestLogWriter,
                         objectMapper));
         registration.addUrlPatterns("/*");
