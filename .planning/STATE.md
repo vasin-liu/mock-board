@@ -5,16 +5,16 @@ milestone_name: Production Power & Extensibility
 current_phase: 11
 current_phase_name: config-import-export
 status: executing
-stopped_at: Completed 11-01-PLAN.md
-last_updated: "2026-07-23T13:39:36.717Z"
+stopped_at: Completed 11-02-PLAN.md
+last_updated: "2026-07-23T14:00:56.688Z"
 last_activity: 2026-07-23
-last_activity_desc: Phase 11 execution started
+last_activity_desc: Completed 11-02 (IMEX package DTOs and enums)
 progress:
   total_phases: 5
   completed_phases: 3
   total_plans: 25
-  completed_plans: 17
-  percent: 68
+  completed_plans: 18
+  percent: 60
 ---
 
 # Project State
@@ -29,9 +29,9 @@ See: .planning/PROJECT.md (updated 2026-07-01)
 ## Current Position
 
 Phase: 11 (config-import-export) — EXECUTING
-Plan: 2 of 9
+Plan: 3 of 9
 Status: Ready to execute
-Last activity: 2026-07-23 — Completed 11-01 (Wave 0 Nyquist stubs + golden fixtures)
+Last activity: 2026-07-23 — Completed 11-02 (IMEX package DTOs and enums)
 
 ## Performance Metrics
 
@@ -49,7 +49,7 @@ Last activity: 2026-07-23 — Completed 11-01 (Wave 0 Nyquist stubs + golden fix
 | 08 | 3/3 | Complete |
 | 09 | 7/7 | Complete |
 | 10 | 6/6 | Complete |
-| 11 | 1/9 | In Progress |
+| 11 | 2/9 | In Progress |
 | Phase 10 P01 | 25min | 2 tasks | 19 files |
 | Phase 10 P02 | 22min | 2 tasks | 4 files |
 | Phase 10 P05 | 35min | 2 tasks | 3 files |
@@ -57,6 +57,7 @@ Last activity: 2026-07-23 — Completed 11-01 (Wave 0 Nyquist stubs + golden fix
 | Phase 10 P04 | 25min | 2 tasks | 5 files |
 | Phase 10 P06 | 90min | 2 tasks | 3 files |
 | Phase 11-config-import-export P01 | 9 min | 2 tasks | 8 files |
+| Phase 11 P02 | 8 min | 1 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -78,6 +79,8 @@ Recent decisions affecting current work:
 - [Phase 10]: 10-06: E2E uses Radio.Button wrapper click + textbox body selector; gateway 504 preferred for D-19 journey
 - [Phase 11]: Seed UUID `11111111-1111-4111-8111-111111111111` + path `GET /imex/seed-conflict` for conflict fixtures (documented in ImportExportApiTest javadoc; JSON comments forbidden)
 - [Phase 11]: RoundTrip IT uses Assumptions.abort until 11-09; ApiTest methods stay RED (404) until 11-04+; Vitest/Playwright use skip stubs so UI suite stays green
+- [Phase 11]: Reuse domain MockConfig on PackageEndpoint.config — no second wire config model (D-01) — IMEX package embeds existing admin/domain shape; parallel DTO would drift from create/update validation
+- [Phase 11]: ConfigPackageDocument rejects unknown top-level keys; nested MockConfig keeps ignoreUnknown — Pitfall 5 — strict package envelope, evolvable nested config
 
 ### Pending Todos
 
@@ -96,12 +99,12 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-**Stopped at:** Completed 11-01-PLAN.md
+**Stopped at:** Completed 11-02-PLAN.md
 
-Last session: 2026-07-23T13:39:36.702Z
+Last session: 2026-07-23T14:00:56.647Z
 Resume file: None
 
 ## Operator Next Steps
 
-- Continue `/gsd-execute-phase 11` — next plan `11-02-PLAN.md` (IMEX package DTOs)
+- Continue `/gsd-execute-phase 11` — next plan `11-03-PLAN.md` (IMEX validation errors + max-bytes)
 - Review: `cat .planning/phases/11-config-import-export/*-PLAN.md`
