@@ -1,6 +1,5 @@
 /**
- * ConfigMigrationPage Vitest — D-09 confirm「替换」green in 11-08;
- * remaining Wave 0 stubs stay skipped for 11-09.
+ * ConfigMigrationPage Vitest — IMEX-05 / D-09 / D-16 / D-18 UI behaviors (11-09).
  */
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -27,6 +26,9 @@ vi.mock('../api/imex', async () => {
   }
 })
 
+const SAMPLE_PACKAGE =
+  '{"schemaVersion":1,"endpoints":[{"method":"GET","path":"/x","config":{"responses":[]}}]}'
+
 function renderPage() {
   return render(
     <ConfigProvider theme={{ token: { motion: false } }}>
@@ -37,6 +39,16 @@ function renderPage() {
       </AntApp>
     </ConfigProvider>,
   )
+}
+
+async function pasteAndPreview(user: ReturnType<typeof userEvent.setup>, packageJson = SAMPLE_PACKAGE) {
+  await user.click(screen.getByRole('tab', { name: '粘贴 JSON' }))
+  const paste = screen.getByLabelText('配置 JSON')
+  fireEvent.change(paste, { target: { value: packageJson } })
+  await user.click(screen.getByRole('button', { name: '预览导入' }))
+  await waitFor(() => {
+    expect(imexApi.previewImport).toHaveBeenCalled()
+  })
 }
 
 describe('ConfigMigrationPage', () => {
@@ -81,6 +93,60 @@ describe('ConfigMigrationPage', () => {
     })
   })
 
+  it('renders heading 配置迁移 and import Tabs 上传文件 / 粘贴 JSON', async () => {
+    renderPage()
+    expect(await screen.findByRole('heading', { name: '配置迁移' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: '上传文件' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: '粘贴 JSON' })).toBeInTheDocument()
+  })
+
+  it('exposes MERGE and REPLACE strategy radios; importSettings checkbox default checked', async () => {
+    renderPage()
+    await screen.findByText('导出')
+    expect(screen.getByRole('radio', { name: '合并' })).toBeChecked()
+    expect(screen.getByRole('radio', { name: '全量替换' })).not.toBeChecked()
+    expect(screen.getByRole('checkbox', { name: '导入全局设置' })).toBeChecked()
+  })
+
+  it('hides export-selected when no row is selected', async () => {
+    renderPage()
+    await screen.findByText('导出')
+    expect(screen.getByRole('button', { name: '导出全部' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '导出选中' })).not.toBeInTheDocument()
+  })
+
+  it('shows slim conflict columns with default action 覆盖 after preview', async () => {
+    const user = userEvent.setup()
+    vi.mocked(imexApi.previewImport).mockResolvedValue({
+      ok: true,
+      preview: {
+        conflicts: [
+          {
+            conflictKey: 'ck-1',
+            type: 'PATH',
+            method: 'GET',
+            path: '/demo',
+            packageEndpointIndex: 0,
+            defaultAction: 'OVERWRITE',
+          },
+        ],
+        localEndpointCount: 1,
+        conflictCount: 1,
+      },
+    })
+    renderPage()
+    await screen.findByText('导出')
+    await pasteAndPreview(user)
+
+    expect(screen.getByText('冲突预览')).toBeInTheDocument()
+    expect(screen.getByText('冲突类型')).toBeInTheDocument()
+    expect(screen.getByText('动作')).toBeInTheDocument()
+    expect(screen.getByText('路径冲突')).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: '冲突动作 GET /demo' })).toBeInTheDocument()
+    // Ant Select shows selected label text (defaultAction OVERWRITE → 覆盖)
+    expect(screen.getByText('覆盖')).toBeInTheDocument()
+  })
+
   it('requires confirm word 替换 before REPLACE strategy submit (D-09)', async () => {
     const user = userEvent.setup()
     renderPage()
@@ -88,18 +154,7 @@ describe('ConfigMigrationPage', () => {
     await screen.findByText('导出')
 
     await user.click(screen.getByRole('radio', { name: '全量替换' }))
-    await user.click(screen.getByRole('tab', { name: '粘贴 JSON' }))
-
-    const paste = screen.getByLabelText('配置 JSON')
-    const packageJson =
-      '{"schemaVersion":1,"endpoints":[{"method":"GET","path":"/x","config":{"responses":[]}}]}'
-    // fireEvent.change: userEvent.type treats `{` as keyboard descriptors
-    fireEvent.change(paste, { target: { value: packageJson } })
-
-    await user.click(screen.getByRole('button', { name: '预览导入' }))
-    await waitFor(() => {
-      expect(imexApi.previewImport).toHaveBeenCalled()
-    })
+    await pasteAndPreview(user)
 
     await user.click(screen.getByRole('button', { name: '确认替换' }))
 
@@ -117,26 +172,37 @@ describe('ConfigMigrationPage', () => {
       expect(modalOk).not.toBeDisabled()
     })
   })
-})
 
-describe.skip('ConfigMigrationPage — deferred to 11-09', () => {
-  it('renders Tabs for export and import flows', () => {
-    // 11-08: unskip — Export / Import tabs present
+  it('shows success Alert with counts and stays on page after commit (D-16)', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('导出')
+    await pasteAndPreview(user)
+
+    await user.click(screen.getByRole('button', { name: '确认导入' }))
+
+    expect(await screen.findByText('导入成功，配置已即时生效')).toBeInTheDocument()
+    expect(screen.getByText(/新增 1 · 覆盖 0 · 跳过 0 · 新建 0/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '配置迁移' })).toBeInTheDocument()
+    expect(screen.getByText('导出')).toBeInTheDocument()
   })
 
-  it('exposes MERGE and REPLACE strategy radios', () => {
-    // 11-08: unskip — strategy radios selectable
-  })
+  it('shows ProblemDetail error Alert with detail and errors[] messages', async () => {
+    const user = userEvent.setup()
+    vi.mocked(imexApi.previewImport).mockResolvedValue({
+      ok: false,
+      status: 400,
+      title: 'Bad Request',
+      detail: '配置包校验失败',
+      code: 'IMEX_VALIDATION',
+      errors: [{ path: 'endpoints[0].path', message: '路径不能为空' }],
+    })
+    renderPage()
+    await screen.findByText('导出')
+    await pasteAndPreview(user)
 
-  it('shows success summary with created/overwritten/skipped counts', () => {
-    // 11-09: unskip — success summary after import
-  })
-
-  it('shows ProblemDetail Alert on validation failure', () => {
-    // 11-09: unskip — ProblemDetail Alert for IMEX_VALIDATION
-  })
-
-  it('blocks export-selected when selection is empty', () => {
-    // 11-09: unskip — export-selected empty guard
+    expect(await screen.findByText('预览失败')).toBeInTheDocument()
+    expect(screen.getByText('配置包校验失败')).toBeInTheDocument()
+    expect(screen.getByText(/endpoints\[0\]\.path: 路径不能为空/)).toBeInTheDocument()
   })
 })
