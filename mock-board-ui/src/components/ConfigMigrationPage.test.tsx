@@ -123,10 +123,9 @@ describe('ConfigMigrationPage', () => {
         conflicts: [
           {
             conflictKey: 'ck-1',
-            type: 'PATH',
+            type: 'PATH_METHOD',
             method: 'GET',
             path: '/demo',
-            packageEndpointIndex: 0,
             defaultAction: 'OVERWRITE',
           },
         ],
@@ -192,7 +191,6 @@ describe('ConfigMigrationPage', () => {
     vi.mocked(imexApi.previewImport).mockResolvedValue({
       ok: false,
       status: 400,
-      title: 'Bad Request',
       detail: '配置包校验失败',
       code: 'IMEX_VALIDATION',
       errors: [{ path: 'endpoints[0].path', message: '路径不能为空' }],

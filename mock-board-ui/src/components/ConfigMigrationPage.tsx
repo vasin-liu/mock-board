@@ -19,8 +19,8 @@ import {
   Typography,
   Upload,
 } from 'antd'
-import type { ColumnsType, TableRowSelection } from 'antd/es/table'
-import type { UploadProps } from 'antd'
+import type { ColumnsType } from 'antd/es/table'
+import type { TableProps, UploadProps } from 'antd'
 import { InboxOutlined } from '@ant-design/icons'
 import { listEndpoints, type Endpoint } from '../api/endpoints'
 import {
@@ -146,7 +146,7 @@ export function ConfigMigrationPage() {
     [],
   )
 
-  const rowSelection: TableRowSelection<Endpoint> = {
+  const rowSelection: TableProps<Endpoint>['rowSelection'] = {
     selectedRowKeys,
     onChange: (keys) => setSelectedRowKeys(keys),
   }
