@@ -1,10 +1,11 @@
 ---
 phase: 11
 slug: config-import-export
-status: draft
+status: approved
 shadcn_initialized: false
 preset: none
 created: 2026-07-23
+reviewed_at: 2026-07-23
 ---
 
 # Phase 11 — UI Design Contract
