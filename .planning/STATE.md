@@ -4,17 +4,17 @@ milestone: v2.0
 milestone_name: Production Power & Extensibility
 current_phase: 11
 current_phase_name: config-import-export
-status: ready_to_execute
-stopped_at: Phase 11 planned — 9 plans ready
-last_updated: "2026-07-23T10:30:00.000Z"
+status: executing
+stopped_at: Completed 11-01-PLAN.md
+last_updated: "2026-07-23T13:39:36.717Z"
 last_activity: 2026-07-23
-last_activity_desc: Phase 11 planned (9 plans, verification passed)
+last_activity_desc: Phase 11 execution started
 progress:
   total_phases: 5
   completed_phases: 3
   total_plans: 25
-  completed_plans: 16
-  percent: 60
+  completed_plans: 17
+  percent: 68
 ---
 
 # Project State
@@ -24,14 +24,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-07-01)
 
 **Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
-**Current focus:** Phase 11 配置导入导出 — Ready to execute (9 plans)
+**Current focus:** Phase 11 — config-import-export
 
 ## Current Position
 
-Phase: 11 (config-import-export) — Ready to execute
-Plan: 0 of 9
-Status: Plans verified; ready for `/gsd-execute-phase 11`
-Last activity: 2026-07-23 -- Phase 11 planned (9 plans, checker passed)
+Phase: 11 (config-import-export) — EXECUTING
+Plan: 2 of 9
+Status: Ready to execute
+Last activity: 2026-07-23 — Completed 11-01 (Wave 0 Nyquist stubs + golden fixtures)
 
 ## Performance Metrics
 
@@ -49,13 +49,14 @@ Last activity: 2026-07-23 -- Phase 11 planned (9 plans, checker passed)
 | 08 | 3/3 | Complete |
 | 09 | 7/7 | Complete |
 | 10 | 6/6 | Complete |
-| 11 | 0/9 | Planned |
+| 11 | 1/9 | In Progress |
 | Phase 10 P01 | 25min | 2 tasks | 19 files |
 | Phase 10 P02 | 22min | 2 tasks | 4 files |
 | Phase 10 P05 | 35min | 2 tasks | 3 files |
 | Phase 10 P03 | 55min | 2 tasks | 4 files |
 | Phase 10 P04 | 25min | 2 tasks | 5 files |
 | Phase 10 P06 | 90min | 2 tasks | 3 files |
+| Phase 11-config-import-export P01 | 9 min | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -75,6 +76,8 @@ Recent decisions affecting current work:
 - [Phase 10]: startAsync before DelayScheduler.schedule for waitMs=0 faults — schedule(0) raced past unset AsyncContext; clients hung without RST/close
 - [Phase 10]: 10-04: status sentinel from executor; summary prefix only; DELAY_SATURATED unprefixed — Pattern 7 minimal logging without Flyway
 - [Phase 10]: 10-06: E2E uses Radio.Button wrapper click + textbox body selector; gateway 504 preferred for D-19 journey
+- [Phase 11]: Seed UUID `11111111-1111-4111-8111-111111111111` + path `GET /imex/seed-conflict` for conflict fixtures (documented in ImportExportApiTest javadoc; JSON comments forbidden)
+- [Phase 11]: RoundTrip IT uses Assumptions.abort until 11-09; ApiTest methods stay RED (404) until 11-04+; Vitest/Playwright use skip stubs so UI suite stays green
 
 ### Pending Todos
 
@@ -93,12 +96,12 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-**Stopped at:** Phase 11 planned — 9 plans ready
+**Stopped at:** Completed 11-01-PLAN.md
 
-Last session: 2026-07-23T10:30:00.000Z
-Resume file: .planning/phases/11-config-import-export/11-01-PLAN.md
+Last session: 2026-07-23T13:39:36.702Z
+Resume file: None
 
 ## Operator Next Steps
 
-- `/gsd-execute-phase 11` — run all 9 plans
+- Continue `/gsd-execute-phase 11` — next plan `11-02-PLAN.md` (IMEX package DTOs)
 - Review: `cat .planning/phases/11-config-import-export/*-PLAN.md`
