@@ -152,7 +152,7 @@ Plans:
 
 **Wave 3** *(blocked on 11-02)*
 
-- [ ] 11-03-PLAN.md — IMEX validation errors + max-bytes config
+- [x] 11-03-PLAN.md — IMEX validation errors + max-bytes config
 
 **Wave 4** *(blocked on 11-03)*
 
@@ -201,7 +201,7 @@ Plans:
 | 8. PostgreSQL 生产数据库 | v2.0 | 3/3 | Complete    | 2026-07-02 |
 | 9. GraalJS 脚本化响应 | v2.0 | 7/7 | Complete    | 2026-07-08 |
 | 10. 扩展故障注入 | v2.0 | 5/6 | In Progress|  |
-| 11. 配置导入导出 | v2.0 | 2/9 | In Progress|  |
+| 11. 配置导入导出 | v2.0 | 3/9 | In Progress|  |
 | 12. OpenAPI 批量导入 | v2.0 | 0/? | Not started | — |
 
 ## v1.0 Archive

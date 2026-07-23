@@ -5,15 +5,15 @@ milestone_name: Production Power & Extensibility
 current_phase: 11
 current_phase_name: config-import-export
 status: executing
-stopped_at: Completed 11-02-PLAN.md
-last_updated: "2026-07-23T14:00:56.688Z"
+stopped_at: Completed 11-03-PLAN.md
+last_updated: "2026-07-23T14:24:06.913Z"
 last_activity: 2026-07-23
-last_activity_desc: Completed 11-02 (IMEX package DTOs and enums)
+last_activity_desc: Completed 11-03 (IMEX validation errors + max-bytes)
 progress:
   total_phases: 5
   completed_phases: 3
   total_plans: 25
-  completed_plans: 18
+  completed_plans: 19
   percent: 60
 ---
 
@@ -29,9 +29,9 @@ See: .planning/PROJECT.md (updated 2026-07-01)
 ## Current Position
 
 Phase: 11 (config-import-export) — EXECUTING
-Plan: 3 of 9
+Plan: 4 of 9
 Status: Ready to execute
-Last activity: 2026-07-23 — Completed 11-02 (IMEX package DTOs and enums)
+Last activity: 2026-07-23 — Completed 11-03 (IMEX validation errors + max-bytes)
 
 ## Performance Metrics
 
@@ -49,7 +49,7 @@ Last activity: 2026-07-23 — Completed 11-02 (IMEX package DTOs and enums)
 | 08 | 3/3 | Complete |
 | 09 | 7/7 | Complete |
 | 10 | 6/6 | Complete |
-| 11 | 2/9 | In Progress |
+| 11 | 3/9 | In Progress |
 | Phase 10 P01 | 25min | 2 tasks | 19 files |
 | Phase 10 P02 | 22min | 2 tasks | 4 files |
 | Phase 10 P05 | 35min | 2 tasks | 3 files |
@@ -58,6 +58,7 @@ Last activity: 2026-07-23 — Completed 11-02 (IMEX package DTOs and enums)
 | Phase 10 P06 | 90min | 2 tasks | 3 files |
 | Phase 11-config-import-export P01 | 9 min | 2 tasks | 8 files |
 | Phase 11 P02 | 8 min | 1 tasks | 13 files |
+| Phase 11-config-import-export P03 | 11 min | 1 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -81,6 +82,8 @@ Recent decisions affecting current work:
 - [Phase 11]: RoundTrip IT uses Assumptions.abort until 11-09; ApiTest methods stay RED (404) until 11-04+; Vitest/Playwright use skip stubs so UI suite stays green
 - [Phase 11]: Reuse domain MockConfig on PackageEndpoint.config — no second wire config model (D-01) — IMEX package embeds existing admin/domain shape; parallel DTO would drift from create/update validation
 - [Phase 11]: ConfigPackageDocument rejects unknown top-level keys; nested MockConfig keeps ignoreUnknown — Pitfall 5 — strict package envelope, evolvable nested config
+- [Phase 11]: ImexProperties uses @ConfigurationProperties(prefix=mock.imex) + @EnableConfigurationProperties on MockBoardApplication — Project had no prior ConfigurationProperties beans (only @Value); Boot-native binding matches plan and keeps maxBytes injectable for 11-05/11-06
+- [Phase 11]: ImportValidationException carries optional code IMEX_VALIDATION or PAYLOAD_TOO_LARGE plus ErrorEntry path/message list — Mirrors OptimisticLockException code property pattern; UI maps errors[] for IMEX-05 recoverable validation
 
 ### Pending Todos
 
@@ -99,12 +102,12 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-**Stopped at:** Completed 11-02-PLAN.md
+**Stopped at:** Completed 11-03-PLAN.md
 
-Last session: 2026-07-23T14:00:56.647Z
+Last session: 2026-07-23T14:20:42.727Z
 Resume file: None
 
 ## Operator Next Steps
 
-- Continue `/gsd-execute-phase 11` — next plan `11-03-PLAN.md` (IMEX validation errors + max-bytes)
+- Continue `/gsd-execute-phase 11` — next plan `11-04-PLAN.md`
 - Review: `cat .planning/phases/11-config-import-export/*-PLAN.md`
