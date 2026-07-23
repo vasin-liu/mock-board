@@ -2,7 +2,7 @@
  * ConfigMigrationPage Vitest — D-09 confirm「替换」green in 11-08;
  * remaining Wave 0 stubs stay skipped for 11-09.
  */
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { App as AntApp, ConfigProvider } from 'antd'
 import { MemoryRouter } from 'react-router-dom'
@@ -91,11 +91,10 @@ describe('ConfigMigrationPage', () => {
     await user.click(screen.getByRole('tab', { name: '粘贴 JSON' }))
 
     const paste = screen.getByLabelText('配置 JSON')
-    await user.clear(paste)
-    await user.type(
-      paste,
-      '{"schemaVersion":1,"endpoints":[{"method":"GET","path":"/x","config":{"responses":[]}}]}',
-    )
+    const packageJson =
+      '{"schemaVersion":1,"endpoints":[{"method":"GET","path":"/x","config":{"responses":[]}}]}'
+    // fireEvent.change: userEvent.type treats `{` as keyboard descriptors
+    fireEvent.change(paste, { target: { value: packageJson } })
 
     await user.click(screen.getByRole('button', { name: '预览导入' }))
     await waitFor(() => {
@@ -105,11 +104,8 @@ describe('ConfigMigrationPage', () => {
     await user.click(screen.getByRole('button', { name: '确认替换' }))
 
     const confirmInput = await screen.findByLabelText('确认词')
-    const okButton = screen.getByRole('button', { name: '确认替换' })
-    // Modal OK shares label with page CTA — prefer the one inside dialog
     const dialog = screen.getByRole('dialog')
-    const modalOk = dialog.querySelector('button.ant-btn-primary') as HTMLButtonElement
-    expect(modalOk).toBeTruthy()
+    const modalOk = within(dialog).getByRole('button', { name: '确认替换' })
     expect(modalOk).toBeDisabled()
 
     await user.type(confirmInput, '替换x')
