@@ -17,6 +17,9 @@ mock:
     timeout-ms: ${MOCK_SCRIPT_TIMEOUT_MS:1000}
     pool-size: ${MOCK_SCRIPT_POOL_SIZE:4}
     max-output-bytes: ${MOCK_SCRIPT_MAX_OUTPUT_BYTES:1048576}
+  imex:
+    # RESEARCH A5: package JSON size ceiling (10 MiB). Enforced in import/preview services.
+    max-bytes: ${MOCK_IMEX_MAX_BYTES:10485760}
 
 server:
   # Binds 0.0.0.0 by default so the team can reach it from other machines (DATA-03).

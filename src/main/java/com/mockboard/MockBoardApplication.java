@@ -1,7 +1,9 @@
 package com.mockboard;
 
+import com.mockboard.admin.ImexProperties;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 
 /**
  * mock-board application entry point.
@@ -11,6 +13,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  * for the Phase 2 dispatch plane.
  */
 @SpringBootApplication
+@EnableConfigurationProperties(ImexProperties.class)
 public class MockBoardApplication {
 
     public static void main(String[] args) {

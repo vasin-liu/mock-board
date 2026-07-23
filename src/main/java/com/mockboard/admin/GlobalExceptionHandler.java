@@ -2,6 +2,7 @@ package com.mockboard.admin;
 
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.persistence.OptimisticLockException;
+import java.util.Map;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -55,6 +56,19 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 HttpStatus.CONFLICT, "Configuration was modified by another user");
         detail.setTitle("Conflict");
         detail.setProperty("code", "VERSION_CONFLICT");
+        return detail;
+    }
+
+    @ExceptionHandler(ImportValidationException.class)
+    public ProblemDetail handleImportValidation(ImportValidationException ex) {
+        ProblemDetail detail = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+        detail.setTitle("Bad Request");
+        detail.setProperty("code", ex.getCode());
+        detail.setProperty(
+                "errors",
+                ex.getErrors().stream()
+                        .map(e -> Map.of("path", e.path(), "message", e.message()))
+                        .toList());
         return detail;
     }
 
