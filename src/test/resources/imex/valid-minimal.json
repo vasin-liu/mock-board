@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "exportedAt": "2026-07-23T09:00:00Z",
+  "endpoints": [
+    {
+      "id": "550e8400-e29b-41d4-a716-446655440000",
+      "method": "GET",
+      "path": "/imex/demo",
+      "priority": 5,
+      "enabled": true,
+      "config": {
+        "description": "Minimal IMEX golden package",
+        "responses": [
+          {
+            "id": "branch-default-0001",
+            "name": "OK",
+            "enabled": true,
+            "description": "Default static OK",
+            "isDefault": true,
+            "statusCode": 200,
+            "contentType": "application/json",
+            "bodyMode": "static",
+            "body": "{\"status\":\"ok\"}"
+          }
+        ]
+      }
+    }
+  ],
+  "settings": {
+    "fallbackStatus": 404,
+    "fallbackBody": "{\"error\":\"not found\"}",
+    "fallbackContentType": "application/json"
+  }
+}

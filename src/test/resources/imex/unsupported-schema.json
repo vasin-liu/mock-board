@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 99,
+  "exportedAt": "2026-07-23T09:00:00Z",
+  "endpoints": [
+    {
+      "id": "33333333-3333-4333-8333-333333333333",
+      "method": "GET",
+      "path": "/imex/unsupported",
+      "priority": 5,
+      "enabled": true,
+      "config": {
+        "description": "Valid endpoint payload with unsupported schemaVersion for IMEX-04 reject path",
+        "responses": [
+          {
+            "id": "branch-unsupported-0001",
+            "name": "OK",
+            "enabled": true,
+            "description": "Default static OK",
+            "isDefault": true,
+            "statusCode": 200,
+            "contentType": "application/json",
+            "bodyMode": "static",
+            "body": "{\"status\":\"ok\"}"
+          }
+        ]
+      }
+    }
+  ],
+  "settings": {
+    "fallbackStatus": 404,
+    "fallbackBody": "{\"error\":\"not found\"}",
+    "fallbackContentType": "application/json"
+  }
+}

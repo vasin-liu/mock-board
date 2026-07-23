@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "exportedAt": "2026-07-23T09:00:00Z",
+  "endpoints": [
+    {
+      "id": "22222222-2222-4222-8222-222222222222",
+      "method": "GET",
+      "path": "/imex/seed-conflict",
+      "priority": 10,
+      "enabled": true,
+      "config": {
+        "description": "PATH_METHOD conflict — same method+path as ApiTest seed, different id",
+        "responses": [
+          {
+            "id": "branch-conflict-path-0001",
+            "name": "Path method conflict body",
+            "enabled": true,
+            "description": "Imported body for PATH_METHOD conflict",
+            "isDefault": true,
+            "statusCode": 200,
+            "contentType": "application/json",
+            "bodyMode": "static",
+            "body": "{\"conflict\":\"path_method\"}"
+          }
+        ]
+      }
+    }
+  ],
+  "settings": {
+    "fallbackStatus": 404,
+    "fallbackBody": "{\"error\":\"not found\"}",
+    "fallbackContentType": "application/json"
+  }
+}
