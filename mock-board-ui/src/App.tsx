@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { FileTextOutlined, SettingOutlined } from '@ant-design/icons'
+import { CloudSyncOutlined, FileTextOutlined, SettingOutlined } from '@ant-design/icons'
 import { App as AntApp, Flex, Layout, Menu, Typography } from 'antd'
 import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router-dom'
 import './App.css'
@@ -11,6 +11,7 @@ import {
 import { CreateEndpointDrawerTrigger, EndpointDrawer } from './components/EndpointDrawer'
 import { EndpointTable } from './components/EndpointTable'
 import { CallLogsPage } from './components/CallLogsPage'
+import { ConfigMigrationPage } from './components/ConfigMigrationPage'
 import { GlobalFallbackSettings } from './components/GlobalFallbackSettings'
 
 const { Content, Header } = Layout
@@ -87,12 +88,21 @@ function AppShell() {
     void refetch()
   }, [refetch])
 
+  // D-16: returning to home after import refreshes list (AppShell state does not remount)
+  useEffect(() => {
+    if (location.pathname === '/') {
+      void refetch()
+    }
+  }, [location.pathname, refetch])
+
   const selectedKey =
     location.pathname === '/settings'
       ? '/settings'
       : location.pathname === '/logs'
         ? '/logs'
-        : '/'
+        : location.pathname === '/migration'
+          ? '/migration'
+          : '/'
 
   return (
     <Layout style={{ minHeight: '100vh', background: '#f5f5f5' }}>
@@ -102,6 +112,11 @@ function AppShell() {
           selectedKeys={[selectedKey]}
           items={[
             { key: '/', label: <Link to="/">接口管理</Link> },
+            {
+              key: '/migration',
+              icon: <CloudSyncOutlined />,
+              label: <Link to="/migration">配置迁移</Link>,
+            },
             {
               key: '/logs',
               icon: <FileTextOutlined />,
@@ -121,6 +136,7 @@ function AppShell() {
             path="/"
             element={<EndpointsPage data={data} loading={loading} refetch={refetch} />}
           />
+          <Route path="/migration" element={<ConfigMigrationPage />} />
           <Route path="/logs" element={<CallLogsPage />} />
           <Route path="/settings" element={<GlobalFallbackSettings />} />
         </Routes>

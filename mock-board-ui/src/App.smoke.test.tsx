@@ -18,8 +18,15 @@ vi.mock('./api/settings', () => ({
   updateSettings: vi.fn(),
 }))
 
+vi.mock('./api/imex', () => ({
+  exportConfig: vi.fn(),
+  previewImport: vi.fn(),
+  commitImport: vi.fn(),
+  downloadJson: vi.fn(),
+}))
+
 describe('App smoke', () => {
-  it('renders the admin page title', async () => {
+  it('renders the admin page title and 配置迁移 nav', async () => {
     render(
       <ConfigProvider>
         <AntApp>
@@ -28,5 +35,6 @@ describe('App smoke', () => {
       </ConfigProvider>,
     )
     expect(await screen.findByRole('heading', { name: 'Mock 接口管理' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /配置迁移/ })).toBeInTheDocument()
   })
 })
