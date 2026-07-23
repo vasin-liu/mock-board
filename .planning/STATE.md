@@ -4,17 +4,17 @@ milestone: v2.0
 milestone_name: Production Power & Extensibility
 current_phase: 11
 current_phase_name: config-import-export
-status: executing
-stopped_at: Completed 11-08-PLAN.md
-last_updated: "2026-07-23T15:58:32.599Z"
+status: verifying
+stopped_at: Completed 11-09-PLAN.md
+last_updated: "2026-07-23T16:42:43.095Z"
 last_activity: 2026-07-23
-last_activity_desc: Completed 11-08 (ConfigMigrationPage Export/Import UX)
+last_activity_desc: Completed 11-09 (phase gate Vitest + RoundTrip IT + Playwright)
 progress:
   total_phases: 5
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 25
-  completed_plans: 24
-  percent: 96
+  completed_plans: 25
+  percent: 80
 ---
 
 # Project State
@@ -28,10 +28,10 @@ See: .planning/PROJECT.md (updated 2026-07-01)
 
 ## Current Position
 
-Phase: 11 (config-import-export) — EXECUTING
+Phase: 11 (config-import-export) — VERIFYING
 Plan: 9 of 9
-Status: Ready to execute
-Last activity: 2026-07-23 — Completed 11-08 (ConfigMigrationPage full UX + D-09 Vitest)
+Status: Phase complete — ready for verification
+Last activity: 2026-07-24 — Completed 11-09 (Vitest + RoundTrip IT + Playwright LIVE)
 
 ## Performance Metrics
 
@@ -64,6 +64,7 @@ Last activity: 2026-07-23 — Completed 11-08 (ConfigMigrationPage full UX + D-0
 | Phase 11-config-import-export P06 | 20 min | 2 tasks | 6 files |
 | Phase 11-config-import-export P07 | 12 min | 2 tasks | 4 files |
 | Phase 11-config-import-export P08 | 18 min | 2 tasks | 2 files |
+| Phase 11-config-import-export P09 | 38min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -98,6 +99,8 @@ Recent decisions affecting current work:
 - [Phase 11]: AppShell refetch on pathname === / for LIVE list after return from /migration (D-16) — Endpoints state lives in AppShell; EndpointsPage does not remount-refetch on revisit
 - [Phase 11]: Only D-09 Vitest unskipped in 11-08; remaining ConfigMigrationPage stubs for 11-09 — Plan 11-08 requires at least D-09 green; success/ProblemDetail/export-selected deferred to 11-09 Task 1
 - [Phase 11]: Paste JSON TextArea; Vitest uses fireEvent.change for package JSON — userEvent.type treats brace as keyboard descriptor; TextArea matches UI-SPEC no-Monaco
+- [Phase 11]: SpaFallback /migration forward for Spring-static SPA deep links — Parity with /logs and /settings; Playwright deep link otherwise 404s as static resource
+- [Phase 11]: E2E empty REPLACE unchecks importSettings — Empty package has no settings; importSettings=true triggers IMEX_VALIDATION
 
 ### Pending Todos
 
@@ -116,12 +119,13 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-**Stopped at:** Completed 11-08-PLAN.md
+**Stopped at:** Completed 11-09-PLAN.md
 
-Last session: 2026-07-23T15:58:32.585Z
+Last session: 2026-07-23T16:42:43.080Z
 Resume file: None
 
 ## Operator Next Steps
 
-- Continue `/gsd-execute-phase 11` — next plan `11-04-PLAN.md`
-- Review: `cat .planning/phases/11-config-import-export/*-PLAN.md`
+- Run `/gsd-verify-work 11` — phase gate greens complete
+- Optional: human UI-SPEC visual sign-off for「配置迁移」layout
+- Then `/gsd-complete-milestone` or next phase planning as appropriate
