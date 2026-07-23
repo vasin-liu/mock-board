@@ -139,6 +139,41 @@ Plans:
 
 **UI hint:** yes
 
+**Plans:** 8 plans
+
+Plans:
+**Wave 1**
+
+- [ ] 11-01-PLAN.md — Wave 0 Nyquist stubs + golden IMEX fixtures
+
+**Wave 2** *(blocked on 11-01)*
+
+- [ ] 11-02-PLAN.md — IMEX package DTOs + validation errors + max-bytes config
+
+**Wave 3** *(blocked on 11-02)*
+
+- [ ] 11-03-PLAN.md — Export API — schemaVersion package + anonymize + selection
+
+**Wave 4** *(blocked on 11-03)*
+
+- [ ] 11-04-PLAN.md — Preview API — ID then path+method conflicts (read-only)
+
+**Wave 5** *(blocked on 11-04)*
+
+- [ ] 11-05-PLAN.md — Import commit — MERGE/REPLACE transactional + LIVE rebuild
+
+**Wave 6** *(blocked on 11-05)*
+
+- [ ] 11-06-PLAN.md — UI client imex.ts + App nav /migration + list refetch
+
+**Wave 7** *(blocked on 11-06)*
+
+- [ ] 11-07-PLAN.md — ConfigMigrationPage — export/import UX per UI-SPEC
+
+**Wave 8** *(blocked on 11-07)*
+
+- [ ] 11-08-PLAN.md — Phase gate — Vitest + RoundTrip IT + Playwright LIVE journey
+
 ### Phase 12: OpenAPI 批量导入
 
 **Goal:** 用户上传 OpenAPI 3.x 规范，选择性批量生成可编辑的 Mock 端点草稿并即时生效。
@@ -162,7 +197,7 @@ Plans:
 | 8. PostgreSQL 生产数据库 | v2.0 | 3/3 | Complete    | 2026-07-02 |
 | 9. GraalJS 脚本化响应 | v2.0 | 7/7 | Complete    | 2026-07-08 |
 | 10. 扩展故障注入 | v2.0 | 5/6 | In Progress|  |
-| 11. 配置导入导出 | v2.0 | 0/? | Not started | — |
+| 11. 配置导入导出 | v2.0 | 0/8 | Planned | — |
 | 12. OpenAPI 批量导入 | v2.0 | 0/? | Not started | — |
 
 ## v1.0 Archive
