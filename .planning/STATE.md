@@ -2,17 +2,17 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Production Power & Extensibility
-current_phase: 10
-current_phase_name: extended-faults
-status: phase_complete
-stopped_at: Phase 11 UI-SPEC approved
-last_updated: "2026-07-23T10:00:00.270Z"
-last_activity: 2026-07-21
-last_activity_desc: Phase 10 gate green (verify + Vitest + Playwright faults)
+current_phase: 11
+current_phase_name: config-import-export
+status: ready_to_execute
+stopped_at: Phase 11 planned — 9 plans ready
+last_updated: "2026-07-23T10:30:00.000Z"
+last_activity: 2026-07-23
+last_activity_desc: Phase 11 planned (9 plans, verification passed)
 progress:
   total_phases: 5
   completed_phases: 3
-  total_plans: 16
+  total_plans: 25
   completed_plans: 16
   percent: 60
 ---
@@ -24,14 +24,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-07-01)
 
 **Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
-**Current focus:** Phase 10 complete — next Phase 11 配置导入导出
+**Current focus:** Phase 11 配置导入导出 — Ready to execute (9 plans)
 
 ## Current Position
 
-Phase: 10 (extended-faults) — COMPLETE
-Plan: 6 of 6
-Status: All plans complete; Nyquist compliant
-Last activity: 2026-07-21 -- Phase 10 gate green (verify + Vitest + Playwright faults)
+Phase: 11 (config-import-export) — Ready to execute
+Plan: 0 of 9
+Status: Plans verified; ready for `/gsd-execute-phase 11`
+Last activity: 2026-07-23 -- Phase 11 planned (9 plans, checker passed)
 
 ## Performance Metrics
 
@@ -49,6 +49,7 @@ Last activity: 2026-07-21 -- Phase 10 gate green (verify + Vitest + Playwright f
 | 08 | 3/3 | Complete |
 | 09 | 7/7 | Complete |
 | 10 | 6/6 | Complete |
+| 11 | 0/9 | Planned |
 | Phase 10 P01 | 25min | 2 tasks | 19 files |
 | Phase 10 P02 | 22min | 2 tasks | 4 files |
 | Phase 10 P05 | 35min | 2 tasks | 3 files |
@@ -92,12 +93,12 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-**Stopped at:** Phase 11 UI-SPEC approved
+**Stopped at:** Phase 11 planned — 9 plans ready
 
-Last session: 2026-07-23T09:59:59.832Z
-Resume file: .planning/phases/11-config-import-export/11-UI-SPEC.md
+Last session: 2026-07-23T10:30:00.000Z
+Resume file: .planning/phases/11-config-import-export/11-01-PLAN.md
 
 ## Operator Next Steps
 
-- `/gsd-verify-work` — phase verification + optional human UI-SPEC checklist
-- `/gsd-discuss-phase 11` or `/gsd-plan-phase 11` — 配置导入导出
+- `/gsd-execute-phase 11` — run all 9 plans
+- Review: `cat .planning/phases/11-config-import-export/*-PLAN.md`
