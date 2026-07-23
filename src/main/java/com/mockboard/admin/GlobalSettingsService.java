@@ -25,13 +25,22 @@ public class GlobalSettingsService {
     }
 
     public GlobalSettings upsert(UpdateGlobalSettingsRequest request) {
+        GlobalSettings saved = upsertWithoutRebuild(request);
+        registry.rebuild();
+        return saved;
+    }
+
+    /**
+     * Persist settings fields without rebuilding the routing snapshot. Used inside IMEX
+     * {@code @Transactional} apply so {@link RouteRegistry#rebuild()} runs once after commit
+     * (D-17, Pitfall 2).
+     */
+    public GlobalSettings upsertWithoutRebuild(UpdateGlobalSettingsRequest request) {
         GlobalSettings settings = repository.findById(1L).orElseGet(GlobalSettings::new);
         settings.setId(1L);
         settings.setFallbackStatus(request.fallbackStatus());
         settings.setFallbackBody(request.fallbackBody());
         settings.setFallbackContentType(request.fallbackContentType());
-        GlobalSettings saved = repository.save(settings);
-        registry.rebuild();
-        return saved;
+        return repository.save(settings);
     }
 }

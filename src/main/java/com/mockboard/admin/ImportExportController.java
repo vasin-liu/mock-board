@@ -2,6 +2,8 @@ package com.mockboard.admin;
 
 import com.mockboard.admin.dto.imex.ConfigPackageDocument;
 import com.mockboard.admin.dto.imex.ExportRequest;
+import com.mockboard.admin.dto.imex.ImportRequest;
+import com.mockboard.admin.dto.imex.ImportResult;
 import com.mockboard.admin.dto.imex.PreviewRequest;
 import com.mockboard.admin.dto.imex.PreviewResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -19,8 +21,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
 /**
- * Admin API for versioned Mock config package export and import preview (IMEX-01 / IMEX-03).
- * Import commit lands in a later plan.
+ * Admin API for versioned Mock config package export, preview, and import (IMEX-01–05).
  */
 @RestController
 @RequestMapping("/api/import-export")
@@ -53,5 +54,10 @@ public class ImportExportController {
     @PostMapping("/preview")
     public PreviewResponse preview(@Valid @RequestBody PreviewRequest request) {
         return service.previewPackage(request);
+    }
+
+    @PostMapping("/import")
+    public ImportResult importPackage(@Valid @RequestBody ImportRequest request) {
+        return service.importPackage(request);
     }
 }

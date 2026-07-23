@@ -5,6 +5,8 @@ import com.mockboard.admin.dto.imex.ConflictItem;
 import com.mockboard.admin.dto.imex.ConflictType;
 import com.mockboard.admin.dto.imex.ConfigPackageDocument;
 import com.mockboard.admin.dto.imex.ExportRequest;
+import com.mockboard.admin.dto.imex.ImportRequest;
+import com.mockboard.admin.dto.imex.ImportResult;
 import com.mockboard.admin.dto.imex.PackageEndpoint;
 import com.mockboard.admin.dto.imex.PackageSettings;
 import com.mockboard.admin.dto.imex.PreviewRequest;
@@ -14,6 +16,7 @@ import com.mockboard.domain.MockConfig;
 import com.mockboard.domain.MockEndpoint;
 import com.mockboard.engine.matching.PathPatternClassifier;
 import com.mockboard.engine.routing.PathNormalizer;
+import com.mockboard.engine.routing.RouteRegistry;
 import com.mockboard.repository.MockEndpointRepository;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.ObjectMapper;
@@ -28,8 +31,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Config package export and read-only import preview (IMEX-01 / IMEX-03 / IMEX-04). Import commit
- * lands in a later plan.
+ * Config package export, read-only import preview, and transactional import commit (IMEX-01–05).
  */
 @Service
 public class ImportExportService {
@@ -39,18 +41,24 @@ public class ImportExportService {
     private final ImexProperties imexProperties;
     private final BranchConfigValidator branchConfigValidator;
     private final ObjectMapper objectMapper;
+    private final ImportTransactionApplier importTransactionApplier;
+    private final RouteRegistry routeRegistry;
 
     public ImportExportService(
             MockEndpointRepository endpointRepository,
             GlobalSettingsService globalSettingsService,
             ImexProperties imexProperties,
             BranchConfigValidator branchConfigValidator,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper,
+            ImportTransactionApplier importTransactionApplier,
+            RouteRegistry routeRegistry) {
         this.endpointRepository = endpointRepository;
         this.globalSettingsService = globalSettingsService;
         this.imexProperties = imexProperties;
         this.branchConfigValidator = branchConfigValidator;
         this.objectMapper = objectMapper;
+        this.importTransactionApplier = importTransactionApplier;
+        this.routeRegistry = routeRegistry;
     }
 
     /**
@@ -138,6 +146,16 @@ public class ImportExportService {
         }
 
         return new PreviewResponse(conflicts, existing.size());
+    }
+
+    /**
+     * Applies MERGE/REPLACE inside a transaction, then rebuilds LIVE routing once after commit
+     * (D-05–D-11, D-17, IMEX-02/03/05).
+     */
+    public ImportResult importPackage(ImportRequest request) {
+        ImportResult result = importTransactionApplier.apply(request);
+        routeRegistry.rebuild();
+        return result;
     }
 
     private void enforceMaxBytes(ConfigPackageDocument document) {
