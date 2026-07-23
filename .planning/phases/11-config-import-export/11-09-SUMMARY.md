@@ -106,7 +106,7 @@ Each task was committed atomically:
 1. **Task 1: ConfigMigrationPage Vitest behavior suite** - `a1b11a3` (test)
 2. **Task 2: RoundTrip IT + Playwright imex journey + VALIDATION sign-off** - `4f62e1a` (test)
 
-**Plan metadata:** (docs commit follows)
+**Plan metadata:** `de350ba` (docs: complete plan)
 
 ## Files Created/Modified
 
