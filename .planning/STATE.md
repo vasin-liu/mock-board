@@ -5,16 +5,16 @@ milestone_name: Production Power & Extensibility
 current_phase: 11
 current_phase_name: config-import-export
 status: executing
-stopped_at: Completed 11-07-PLAN.md
-last_updated: "2026-07-23T15:44:26.358Z"
+stopped_at: Completed 11-08-PLAN.md
+last_updated: "2026-07-23T15:58:32.599Z"
 last_activity: 2026-07-23
-last_activity_desc: Completed 11-03 (IMEX validation errors + max-bytes)
+last_activity_desc: Completed 11-08 (ConfigMigrationPage Export/Import UX)
 progress:
   total_phases: 5
   completed_phases: 3
   total_plans: 25
-  completed_plans: 23
-  percent: 60
+  completed_plans: 24
+  percent: 96
 ---
 
 # Project State
@@ -29,9 +29,9 @@ See: .planning/PROJECT.md (updated 2026-07-01)
 ## Current Position
 
 Phase: 11 (config-import-export) — EXECUTING
-Plan: 8 of 9
+Plan: 9 of 9
 Status: Ready to execute
-Last activity: 2026-07-23 — Completed 11-03 (IMEX validation errors + max-bytes)
+Last activity: 2026-07-23 — Completed 11-08 (ConfigMigrationPage full UX + D-09 Vitest)
 
 ## Performance Metrics
 
@@ -63,6 +63,7 @@ Last activity: 2026-07-23 — Completed 11-03 (IMEX validation errors + max-byte
 | Phase 11-config-import-export P05 | 20 min | 2 tasks | 3 files |
 | Phase 11-config-import-export P06 | 20 min | 2 tasks | 6 files |
 | Phase 11-config-import-export P07 | 12 min | 2 tasks | 4 files |
+| Phase 11-config-import-export P08 | 18 min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -95,6 +96,8 @@ Recent decisions affecting current work:
 - [Phase 11]: MockEndpoint PrePersist + Persistable.markNewForImport for assigned-id IMEX inserts — GenerationType.UUID caused Detached entity on persist; PrePersist preserves UUID round-trip
 - [Phase 11]: Client imex.ts mirrors endpoints.ts Result union + ProblemDetail errors[] for IMEX-05 — Unlocks 11-08 ConfigMigrationPage without inventing fetch/error patterns
 - [Phase 11]: AppShell refetch on pathname === / for LIVE list after return from /migration (D-16) — Endpoints state lives in AppShell; EndpointsPage does not remount-refetch on revisit
+- [Phase 11]: Only D-09 Vitest unskipped in 11-08; remaining ConfigMigrationPage stubs for 11-09 — Plan 11-08 requires at least D-09 green; success/ProblemDetail/export-selected deferred to 11-09 Task 1
+- [Phase 11]: Paste JSON TextArea; Vitest uses fireEvent.change for package JSON — userEvent.type treats brace as keyboard descriptor; TextArea matches UI-SPEC no-Monaco
 
 ### Pending Todos
 
@@ -113,9 +116,9 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-**Stopped at:** Completed 11-07-PLAN.md
+**Stopped at:** Completed 11-08-PLAN.md
 
-Last session: 2026-07-23T15:42:54.166Z
+Last session: 2026-07-23T15:58:32.585Z
 Resume file: None
 
 ## Operator Next Steps
