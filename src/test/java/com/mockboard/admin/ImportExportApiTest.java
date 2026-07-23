@@ -5,7 +5,11 @@ import com.mockboard.admin.dto.MockEndpointCreateResponse;
 import com.mockboard.admin.dto.MockEndpointResponse;
 import com.mockboard.admin.dto.UpdateGlobalSettingsRequest;
 import com.mockboard.domain.MockConfig;
+import com.mockboard.domain.RequestLog;
+import com.mockboard.logging.LogOutcome;
+import com.mockboard.repository.RequestLogRepository;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.ParameterizedTypeReference;
@@ -20,6 +24,7 @@ import org.springframework.web.client.RestClient;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,9 +33,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Wave 0 Nyquist skeleton for {@code /api/import-export} (D-18). Export cases encode D-01–D-04 /
- * IMEX-01 (green from 11-04). Preview cases encode D-05–D-07 / IMEX-03–04 (green from 11-05).
- * Import bodies stay RED until 11-06.
+ * Admin IMEX API tests (D-18). Export (11-04), preview (11-05), import commit (11-06).
  *
  * <p><b>Seed UUID for conflict fixtures:</b> {@code 11111111-1111-4111-8111-111111111111} —
  * {@code conflict-id.json} uses this id; {@link #previewConflicts} substitutes the seeded local
@@ -59,6 +62,9 @@ class ImportExportApiTest {
     @Value("${local.server.port}")
     int port;
 
+    @Autowired
+    RequestLogRepository requestLogRepository;
+
     private final RestClient client = RestClient.create();
 
     private String imexBase() {
@@ -71,6 +77,10 @@ class ImportExportApiTest {
 
     private String settingsBase() {
         return "http://localhost:" + port + "/api/settings";
+    }
+
+    private String mockBase() {
+        return "http://localhost:" + mockPort;
     }
 
     @Test
@@ -295,35 +305,296 @@ class ImportExportApiTest {
     }
 
     @Test
-    void mergeAndReplace() throws IOException {
-        String packageJson = loadFixture("imex/valid-minimal.json");
-        ResponseEntity<Map> response =
+    void mergeAndReplace() {
+        // OVERWRITE (default): same id, new body
+        String overwritePath = uniquePath("imex-merge-ow");
+        SeededEndpoint overwriteLocal =
+                seedEndpoint("GET", overwritePath, UUID.randomUUID().toString(), "{\"local\":\"ow\"}");
+        Map<String, Object> overwriteDoc =
+                packageWithEndpoint(
+                        overwriteLocal.id(),
+                        "GET",
+                        overwritePath,
+                        "{\"imported\":\"overwrite\"}");
+
+        ResponseEntity<Map<String, Object>> overwriteResult =
                 client.post()
                         .uri(imexBase() + "/import")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .body("{\"document\":"
-                                + packageJson
-                                + ",\"strategy\":\"MERGE\",\"importSettings\":false,\"resolutions\":[]}")
+                        .body(
+                                Map.of(
+                                        "document",
+                                        overwriteDoc,
+                                        "strategy",
+                                        "MERGE",
+                                        "importSettings",
+                                        false,
+                                        "resolutions",
+                                        List.of()))
                         .retrieve()
-                        .toEntity(Map.class);
+                        .toEntity(JSON_MAP);
 
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getBody()).isNotNull();
+        assertThat(overwriteResult.getStatusCode()).isEqualTo(HttpStatus.OK);
+        Map<String, Object> owBody = overwriteResult.getBody();
+        assertThat(owBody).isNotNull();
+        assertThat(owBody.get("overwritten")).isEqualTo(1);
+        assertThat(owBody.get("created")).isEqualTo(0);
+        assertThat(owBody.get("skipped")).isEqualTo(0);
+        assertThat(owBody.get("createdFromConflict")).isEqualTo(0);
+        assertThat(owBody.get("settingsImported")).isEqualTo(false);
+
+        ResponseEntity<MockEndpointResponse> afterOw =
+                client.get()
+                        .uri(endpointsBase() + "/" + overwriteLocal.id())
+                        .retrieve()
+                        .toEntity(MockEndpointResponse.class);
+        assertThat(afterOw.getBody()).isNotNull();
+        assertThat(afterOw.getBody().config().responses().getFirst().body())
+                .isEqualTo("{\"imported\":\"overwrite\"}");
+
+        // SKIP: conflict key = local id → body unchanged
+        String skipPath = uniquePath("imex-merge-skip");
+        SeededEndpoint skipLocal =
+                seedEndpoint("GET", skipPath, UUID.randomUUID().toString(), "{\"local\":\"skip\"}");
+        Map<String, Object> skipDoc =
+                packageWithEndpoint(skipLocal.id(), "GET", skipPath, "{\"imported\":\"skip\"}");
+
+        ResponseEntity<Map<String, Object>> skipResult =
+                client.post()
+                        .uri(imexBase() + "/import")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(
+                                Map.of(
+                                        "document",
+                                        skipDoc,
+                                        "strategy",
+                                        "MERGE",
+                                        "importSettings",
+                                        false,
+                                        "resolutions",
+                                        List.of(
+                                                Map.of(
+                                                        "conflictKey",
+                                                        skipLocal.id().toString(),
+                                                        "action",
+                                                        "SKIP"))))
+                        .retrieve()
+                        .toEntity(JSON_MAP);
+
+        assertThat(skipResult.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(skipResult.getBody()).isNotNull();
+        assertThat(skipResult.getBody().get("skipped")).isEqualTo(1);
+        assertThat(skipResult.getBody().get("overwritten")).isEqualTo(0);
+
+        ResponseEntity<MockEndpointResponse> afterSkip =
+                client.get()
+                        .uri(endpointsBase() + "/" + skipLocal.id())
+                        .retrieve()
+                        .toEntity(MockEndpointResponse.class);
+        assertThat(afterSkip.getBody()).isNotNull();
+        assertThat(afterSkip.getBody().config().responses().getFirst().body())
+                .isEqualTo("{\"local\":\"skip\"}");
+
+        // CREATE: path conflict → new UUID even when path collides
+        String createPath = uniquePath("imex-merge-create");
+        SeededEndpoint createLocal =
+                seedEndpoint("GET", createPath, UUID.randomUUID().toString(), "{\"local\":\"create\"}");
+        UUID incomingId = UUID.randomUUID();
+        Map<String, Object> createDoc =
+                packageWithEndpoint(incomingId, "GET", createPath, "{\"imported\":\"create\"}");
+
+        ResponseEntity<Map<String, Object>> createResult =
+                client.post()
+                        .uri(imexBase() + "/import")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(
+                                Map.of(
+                                        "document",
+                                        createDoc,
+                                        "strategy",
+                                        "MERGE",
+                                        "importSettings",
+                                        false,
+                                        "resolutions",
+                                        List.of(
+                                                Map.of(
+                                                        "conflictKey",
+                                                        createLocal.id().toString(),
+                                                        "action",
+                                                        "CREATE"))))
+                        .retrieve()
+                        .toEntity(JSON_MAP);
+
+        assertThat(createResult.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(createResult.getBody()).isNotNull();
+        assertThat(createResult.getBody().get("createdFromConflict")).isEqualTo(1);
+
+        ResponseEntity<MockEndpointResponse[]> listed =
+                client.get().uri(endpointsBase()).retrieve().toEntity(MockEndpointResponse[].class);
+        assertThat(listed.getBody()).isNotNull();
+        assertThat(listed.getBody())
+                .filteredOn(ep -> createPath.equals(ep.path()))
+                .hasSizeGreaterThanOrEqualTo(2)
+                .anySatisfy(ep -> assertThat(ep.id()).isNotEqualTo(createLocal.id()));
+    }
+
+    @Test
+    void replaceDeletesOnlyEndpoints() {
+        SeededEndpoint seeded =
+                seedEndpoint(
+                        "GET",
+                        uniquePath("imex-replace-logs"),
+                        UUID.randomUUID().toString(),
+                        "{\"keep-log\":true}");
+        RequestLog log = new RequestLog();
+        log.setTimestamp(Instant.now());
+        log.setMethod("GET");
+        log.setNormalizedPath(seeded.path());
+        log.setStatusCode(200);
+        log.setOutcome(LogOutcome.MATCHED);
+        log.setDurationMs(1L);
+        log.setEndpointId(seeded.id());
+        log.setRequestBodyTruncated(false);
+        log.setResponseBodySizeBytes(0);
+        log.setDelaySaturated(false);
+        log.setDynamicRenderFailed(false);
+        RequestLog savedLog = requestLogRepository.save(log);
+        long logsBefore = requestLogRepository.count();
+
+        String newPath = uniquePath("imex-replace-only");
+        UUID newId = UUID.randomUUID();
+        Map<String, Object> doc = packageWithEndpoint(newId, "GET", newPath, "{\"replaced\":true}");
+
+        ResponseEntity<Map<String, Object>> result =
+                client.post()
+                        .uri(imexBase() + "/import")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(
+                                Map.of(
+                                        "document",
+                                        doc,
+                                        "strategy",
+                                        "REPLACE",
+                                        "importSettings",
+                                        false,
+                                        "resolutions",
+                                        List.of()))
+                        .retrieve()
+                        .toEntity(JSON_MAP);
+
+        assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(requestLogRepository.count()).isEqualTo(logsBefore);
+        assertThat(requestLogRepository.findById(savedLog.getId())).isPresent();
+
+        ResponseEntity<MockEndpointResponse[]> listed =
+                client.get().uri(endpointsBase()).retrieve().toEntity(MockEndpointResponse[].class);
+        assertThat(listed.getBody()).isNotNull();
+        assertThat(listed.getBody())
+                .anySatisfy(
+                        ep -> {
+                            assertThat(ep.id()).isEqualTo(newId);
+                            assertThat(ep.path()).isEqualTo(newPath);
+                        });
+        assertThat(listed.getBody())
+                .noneSatisfy(ep -> assertThat(ep.id()).isEqualTo(seeded.id()));
     }
 
     @Test
     void replaceRollback() {
-        // RED until 11-06: assert REPLACE mid-batch failure leaves DB unchanged.
-        ResponseEntity<Map> response =
+        String keeperPath = uniquePath("imex-replace-keeper");
+        SeededEndpoint keeper =
+                seedEndpoint("GET", keeperPath, UUID.randomUUID().toString(), "{\"keeper\":true}");
+        int countBefore = endpointCount();
+
+        String validPath = uniquePath("imex-replace-valid");
+        String invalidPath = uniquePath("imex-replace-invalid");
+        String documentJson =
+                """
+                {
+                  "schemaVersion": 1,
+                  "exportedAt": "2026-07-23T09:00:00Z",
+                  "endpoints": [
+                    {
+                      "id": "%s",
+                      "method": "GET",
+                      "path": "%s",
+                      "priority": 5,
+                      "enabled": true,
+                      "config": {
+                        "description": "valid first",
+                        "responses": [
+                          {
+                            "id": "branch-ok",
+                            "name": "OK",
+                            "enabled": true,
+                            "isDefault": true,
+                            "statusCode": 200,
+                            "contentType": "application/json",
+                            "bodyMode": "static",
+                            "body": "{\\"ok\\":true}"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "id": "%s",
+                      "method": "GET",
+                      "path": "%s",
+                      "priority": 5,
+                      "enabled": true,
+                      "config": {
+                        "description": "invalid — no default branch",
+                        "responses": [
+                          {
+                            "id": "branch-bad",
+                            "name": "Bad",
+                            "enabled": true,
+                            "isDefault": false,
+                            "statusCode": 200,
+                            "contentType": "application/json",
+                            "bodyMode": "static",
+                            "body": "{\\"bad\\":true}"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+                """
+                        .formatted(
+                                UUID.randomUUID(),
+                                validPath,
+                                UUID.randomUUID(),
+                                invalidPath);
+
+        ResponseEntity<Map<String, Object>> response =
                 client.post()
                         .uri(imexBase() + "/import")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .body("{\"document\":{\"schemaVersion\":1,\"endpoints\":[]},"
-                                + "\"strategy\":\"REPLACE\",\"importSettings\":false,\"resolutions\":[]}")
-                        .retrieve()
-                        .toEntity(Map.class);
+                        .accept(MediaType.APPLICATION_PROBLEM_JSON)
+                        .body(
+                                "{\"document\":"
+                                        + documentJson
+                                        + ",\"strategy\":\"REPLACE\",\"importSettings\":false,\"resolutions\":[]}")
+                        .exchange(
+                                (req, res) ->
+                                        ResponseEntity.status(res.getStatusCode())
+                                                .body(res.bodyTo(JSON_MAP)));
 
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        Map<String, Object> problem = response.getBody();
+        assertThat(problem).isNotNull();
+        assertThat(problem.get("code")).isEqualTo("IMEX_VALIDATION");
+
+        assertThat(endpointCount()).isEqualTo(countBefore);
+        ResponseEntity<MockEndpointResponse> keeperAfter =
+                client.get()
+                        .uri(endpointsBase() + "/" + keeper.id())
+                        .retrieve()
+                        .toEntity(MockEndpointResponse.class);
+        assertThat(keeperAfter.getBody()).isNotNull();
+        assertThat(keeperAfter.getBody().config().responses().getFirst().body())
+                .isEqualTo("{\"keeper\":true}");
     }
 
     @Test
@@ -347,20 +618,146 @@ class ImportExportApiTest {
     }
 
     @Test
-    void preserveIdRoundTrip() throws IOException {
-        String packageJson = loadFixture("imex/valid-minimal.json");
-        ResponseEntity<Map> response =
+    void preserveIdRoundTrip() {
+        String path = uniquePath("imex-preserve-id");
+        String liveBody = "{\"preserve\":true}";
+        SeededEndpoint seeded = seedEndpoint("GET", path, UUID.randomUUID().toString(), liveBody);
+
+        ResponseEntity<Map<String, Object>> exported =
+                client.post()
+                        .uri(imexBase() + "/export")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(
+                                Map.of(
+                                        "endpointIds",
+                                        List.of(seeded.id().toString()),
+                                        "includeSettings",
+                                        false))
+                        .retrieve()
+                        .toEntity(JSON_MAP);
+
+        assertThat(exported.getBody()).isNotNull();
+        seedEndpoint(
+                "GET",
+                uniquePath("imex-preserve-wipe-extra"),
+                UUID.randomUUID().toString(),
+                "extra");
+
+        ResponseEntity<Map<String, Object>> imported =
                 client.post()
                         .uri(imexBase() + "/import")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .body("{\"document\":"
-                                + packageJson
-                                + ",\"strategy\":\"MERGE\",\"importSettings\":false,\"resolutions\":[]}")
+                        .body(
+                                Map.of(
+                                        "document",
+                                        exported.getBody(),
+                                        "strategy",
+                                        "REPLACE",
+                                        "importSettings",
+                                        false,
+                                        "resolutions",
+                                        List.of()))
                         .retrieve()
-                        .toEntity(Map.class);
+                        .toEntity(JSON_MAP);
 
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getBody()).isNotNull();
+        assertThat(imported.getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        ResponseEntity<MockEndpointResponse> got =
+                client.get()
+                        .uri(endpointsBase() + "/" + seeded.id())
+                        .retrieve()
+                        .toEntity(MockEndpointResponse.class);
+        assertThat(got.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(got.getBody()).isNotNull();
+        assertThat(got.getBody().id()).isEqualTo(seeded.id());
+        assertThat(got.getBody().path()).isEqualTo(path);
+
+        ResponseEntity<String> mockHit =
+                client.get().uri(mockBase() + path).retrieve().toEntity(String.class);
+        assertThat(mockHit.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(mockHit.getBody()).isEqualTo(liveBody);
+    }
+
+    @Test
+    void importSettingsFalse() {
+        client.put()
+                .uri(settingsBase())
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(
+                        new UpdateGlobalSettingsRequest(
+                                418, "{\"local\":\"teapot\"}", "application/json"))
+                .retrieve()
+                .toBodilessEntity();
+
+        String path = uniquePath("imex-settings-gate");
+        Map<String, Object> doc = packageWithEndpoint(UUID.randomUUID(), "GET", path, "{\"x\":1}");
+        doc.put(
+                "settings",
+                Map.of(
+                        "fallbackStatus",
+                        503,
+                        "fallbackBody",
+                        "{\"imported\":true}",
+                        "fallbackContentType",
+                        "application/json"));
+
+        ResponseEntity<Map<String, Object>> result =
+                client.post()
+                        .uri(imexBase() + "/import")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(
+                                Map.of(
+                                        "document",
+                                        doc,
+                                        "strategy",
+                                        "MERGE",
+                                        "importSettings",
+                                        false,
+                                        "resolutions",
+                                        List.of()))
+                        .retrieve()
+                        .toEntity(JSON_MAP);
+
+        assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(result.getBody()).isNotNull();
+        assertThat(result.getBody().get("settingsImported")).isEqualTo(false);
+
+        ResponseEntity<Map<String, Object>> settings =
+                client.get().uri(settingsBase()).retrieve().toEntity(JSON_MAP);
+        assertThat(settings.getBody()).isNotNull();
+        assertThat(settings.getBody().get("fallbackStatus")).isEqualTo(418);
+        assertThat(settings.getBody().get("fallbackBody")).isEqualTo("{\"local\":\"teapot\"}");
+    }
+
+    private static Map<String, Object> packageWithEndpoint(
+            UUID id, String method, String path, String body) {
+        Map<String, Object> branch = new HashMap<>();
+        branch.put("id", "branch-" + UUID.randomUUID());
+        branch.put("name", "OK");
+        branch.put("enabled", true);
+        branch.put("isDefault", true);
+        branch.put("statusCode", 200);
+        branch.put("contentType", "application/json");
+        branch.put("bodyMode", "static");
+        branch.put("body", body);
+
+        Map<String, Object> config = new HashMap<>();
+        config.put("description", "imex test");
+        config.put("responses", List.of(branch));
+
+        Map<String, Object> endpoint = new HashMap<>();
+        endpoint.put("id", id.toString());
+        endpoint.put("method", method);
+        endpoint.put("path", path);
+        endpoint.put("priority", 5);
+        endpoint.put("enabled", true);
+        endpoint.put("config", config);
+
+        Map<String, Object> document = new HashMap<>();
+        document.put("schemaVersion", 1);
+        document.put("exportedAt", "2026-07-23T09:00:00Z");
+        document.put("endpoints", List.of(endpoint));
+        return document;
     }
 
     private SeededEndpoint seedEndpoint(String method, String path, String branchId, String body) {
