@@ -139,7 +139,7 @@ Plans:
 
 **UI hint:** yes
 
-**Plans:** 8 plans
+**Plans:** 9 plans
 
 Plans:
 **Wave 1**
@@ -148,31 +148,35 @@ Plans:
 
 **Wave 2** *(blocked on 11-01)*
 
-- [ ] 11-02-PLAN.md — IMEX package DTOs + validation errors + max-bytes config
+- [ ] 11-02-PLAN.md — IMEX package DTOs and enums
 
 **Wave 3** *(blocked on 11-02)*
 
-- [ ] 11-03-PLAN.md — Export API — schemaVersion package + anonymize + selection
+- [ ] 11-03-PLAN.md — IMEX validation errors + max-bytes config
 
 **Wave 4** *(blocked on 11-03)*
 
-- [ ] 11-04-PLAN.md — Preview API — ID then path+method conflicts (read-only)
+- [ ] 11-04-PLAN.md — Export API — schemaVersion package + anonymize + selection
 
 **Wave 5** *(blocked on 11-04)*
 
-- [ ] 11-05-PLAN.md — Import commit — MERGE/REPLACE transactional + LIVE rebuild
+- [ ] 11-05-PLAN.md — Preview API — ID then path+method conflicts (read-only)
 
 **Wave 6** *(blocked on 11-05)*
 
-- [ ] 11-06-PLAN.md — UI client imex.ts + App nav /migration + list refetch
+- [ ] 11-06-PLAN.md — Import commit — MERGE/REPLACE transactional + LIVE rebuild
 
 **Wave 7** *(blocked on 11-06)*
 
-- [ ] 11-07-PLAN.md — ConfigMigrationPage — export/import UX per UI-SPEC
+- [ ] 11-07-PLAN.md — UI client imex.ts + App nav /migration + list refetch
 
 **Wave 8** *(blocked on 11-07)*
 
-- [ ] 11-08-PLAN.md — Phase gate — Vitest + RoundTrip IT + Playwright LIVE journey
+- [ ] 11-08-PLAN.md — ConfigMigrationPage — export/import UX per UI-SPEC
+
+**Wave 9** *(blocked on 11-08)*
+
+- [ ] 11-09-PLAN.md — Phase gate — Vitest + RoundTrip IT + Playwright LIVE journey
 
 ### Phase 12: OpenAPI 批量导入
 

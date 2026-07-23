@@ -19,8 +19,8 @@ created: 2026-07-23
 |----------|-------|
 | **Framework** | JUnit Jupiter 6 (surefire/failsafe); Vitest 4; Playwright 1.61 |
 | **Config file** | `pom.xml`; `mock-board-ui/vitest.config.ts`; `mock-board-ui/playwright.config.ts` |
-| **Quick run command** | `mvn -q -Dtest=ImportExportApiTest test` && `cd mock-board-ui && npm test -- ConfigMigrationPage` |
-| **Full suite command** | `mvn verify` && `cd mock-board-ui && npm test && npm run test:e2e` |
+| **Quick run command** | `./build.ps1 -q -Dtest=ImportExportApiTest test` && `cd mock-board-ui; npm test -- ConfigMigrationPage --run` |
+| **Full suite command** | Vitest → ApiTest/IT → Playwright (see phase gate 11-09) |
 | **Estimated runtime** | ~120–300 seconds (full); ~30–60s quick |
 
 ---
@@ -28,8 +28,8 @@ created: 2026-07-23
 ## Sampling Rate
 
 - **After every task commit:** Run targeted surefire/Vitest for touched surface
-- **After every plan wave:** Run `ImportExportApiTest` + `ConfigMigrationPage` Vitest
-- **Before `/gsd-verify-work`:** Full suite must be green (`mvn verify` + UI unit + Playwright imex)
+- **After every plan wave:** Run `ImportExportApiTest` + `ConfigMigrationPage` Vitest (from wave 8+)
+- **Before `/gsd-verify-work`:** Full suite must be green in order **Vitest → ApiTest/IT → Playwright**
 - **Max feedback latency:** 120 seconds (quick path)
 
 ---
@@ -38,15 +38,22 @@ created: 2026-07-23
 
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
-| 11-W0-01 | 00 | 0 | IMEX-01..05 | — | N/A | stubs | Wave 0 create test files | ❌ W0 | ⬜ pending |
-| 11-01-* | 01 | 1 | IMEX-01, IMEX-04 | V5 | schemaVersion gate + size limit | API | `mvn -Dtest=ImportExportApiTest#export* test` | ❌ W0 | ⬜ pending |
-| 11-02-* | 02 | 2 | IMEX-02, IMEX-03, D-10 | V5/V7 | transactional rollback; ProblemDetail | API | `mvn -Dtest=ImportExportApiTest#* test` | ❌ W0 | ⬜ pending |
-| 11-03-* | 03 | 3 | IMEX-05, D-09, D-13..16 | Accidental wipe | confirm「替换」UI-only | Vitest | `npm test -- ConfigMigrationPage` | ❌ W0 | ⬜ pending |
-| 11-04-* | 04 | 4 | D-17, SC-6 | — | LIVE rebuild after import | IT/E2E | `mvn -Dtest=ImportExportRoundTripIT test` + `npm run test:e2e -- imex.spec.ts` | ❌ W0 | ⬜ pending |
+| 11-01-T1 | 01 | 1 | IMEX-04 | — | golden fixtures | fixtures | `Test-Path src/test/resources/imex/*.json` | ❌ W0 | ⬜ pending |
+| 11-01-T2 | 01 | 1 | IMEX-01..05, D-18 | — | Nyquist stubs | stubs | stub file existence check | ❌ W0 | ⬜ pending |
+| 11-02-T1 | 02 | 2 | IMEX-04, D-04 | T-11-02 | schemaVersion DTO | compile | `./build.ps1 -q -DskipTests compile` | ❌ | ⬜ pending |
+| 11-03-T1 | 03 | 3 | IMEX-04, IMEX-05 | T-11-03/04 | ProblemDetail + max-bytes | compile | `./build.ps1 -q -DskipTests compile` | ❌ | ⬜ pending |
+| 11-04-T* | 04 | 4 | IMEX-01, IMEX-04 | T-11-05 | export schemaVersion | API | `./build.ps1 -q -Dtest=ImportExportApiTest#export* test` | ❌ W0 | ⬜ pending |
+| 11-05-T* | 05 | 5 | IMEX-03, IMEX-04 | T-11-03b/07 | preview read-only + size gate | API | `./build.ps1 -q -Dtest=ImportExportApiTest#preview*,rejectSchemaVersion test` | ❌ W0 | ⬜ pending |
+| 11-06-T* | 06 | 6 | IMEX-02, D-10, D-17 | T-11-09/13 | transactional REPLACE; LIVE rebuild | API | `./build.ps1 -q -Dtest=ImportExportApiTest#merge*,replace* test` | ❌ W0 | ⬜ pending |
+| 11-07-T* | 07 | 7 | IMEX-05, D-13 | T-11-06b | nav `/migration` + imex client | Vitest/tsc | `cd mock-board-ui; npx tsc --noEmit -p tsconfig.json; npm test -- App.smoke --run` | ❌ | ⬜ pending |
+| 11-08-T1 | 08 | 8 | IMEX-01, D-01..03 | — | Export Card UX | tsc | `cd mock-board-ui; npx tsc --noEmit -p tsconfig.json` | ❌ | ⬜ pending |
+| 11-08-T2 | 08 | 8 | IMEX-02/03/05, D-09 | T-11-09b | Import UX + D-09 Vitest | Vitest | `cd mock-board-ui; npm test -- ConfigMigrationPage --run` | ❌ W0 | ⬜ pending |
+| 11-09-T1 | 09 | 9 | IMEX-05, D-16, D-18 | — | Full ConfigMigrationPage suite | Vitest | `cd mock-board-ui; npm test -- ConfigMigrationPage --run` | ❌ W0 | ⬜ pending |
+| 11-09-T2 | 09 | 9 | D-17, D-18, SC-6 | T-11-16 | RoundTrip IT + Playwright (last) | IT/E2E | Vitest already green → `./build.ps1 -q verify` → `npm run test:e2e -- imex.spec.ts` | ❌ W0 | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
-*Planner must refine Task IDs to match actual PLAN.md task IDs after planning.*
+*Verify order for phase gate: Vitest → ApiTest/IT → Playwright.*
 
 ---
 
@@ -79,6 +86,7 @@ created: 2026-07-23
 - [ ] Wave 0 covers all MISSING references
 - [ ] No watch-mode flags
 - [ ] Feedback latency < 120s
+- [ ] Phase gate verify order: Vitest → ApiTest/IT → Playwright
 - [ ] `nyquist_compliant: true` set in frontmatter
 
 **Approval:** pending

@@ -416,18 +416,20 @@ Extend `GlobalExceptionHandler` for a dedicated `ImportValidationException`. [AS
 
 **If this table is empty:** N/A — assumptions listed above need planner/user acceptance only where they touch product feel (A7/A8).
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **Should REPLACE preview list endpoints that will be deleted (local-only)?**
+1. **Should REPLACE preview list endpoints that will be deleted (local-only)?** — **RESOLVED**
    - What we know: D-15 focuses on conflict columns for merge; replace deletes all endpoints.
-   - What's unclear: Whether UI must show “将删除本地 N 个端点” detail list.
-   - Recommendation: Show **count + optional collapsed list** (id/method/path), not full conflict actions for replace.
+   - **Decision:** Show **count only** via `PreviewResponse.localEndpointCount` in the REPLACE impact Alert (`全量替换将删除本地全部端点（共 {N} 个）…` per UI-SPEC). No per-endpoint delete list and no conflict-action rows for local-only endpoints. Optional collapsed id/method/path list is out of scope for this phase.
+   - Locked by: 11-UI-SPEC replace impact Alert; plans 11-05/11-06/11-08 (preview `localEndpointCount` + UI Alert).
 
-2. **Empty `settings` in file while `importSettings=true`?**
-   - Recommendation: Treat as “clear to defaults” vs reject—prefer **reject** if settings object null/missing when checkbox on; if object present with nulls, apply nulls as today GET empty allows. [ASSUMED]
+2. **Empty `settings` in file while `importSettings=true`?** — **RESOLVED**
+   - **Decision:** **Reject** the import/preview when `importSettings=true` and the package `settings` object is null/missing (`ImportValidationException` / IMEX_VALIDATION). If a settings object is present (including null field values), apply those values as the settings upsert does today. Do not silently clear to defaults.
+   - Locked by: plan 11-06 import commit action (reject path); D-08/D-11 checkbox gating.
 
-3. **Concurrent admin edits during import?**
-   - No auth/locking; last-writer-wins after transaction. Acceptable for v2.0 (no AUTH). Document race as known limitation.
+3. **Concurrent admin edits during import?** — **RESOLVED**
+   - **Decision:** No optimistic locking or admin mutex for IMEX. Last-writer-wins after the import `@Transactional` commit; `registry.rebuild()` runs post-commit. Acceptable for v2.0 (no AUTH). Document as a known limitation in SUMMARY/ops notes if useful; do not add locking in Phase 11.
+   - Locked by: existing admin open API model; D-10 transactional batch only (not cross-request isolation).
 
 ## Environment Availability
 
