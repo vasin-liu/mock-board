@@ -20,7 +20,7 @@
 
 - [x] **IMEX-01**: 用户可导出全部或选定 Mock 配置为版本化 JSON 文件（含端点、匹配规则、分支、故障配置）
 - [ ] **IMEX-02**: 用户可从 JSON 文件导入配置，支持「合并」与「全量替换」两种策略
-- [ ] **IMEX-03**: 导入前展示冲突预览（同名 path+method、ID 冲突），用户确认后执行
+- [x] **IMEX-03**: 导入前展示冲突预览（同名 path+method、ID 冲突），用户确认后执行
 - [x] **IMEX-04**: 导入/导出经 admin API 完成，导出文件格式有 schema 版本字段便于向前兼容
 - [x] **IMEX-05**: 导入导出操作在 UI 有明确成功/失败反馈及可恢复的校验错误信息
 
@@ -89,7 +89,7 @@
 | FAULT-08 | Phase 10 | Complete |
 | IMEX-01 | Phase 11 | Complete |
 | IMEX-02 | Phase 11 | Pending |
-| IMEX-03 | Phase 11 | Pending |
+| IMEX-03 | Phase 11 | Complete |
 | IMEX-04 | Phase 11 | Complete |
 | IMEX-05 | Phase 11 | Complete |
 | OAS-01 | Phase 12 | Pending |

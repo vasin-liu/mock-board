@@ -160,7 +160,7 @@ Plans:
 
 **Wave 5** *(blocked on 11-04)*
 
-- [ ] 11-05-PLAN.md — Preview API — ID then path+method conflicts (read-only)
+- [x] 11-05-PLAN.md — Preview API — ID then path+method conflicts (read-only)
 
 **Wave 6** *(blocked on 11-05)*
 
@@ -201,7 +201,7 @@ Plans:
 | 8. PostgreSQL 生产数据库 | v2.0 | 3/3 | Complete    | 2026-07-02 |
 | 9. GraalJS 脚本化响应 | v2.0 | 7/7 | Complete    | 2026-07-08 |
 | 10. 扩展故障注入 | v2.0 | 5/6 | In Progress|  |
-| 11. 配置导入导出 | v2.0 | 4/9 | In Progress|  |
+| 11. 配置导入导出 | v2.0 | 5/9 | In Progress|  |
 | 12. OpenAPI 批量导入 | v2.0 | 0/? | Not started | — |
 
 ## v1.0 Archive

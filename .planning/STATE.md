@@ -5,15 +5,15 @@ milestone_name: Production Power & Extensibility
 current_phase: 11
 current_phase_name: config-import-export
 status: executing
-stopped_at: Completed 11-04-PLAN.md
-last_updated: "2026-07-23T14:39:38.720Z"
+stopped_at: Completed 11-05-PLAN.md
+last_updated: "2026-07-23T15:03:11.679Z"
 last_activity: 2026-07-23
 last_activity_desc: Completed 11-03 (IMEX validation errors + max-bytes)
 progress:
   total_phases: 5
   completed_phases: 3
   total_plans: 25
-  completed_plans: 20
+  completed_plans: 21
   percent: 60
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-07-01)
 ## Current Position
 
 Phase: 11 (config-import-export) — EXECUTING
-Plan: 5 of 9
+Plan: 6 of 9
 Status: Ready to execute
 Last activity: 2026-07-23 — Completed 11-03 (IMEX validation errors + max-bytes)
 
@@ -60,6 +60,7 @@ Last activity: 2026-07-23 — Completed 11-03 (IMEX validation errors + max-byte
 | Phase 11 P02 | 8 min | 1 tasks | 13 files |
 | Phase 11-config-import-export P03 | 11 min | 1 tasks | 7 files |
 | Phase 11-config-import-export P04 | 11 min | 2 tasks | 3 files |
+| Phase 11-config-import-export P05 | 20 min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -87,6 +88,7 @@ Recent decisions affecting current work:
 - [Phase 11]: ImportValidationException carries optional code IMEX_VALIDATION or PAYLOAD_TOO_LARGE plus ErrorEntry path/message list — Mirrors OptimisticLockException code property pattern; UI maps errors[] for IMEX-05 recoverable validation
 - [Phase 11]: includeSettings null defaults to true; anonymize null/false preserves UUIDs (D-01/D-03) — Matches ExportRequest javadoc and CONTEXT defaults for backup vs share
 - [Phase 11]: Anonymize regenerates both endpoint UUID and every responses[].id (RESEARCH A3) — Share packages must not leak branch correlation ids
+- [Phase 11]: conflictKey uses local endpoint UUID; previewConflicts substitutes seeded UUID into fixture — Hibernate @GeneratedValue rejects assigned-id save; Resolution matching prefers local id
 
 ### Pending Todos
 
@@ -105,9 +107,9 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-**Stopped at:** Completed 11-04-PLAN.md
+**Stopped at:** Completed 11-05-PLAN.md
 
-Last session: 2026-07-23T14:39:38.704Z
+Last session: 2026-07-23T15:03:11.665Z
 Resume file: None
 
 ## Operator Next Steps
