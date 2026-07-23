@@ -100,7 +100,7 @@ Each task was committed atomically:
 1. **Task 1: RED/GREEN preview and schema ApiTests** - `c4b3b65` (test)
 2. **Task 2: previewPackage + POST /preview + size/schema gates** - `3ab0e74` (feat)
 
-**Plan metadata:** (docs commit follows)
+**Plan metadata:** `c8a7b76` (docs: complete plan)
 
 ## Files Created/Modified
 
