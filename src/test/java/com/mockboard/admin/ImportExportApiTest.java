@@ -2,6 +2,7 @@ package com.mockboard.admin;
 
 import com.mockboard.admin.dto.CreateMockEndpointRequest;
 import com.mockboard.admin.dto.MockEndpointCreateResponse;
+import com.mockboard.admin.dto.MockEndpointResponse;
 import com.mockboard.admin.dto.UpdateGlobalSettingsRequest;
 import com.mockboard.domain.MockConfig;
 import org.junit.jupiter.api.Test;
@@ -28,16 +29,20 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Wave 0 Nyquist skeleton for {@code /api/import-export} (D-18). Export cases encode D-01–D-04 /
- * IMEX-01 (green from 11-04). Preview/import bodies assert success contracts and stay RED
- * (404 / missing route) until 11-05 / 11-06.
+ * IMEX-01 (green from 11-04). Preview cases encode D-05–D-07 / IMEX-03–04 (green from 11-05).
+ * Import bodies stay RED until 11-06.
  *
  * <p><b>Seed UUID for conflict fixtures:</b> {@code 11111111-1111-4111-8111-111111111111} —
- * {@code conflict-id.json} uses this id; seed a local endpoint with the same UUID before
- * {@link #previewConflicts}. Seed path/method for PATH_METHOD conflict:
- * {@code GET /imex/seed-conflict} (see {@code conflict-path-method.json}).
+ * {@code conflict-id.json} uses this id; {@link #previewConflicts} substitutes the seeded local
+ * endpoint UUID into the fixture so ID conflict detection is exercised without assigned-id
+ * persistence. Seed path/method for PATH_METHOD conflict: {@code GET /imex/seed-conflict}
+ * (see {@code conflict-path-method.json}).
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class ImportExportApiTest {
+
+    /** Canonical id in {@code conflict-id.json}; replaced at runtime with a seeded local UUID. */
+    static final UUID CONFLICT_ID_SEED = UUID.fromString("11111111-1111-4111-8111-111111111111");
 
     private static final ParameterizedTypeReference<Map<String, Object>> JSON_MAP =
             new ParameterizedTypeReference<>() {
@@ -205,18 +210,88 @@ class ImportExportApiTest {
 
     @Test
     void previewConflicts() throws IOException {
-        String conflictId = loadFixture("imex/conflict-id.json");
-        ResponseEntity<Map> response =
+        SeededEndpoint seeded =
+                seedEndpoint(
+                        "GET",
+                        uniquePath("imex-conflict-id-local"),
+                        UUID.randomUUID().toString(),
+                        "{\"local\":true}");
+        int countBefore = endpointCount();
+
+        String conflictId =
+                loadFixture("imex/conflict-id.json")
+                        .replace(CONFLICT_ID_SEED.toString(), seeded.id().toString());
+        ResponseEntity<Map<String, Object>> response =
                 client.post()
                         .uri(imexBase() + "/preview")
                         .contentType(MediaType.APPLICATION_JSON)
                         .body("{\"document\":" + conflictId + ",\"strategy\":\"MERGE\"}")
                         .retrieve()
-                        .toEntity(Map.class);
+                        .toEntity(JSON_MAP);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getBody()).isNotNull();
-        assertThat(response.getBody().get("conflicts")).isNotNull();
+        Map<String, Object> body = response.getBody();
+        assertThat(body).isNotNull();
+
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> conflicts = (List<Map<String, Object>>) body.get("conflicts");
+        assertThat(conflicts).isNotEmpty();
+        assertThat(conflicts)
+                .anySatisfy(
+                        row -> {
+                            assertThat(row.get("type")).isEqualTo("ID");
+                            assertThat(row.get("defaultAction")).isEqualTo("OVERWRITE");
+                            assertThat(row.get("incomingId")).isEqualTo(seeded.id().toString());
+                            assertThat(row.get("localId")).isEqualTo(seeded.id().toString());
+                        });
+
+        assertThat(endpointCount()).isEqualTo(countBefore);
+    }
+
+    @Test
+    void previewPathMethodConflict() throws IOException {
+        seedEndpoint("GET", "/imex/seed-conflict", UUID.randomUUID().toString(), "{\"local\":true}");
+        int countBefore = endpointCount();
+
+        String fixture = loadFixture("imex/conflict-path-method.json");
+        ResponseEntity<Map<String, Object>> response =
+                client.post()
+                        .uri(imexBase() + "/preview")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"document\":" + fixture + ",\"strategy\":\"MERGE\"}")
+                        .retrieve()
+                        .toEntity(JSON_MAP);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        Map<String, Object> body = response.getBody();
+        assertThat(body).isNotNull();
+
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> conflicts = (List<Map<String, Object>>) body.get("conflicts");
+        assertThat(conflicts)
+                .anySatisfy(row -> assertThat(row.get("type")).isEqualTo("PATH_METHOD"));
+        assertThat(endpointCount()).isEqualTo(countBefore);
+    }
+
+    @Test
+    void previewReplaceReportsLocalCount() throws IOException {
+        seedEndpoint("GET", uniquePath("imex-preview-replace"), UUID.randomUUID().toString(), "x");
+        int localCount = endpointCount();
+
+        String packageJson = loadFixture("imex/valid-minimal.json");
+        ResponseEntity<Map<String, Object>> response =
+                client.post()
+                        .uri(imexBase() + "/preview")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"document\":" + packageJson + ",\"strategy\":\"REPLACE\"}")
+                        .retrieve()
+                        .toEntity(JSON_MAP);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        Map<String, Object> body = response.getBody();
+        assertThat(body).isNotNull();
+        assertThat(body.get("localEndpointCount")).isEqualTo(localCount);
+        assertThat(endpointCount()).isEqualTo(localCount);
     }
 
     @Test
@@ -254,14 +329,21 @@ class ImportExportApiTest {
     @Test
     void rejectSchemaVersion() throws IOException {
         String unsupported = loadFixture("imex/unsupported-schema.json");
-        var status =
+        ResponseEntity<Map<String, Object>> response =
                 client.post()
                         .uri(imexBase() + "/preview")
                         .contentType(MediaType.APPLICATION_JSON)
+                        .accept(MediaType.APPLICATION_PROBLEM_JSON)
                         .body("{\"document\":" + unsupported + ",\"strategy\":\"MERGE\"}")
-                        .exchange((req, res) -> res.getStatusCode());
+                        .exchange(
+                                (req, res) ->
+                                        ResponseEntity.status(res.getStatusCode())
+                                                .body(res.bodyTo(JSON_MAP)));
 
-        assertThat(status).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        Map<String, Object> problem = response.getBody();
+        assertThat(problem).isNotNull();
+        assertThat(problem.get("code")).isEqualTo("IMEX_VALIDATION");
     }
 
     @Test
@@ -282,6 +364,30 @@ class ImportExportApiTest {
     }
 
     private SeededEndpoint seedEndpoint(String method, String path, String branchId, String body) {
+        MockConfig config = seedConfig("imex export seed", branchId, body);
+        CreateMockEndpointRequest request = new CreateMockEndpointRequest(method, path, config, 5, true);
+        ResponseEntity<MockEndpointCreateResponse> created =
+                client.post()
+                        .uri(endpointsBase())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(request)
+                        .retrieve()
+                        .toEntity(MockEndpointCreateResponse.class);
+        assertThat(created.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(created.getBody()).isNotNull();
+        UUID id = created.getBody().endpoint().id();
+        return new SeededEndpoint(id, path);
+    }
+
+    private int endpointCount() {
+        ResponseEntity<MockEndpointResponse[]> response =
+                client.get().uri(endpointsBase()).retrieve().toEntity(MockEndpointResponse[].class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isNotNull();
+        return response.getBody().length;
+    }
+
+    private static MockConfig seedConfig(String description, String branchId, String body) {
         MockConfig.ResponseBranch branch =
                 new MockConfig.ResponseBranch(
                         branchId,
@@ -301,19 +407,7 @@ class ImportExportApiTest {
                         null,
                         null,
                         null);
-        MockConfig config = new MockConfig("imex export seed", List.of(branch), null, null, null, null, null);
-        CreateMockEndpointRequest request = new CreateMockEndpointRequest(method, path, config, 5, true);
-        ResponseEntity<MockEndpointCreateResponse> created =
-                client.post()
-                        .uri(endpointsBase())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .body(request)
-                        .retrieve()
-                        .toEntity(MockEndpointCreateResponse.class);
-        assertThat(created.getStatusCode()).isEqualTo(HttpStatus.CREATED);
-        assertThat(created.getBody()).isNotNull();
-        UUID id = created.getBody().endpoint().id();
-        return new SeededEndpoint(id, path);
+        return new MockConfig(description, List.of(branch), null, null, null, null, null);
     }
 
     private static String uniquePath(String prefix) {
