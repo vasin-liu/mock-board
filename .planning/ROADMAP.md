@@ -212,7 +212,7 @@ Plans:
 
 **Wave 4** *(blocked on 12-04)*
 
-- [ ] 12-05-PLAN.md — Import commit — SKIP/OVERWRITE transactional + LIVE rebuild
+- [x] 12-05-PLAN.md — Import commit — SKIP/OVERWRITE transactional + LIVE rebuild
 
 **Wave 5** *(blocked on 12-05)*
 
@@ -234,7 +234,7 @@ Plans:
 | 9. GraalJS 脚本化响应 | v2.0 | 7/7 | Complete    | 2026-07-08 |
 | 10. 扩展故障注入 | v2.0 | 5/6 | In Progress|  |
 | 11. 配置导入导出 | v2.0 | 9/9 | Complete    | 2026-07-24 |
-| 12. OpenAPI 批量导入 | v2.0 | 4/8 | In Progress|  |
+| 12. OpenAPI 批量导入 | v2.0 | 5/8 | In Progress|  |
 
 ## v1.0 Archive
 

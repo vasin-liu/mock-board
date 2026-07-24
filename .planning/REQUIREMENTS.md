@@ -44,7 +44,7 @@
 - [x] **OAS-01**: 用户可上传或粘贴 OpenAPI 3.x JSON/YAML，系统解析并批量生成 Mock 端点草稿
 - [x] **OAS-02**: 生成结果包含 method、path、示例响应状态码及基于 schema 的示例 body（静态或模板）
 - [x] **OAS-03**: 导入前用户可勾选要生成的 path/operation，避免一次导入过多端点
-- [ ] **OAS-04**: 生成端点写入数据库后即时生效；与手动创建的端点无差别可编辑
+- [x] **OAS-04**: 生成端点写入数据库后即时生效；与手动创建的端点无差别可编辑
 - [x] **OAS-05**: 不支持的 OpenAPI 特性（callbacks、webhooks、非 HTTP）明确跳过并提示
 
 ## Future Requirements
@@ -95,7 +95,7 @@
 | OAS-01 | Phase 12 | Complete |
 | OAS-02 | Phase 12 | Complete |
 | OAS-03 | Phase 12 | Complete |
-| OAS-04 | Phase 12 | Pending |
+| OAS-04 | Phase 12 | Complete |
 | OAS-05 | Phase 12 | Complete |
 
 **Coverage:**
