@@ -398,7 +398,7 @@ Per `.cursor/rules/automated-testing.mdc` and CONTEXT D-22 — **behavior** requ
 
 | Layer | Must cover |
 |-------|------------|
-| Vitest + RTL | Nav/route render `OpenAPI 导入`; Tabs 上传/粘贴; accept hint for yaml; preview shows method/path/operationId/status columns; default all selected; tag group「未分组」; conflict「已存在」+ default「跳过」; success summary three counts stay on page; ProblemDetail error Alert; unsupported Alert expandable |
+| Vitest + RTL | Nav/route render `OpenAPI 导入`; Tabs 上传/粘贴; accept hint for yaml; preview shows method/path/operationId/status columns; default all selected; tag group「未分组」; group header checkbox toggles all ops in tag/未分组 with indeterminate when partial (Rule 6 / D-06); document change after preview clears table/warnings until 解析预览 again (Rule 4); conflict「已存在」+ default「跳过」; success summary three counts stay on page; ProblemDetail error Alert; unsupported Alert expandable |
 | Playwright | ≥1 journey: upload **or** paste → 解析预览 → 确认导入 → call mock plane verifies LIVE |
 
 Visual style (Card chrome, Tag hues) = human UI-SPEC sign-off only.
