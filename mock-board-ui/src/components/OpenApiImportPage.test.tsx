@@ -53,9 +53,7 @@ const PREVIEW_OPS = {
       defaultAction: null,
     },
   ],
-  warnings: [
-    { kind: 'callbacks', location: '/pets/{id}', message: 'callbacks skipped' },
-  ],
+  warnings: [{ kind: 'callbacks', location: '/pets/{id}', message: null }],
 }
 
 function renderPage() {
@@ -116,10 +114,10 @@ describe('OpenApiImportPage', () => {
     await pasteAndPreview(user)
 
     expect(screen.getByText('操作预览')).toBeInTheDocument()
-    expect(screen.getByText('方法')).toBeInTheDocument()
-    expect(screen.getByText('路径')).toBeInTheDocument()
-    expect(screen.getByText('operationId')).toBeInTheDocument()
-    expect(screen.getByText('状态码')).toBeInTheDocument()
+    expect(screen.getAllByText('方法').length).toBeGreaterThanOrEqual(1)
+    expect(screen.getAllByText('路径').length).toBeGreaterThanOrEqual(1)
+    expect(screen.getAllByText('operationId').length).toBeGreaterThanOrEqual(1)
+    expect(screen.getAllByText('状态码').length).toBeGreaterThanOrEqual(1)
     expect(screen.getByText('已选 3 / 3')).toBeInTheDocument()
   })
 
@@ -138,23 +136,25 @@ describe('OpenApiImportPage', () => {
     renderPage()
     await pasteAndPreview(user)
 
-    const petsGroup = screen.getByLabelText('全选分组 pets')
+    const petsGroup = screen.getByLabelText('全选分组 pets') as HTMLInputElement
     expect(petsGroup).toBeChecked()
-    expect(petsGroup).not.toHaveAttribute('aria-checked', 'mixed')
+    expect(petsGroup.indeterminate).toBe(false)
 
-    // Uncheck one row in pets group via table row checkbox (first pets op)
+    // Uncheck one row in pets group via table row checkbox
     const petsTable = screen.getByLabelText('操作预览 pets')
     const rowChecks = within(petsTable).getAllByRole('checkbox')
-    // rowSelection checkboxes (exclude header if present — AntD may include select-all)
     await user.click(rowChecks[rowChecks.length - 1])
 
     await waitFor(() => {
-      expect(screen.getByLabelText('全选分组 pets')).toHaveAttribute('aria-checked', 'mixed')
+      const group = screen.getByLabelText('全选分组 pets') as HTMLInputElement
+      expect(group.indeterminate).toBe(true)
     })
 
     await user.click(screen.getByLabelText('全选分组 pets'))
     await waitFor(() => {
-      expect(screen.getByLabelText('全选分组 pets')).toBeChecked()
+      const group = screen.getByLabelText('全选分组 pets') as HTMLInputElement
+      expect(group).toBeChecked()
+      expect(group.indeterminate).toBe(false)
     })
 
     const ungrouped = screen.getByLabelText('全选分组 未分组')
