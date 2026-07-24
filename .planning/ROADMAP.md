@@ -224,7 +224,7 @@ Plans:
 
 **Wave 7** *(blocked on 12-07)*
 
-- [ ] 12-08-PLAN.md — Phase gate — LiveIT + Playwright OAS journey + suite green
+- [x] 12-08-PLAN.md — Phase gate — LiveIT + Playwright OAS journey + suite green
 
 ## Progress (v2.0)
 
@@ -234,7 +234,7 @@ Plans:
 | 9. GraalJS 脚本化响应 | v2.0 | 7/7 | Complete    | 2026-07-08 |
 | 10. 扩展故障注入 | v2.0 | 5/6 | In Progress|  |
 | 11. 配置导入导出 | v2.0 | 9/9 | Complete    | 2026-07-24 |
-| 12. OpenAPI 批量导入 | v2.0 | 7/8 | In Progress|  |
+| 12. OpenAPI 批量导入 | v2.0 | 8/8 | Complete   | 2026-07-24 |
 
 ## v1.0 Archive
 

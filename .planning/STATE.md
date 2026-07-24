@@ -4,17 +4,17 @@ milestone: v2.0
 milestone_name: Production Power & Extensibility
 current_phase: 12
 current_phase_name: openapi
-status: executing
-stopped_at: Completed 12-07-PLAN.md
-last_updated: "2026-07-24T15:40:57.051Z"
+status: verifying
+stopped_at: Completed 12-08-PLAN.md
+last_updated: "2026-07-24T16:11:47.738Z"
 last_activity: 2026-07-24
 last_activity_desc: Phase 12 execution started
 progress:
   total_phases: 5
-  completed_phases: 4
+  completed_phases: 5
   total_plans: 33
-  completed_plans: 32
-  percent: 80
+  completed_plans: 33
+  percent: 100
 ---
 
 # Project State
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-07-01)
 
 Phase: 12 (openapi) — EXECUTING
 Plan: 8 of 8
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-07-24 — Phase 12 execution started
 
 ## Performance Metrics
@@ -72,6 +72,7 @@ Last activity: 2026-07-24 — Phase 12 execution started
 | Phase 12-openapi P05 | 50 min | 2 tasks | 5 files |
 | Phase 12-openapi P06 | 7 min | 2 tasks | 5 files |
 | Phase 12-openapi P07 | 10 min | 2 tasks | 2 files |
+| Phase 12-openapi P08 | 26 min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -118,6 +119,8 @@ Recent decisions affecting current work:
 - [Phase 12-openapi]: findAllByMethodAndPath for OAS conflict detect; Jackson-2 JsonNode examples via toString in writeCompact — File H2 duplicates + swagger-parser Jackson 2 isolation
 - [Phase 12-openapi]: Stub OpenApiImportPage Title-only until 12-07; keep AppShell / refetch for D-04 — Plan 12-06 wires nav+client only; full wizard is 12-07; list freshness already handled by pathname === /
 - [Phase 12-openapi]: OpenApiImportPage groups by first tag; AntD Alert title; Rule 4 invalidate — Avoids multi-tag duplicate keys; AntD 6 deprecates message; UI-SPEC Rule 4
+- [Phase 12-openapi]: LiveIT OVERWRITE-if-exists for file H2 /pets residue — Ensures fixture Fluffy body is asserted on mock plane after prior runs
+- [Phase 12-openapi]: E2E clears /pets via admin DELETE before paste journey — AntD Select OVERWRITE option not reliably visible in Playwright
 
 ### Pending Todos
 
@@ -136,9 +139,9 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-**Stopped at:** Completed 12-07-PLAN.md
+**Stopped at:** Completed 12-08-PLAN.md
 
-Last session: 2026-07-24T15:40:38.029Z
+Last session: 2026-07-24T16:11:47.726Z
 Resume file: None
 
 ## Operator Next Steps
