@@ -16,5 +16,6 @@ public class SpaFallbackConfig implements WebMvcConfigurer {
         registry.addViewController("/logs").setViewName("forward:/index.html");
         registry.addViewController("/settings").setViewName("forward:/index.html");
         registry.addViewController("/migration").setViewName("forward:/index.html");
+        registry.addViewController("/openapi").setViewName("forward:/index.html");
     }
 }

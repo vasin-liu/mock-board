@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-import { CloudSyncOutlined, FileTextOutlined, SettingOutlined } from '@ant-design/icons'
+import {
+  ApiOutlined,
+  CloudSyncOutlined,
+  FileTextOutlined,
+  SettingOutlined,
+} from '@ant-design/icons'
 import { App as AntApp, Flex, Layout, Menu, Typography } from 'antd'
 import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router-dom'
 import './App.css'
@@ -13,6 +18,7 @@ import { EndpointTable } from './components/EndpointTable'
 import { CallLogsPage } from './components/CallLogsPage'
 import { ConfigMigrationPage } from './components/ConfigMigrationPage'
 import { GlobalFallbackSettings } from './components/GlobalFallbackSettings'
+import { OpenApiImportPage } from './components/OpenApiImportPage'
 
 const { Content, Header } = Layout
 
@@ -100,9 +106,11 @@ function AppShell() {
       ? '/settings'
       : location.pathname === '/logs'
         ? '/logs'
-        : location.pathname === '/migration'
-          ? '/migration'
-          : '/'
+        : location.pathname === '/openapi'
+          ? '/openapi'
+          : location.pathname === '/migration'
+            ? '/migration'
+            : '/'
 
   return (
     <Layout style={{ minHeight: '100vh', background: '#f5f5f5' }}>
@@ -116,6 +124,11 @@ function AppShell() {
               key: '/migration',
               icon: <CloudSyncOutlined />,
               label: <Link to="/migration">配置迁移</Link>,
+            },
+            {
+              key: '/openapi',
+              icon: <ApiOutlined />,
+              label: <Link to="/openapi">OpenAPI 导入</Link>,
             },
             {
               key: '/logs',
@@ -137,6 +150,7 @@ function AppShell() {
             element={<EndpointsPage data={data} loading={loading} refetch={refetch} />}
           />
           <Route path="/migration" element={<ConfigMigrationPage />} />
+          <Route path="/openapi" element={<OpenApiImportPage />} />
           <Route path="/logs" element={<CallLogsPage />} />
           <Route path="/settings" element={<GlobalFallbackSettings />} />
         </Routes>
