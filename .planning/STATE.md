@@ -119,13 +119,12 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-**Stopped at:** Phase 12 UI-SPEC approved
+**Stopped at:** Phase 12 planning complete — 8 plans ready
 
-Last session: 2026-07-24T10:18:54.141Z
-Resume file: .planning/phases/12-openapi/12-UI-SPEC.md
+Last session: 2026-07-24T10:50:00.000Z
+Resume file: .planning/phases/12-openapi/12-01-PLAN.md
 
 ## Operator Next Steps
 
-- Run `/gsd-verify-work 11` — phase gate greens complete
-- Optional: human UI-SPEC visual sign-off for「配置迁移」layout
-- Then `/gsd-complete-milestone` or next phase planning as appropriate
+- `/clear` then `/gsd-execute-phase 12` — run all 8 OpenAPI import plans
+- Optional: `/gsd-review --phase 12 --all` — peer review plans before execute
