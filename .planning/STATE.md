@@ -4,9 +4,9 @@ milestone: v2.0
 milestone_name: Production Power & Extensibility
 current_phase: 12
 current_phase_name: OpenAPI 批量导入
-status: verifying
+status: ready_to_plan
 stopped_at: Completed 11-09-PLAN.md
-last_updated: "2026-07-24T06:51:38.570Z"
+last_updated: "2026-07-24T06:54:09.718Z"
 last_activity: 2026-07-24
 last_activity_desc: Phase 11 complete, transitioned to Phase 12
 progress:
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-07-01)
 
 Phase: 12 — OpenAPI 批量导入
 Plan: Not started
-Status: Phase complete — ready for verification
+Status: ready_to_plan
 Last activity: 2026-07-24 — Phase 11 complete, transitioned to Phase 12
 
 ## Performance Metrics

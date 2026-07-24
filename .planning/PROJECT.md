@@ -33,10 +33,11 @@ mock-board 是一个面向开发团队和 QA 的第三方接口模拟与响应�
 - ✓ 配置持久化 H2 + JPA/Flyway 抽象，PostgreSQL 验证 —— v1.0 (Phase 1)
 - ✓ 保存即生效 + 并发安全快照切换 —— v1.0 (Phase 2–4)
 - ✓ 调用日志与命中归因 UI —— v1.0 (Phase 7)
+- ✓ 配置导入导出（版本化 JSON、合并/替换、冲突预览）—— v2.0 (Phase 11): Validated in Phase 11: config-import-export
 
 ### Active
 
-(v2.0 — see `.planning/REQUIREMENTS.md` for scoped REQ-IDs)
+(v2.0 — see `.planning/REQUIREMENTS.md` for scoped REQ-IDs; IMEX-01..05 validated)
 
 ### Out of Scope
 
