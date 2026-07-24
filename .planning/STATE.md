@@ -5,15 +5,15 @@ milestone_name: Production Power & Extensibility
 current_phase: 12
 current_phase_name: openapi
 status: executing
-stopped_at: Completed 12-02-PLAN.md
-last_updated: "2026-07-24T12:45:52.111Z"
+stopped_at: Completed 12-03-PLAN.md
+last_updated: "2026-07-24T13:26:59.426Z"
 last_activity: 2026-07-24
 last_activity_desc: Phase 12 execution started
 progress:
   total_phases: 5
   completed_phases: 4
   total_plans: 33
-  completed_plans: 27
+  completed_plans: 28
   percent: 80
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-07-01)
 ## Current Position
 
 Phase: 12 (openapi) — EXECUTING
-Plan: 3 of 8
+Plan: 4 of 8
 Status: Ready to execute
 Last activity: 2026-07-24 — Phase 12 execution started
 
@@ -67,6 +67,7 @@ Last activity: 2026-07-24 — Phase 12 execution started
 | Phase 11-config-import-export P09 | 38min | 2 tasks | 6 files |
 | Phase 12-openapi P01 | 14 min | 2 tasks | 12 files |
 | Phase 12-openapi P02 | 18 min | 2 tasks | 11 files |
+| Phase 12-openapi P03 | 27min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -107,6 +108,7 @@ Recent decisions affecting current work:
 - [Phase 12]: swagger-parser 2.1.45 coexists with springdoc jakarta swagger-core — dependency:tree green without dependencyManagement alignment
 - [Phase 12-openapi]: Sniff with tools.jackson JSON + SnakeYAML before OpenAPIParser — Keeps swagger Jackson 2 isolated to parser; D-19 sniff before conversion
 - [Phase 12-openapi]: safelyResolveURL empty allowList + hard-fail external ref messages — SSRF A1: no readLocation; unresolved http(s) refs fail preview without network
+- [Phase 12-openapi]: Non-JSON schema-only MediaTypes yield empty body; default branch prefers literal 200 then first 2xx; soft-warn kind 非 HTTP for ws/wss — Locks RESEARCH Q2 + D-09 preference + UI-SPEC Alert kind for OAS-05
 
 ### Pending Todos
 
@@ -125,9 +127,9 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-**Stopped at:** Completed 12-02-PLAN.md
+**Stopped at:** Completed 12-03-PLAN.md
 
-Last session: 2026-07-24T12:45:47.144Z
+Last session: 2026-07-24T13:26:59.089Z
 Resume file: None
 
 ## Operator Next Steps
