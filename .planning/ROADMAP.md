@@ -17,7 +17,7 @@
 - [x] **Phase 9: GraalJS 脚本化响应** — 沙箱 JS 动态响应 + Monaco 编辑器 + 失败可诊断 (completed 2026-07-08)
 - [x] **Phase 10: 扩展故障注入** — 超时、连接重置、畸形响应，异步不阻塞 (completed 2026-07-21)
 - [x] **Phase 11: 配置导入导出** — 版本化 JSON、合并/替换、冲突预览 (completed 2026-07-24)
-- [ ] **Phase 12: OpenAPI 批量导入** — OpenAPI 3.x 解析，选择性生成端点草稿
+- [x] **Phase 12: OpenAPI 批量导入** — OpenAPI 3.x 解析，选择性生成端点草稿 (completed 2026-07-24)
 
 ## Phase Details
 
@@ -194,7 +194,7 @@ Plans:
 
 **UI hint:** yes
 
-**Plans:** 8 plans
+**Plans:** 8/8 plans complete
 
 Plans:
 **Wave 1**
@@ -234,7 +234,7 @@ Plans:
 | 9. GraalJS 脚本化响应 | v2.0 | 7/7 | Complete    | 2026-07-08 |
 | 10. 扩展故障注入 | v2.0 | 5/6 | In Progress|  |
 | 11. 配置导入导出 | v2.0 | 9/9 | Complete    | 2026-07-24 |
-| 12. OpenAPI 批量导入 | v2.0 | 8/8 | Complete   | 2026-07-24 |
+| 12. OpenAPI 批量导入 | v2.0 | 8/8 | Complete    | 2026-07-24 |
 
 ## v1.0 Archive
 
