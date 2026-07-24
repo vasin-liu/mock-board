@@ -19,6 +19,8 @@ import org.springframework.web.client.RestClient;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -28,7 +30,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Admin OpenAPI import API tests (D-22 / OAS-01..05).
  *
- * <p>Preview (12-04): {@code POST /api/openapi/preview}. Import commit stubs stay 404 until 12-05.
+ * <p>Preview (12-04): {@code POST /api/openapi/preview}. Import commit (12-05):
+ * {@code POST /api/openapi/import} with selection filter + SKIP/OVERWRITE (D-13–D-16, D-21).
  *
  * <p><b>Conflict seed path:</b> {@code GET /openapi/seed-conflict} — used by
  * {@link #conflictAnnotate}; document the same method+path in the preview fixture (JSON comments
@@ -136,22 +139,105 @@ class OpenApiImportApiTest {
     }
 
     @Test
-    void importSubset() throws IOException {
-        String content = loadFixture("openapi/petstore-mini.json");
-        assertThat(postImport(content).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    void importSubset() {
+        String selectedPath = uniquePath("oas-subset-sel");
+        String unselectedPath = uniquePath("oas-subset-skip");
+        String content = twoGetOpsDocument(selectedPath, unselectedPath, "{\"subset\":true}", "{\"other\":true}");
+
+        List<Map<String, Object>> selections = new ArrayList<>();
+        selections.add(selection("GET " + selectedPath, true, null));
+        selections.add(selection("GET " + unselectedPath, false, null));
+
+        int countBefore = endpointCount();
+        ResponseEntity<Map<String, Object>> response = postImport(content, selections);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        Map<String, Object> body = response.getBody();
+        assertThat(body).isNotNull();
+        // created for new selected; unselected ops are ignored (not conflict-skipped)
+        assertThat(body.get("created")).isEqualTo(1);
+        assertThat(body.get("overwritten")).isEqualTo(0);
+        assertThat(body.get("skipped")).isEqualTo(0);
+
+        assertThat(endpointCount()).isEqualTo(countBefore + 1);
+        assertThat(findEndpoints("GET", selectedPath)).hasSize(1);
+        MockEndpointResponse created = findEndpoints("GET", selectedPath).getFirst();
+        assertThat(created.config()).isNotNull();
+        assertThat(created.config().responses()).isNotEmpty();
+        assertThat(created.config().responses().getFirst().body()).contains("subset");
+
+        assertThat(findEndpoints("GET", unselectedPath)).isEmpty();
     }
 
     @Test
-    void conflictSkipOverwrite() throws IOException {
-        // Seed GET /openapi/seed-conflict before assert when 12-05 lands
-        String content = loadFixture("openapi/petstore-mini.json");
-        assertThat(postImport(content).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    void conflictSkipOverwrite() {
+        // SKIP leaves prior body (D-13); unselected not involved
+        String skipPath = uniquePath("oas-conflict-skip");
+        String localSkipBody = "{\"local\":\"skip\"}";
+        SeededEndpoint skipSeed =
+                seedEndpoint(CONFLICT_METHOD, skipPath, UUID.randomUUID().toString(), localSkipBody);
+        String skipDoc =
+                singleGetOpDocument(skipPath, "{\"imported\":\"skip\"}");
+
+        ResponseEntity<Map<String, Object>> skipResponse =
+                postImport(skipDoc, List.of(selection("GET " + skipPath, true, "SKIP")));
+
+        assertThat(skipResponse.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(skipResponse.getBody()).isNotNull();
+        assertThat(skipResponse.getBody().get("created")).isEqualTo(0);
+        assertThat(skipResponse.getBody().get("overwritten")).isEqualTo(0);
+        assertThat(skipResponse.getBody().get("skipped")).isEqualTo(1);
+
+        MockEndpointResponse afterSkip = getEndpoint(skipSeed.id());
+        assertThat(afterSkip.id()).isEqualTo(skipSeed.id());
+        assertThat(afterSkip.config().responses().getFirst().body()).isEqualTo(localSkipBody);
+
+        // OVERWRITE replaces config and keeps UUID (D-14, D-15)
+        String owPath = uniquePath("oas-conflict-ow");
+        String localOwBody = "{\"local\":\"ow\"}";
+        SeededEndpoint owSeed =
+                seedEndpoint(CONFLICT_METHOD, owPath, UUID.randomUUID().toString(), localOwBody);
+        String owDoc = singleGetOpDocument(owPath, "{\"imported\":\"overwrite\"}");
+
+        ResponseEntity<Map<String, Object>> owResponse =
+                postImport(owDoc, List.of(selection("GET " + owPath, true, "OVERWRITE")));
+
+        assertThat(owResponse.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(owResponse.getBody()).isNotNull();
+        assertThat(owResponse.getBody().get("created")).isEqualTo(0);
+        assertThat(owResponse.getBody().get("overwritten")).isEqualTo(1);
+        assertThat(owResponse.getBody().get("skipped")).isEqualTo(0);
+
+        MockEndpointResponse afterOw = getEndpoint(owSeed.id());
+        assertThat(afterOw.id()).isEqualTo(owSeed.id());
+        assertThat(afterOw.config().responses().getFirst().body()).contains("overwrite");
     }
 
     @Test
-    void rollbackOnFailure() throws IOException {
-        String content = loadFixture("openapi/petstore-mini.json");
-        assertThat(postImport(content).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    void rollbackOnFailure() {
+        // First op valid; second path fails PathPatternClassifier (unclosed '{') → whole batch
+        // rolls back (D-16). Same validate-before-write chain as BranchConfigValidator.
+        String okPath = uniquePath("oas-rb-ok");
+        String badPath = "/openapi/rb-bad-" + UUID.randomUUID() + "-{";
+        String content =
+                twoGetOpsDocument(okPath, badPath, "{\"ok\":true}", "{\"bad\":true}");
+
+        int countBefore = endpointCount();
+        ResponseEntity<Map<String, Object>> response =
+                postImport(
+                        content,
+                        List.of(
+                                selection("GET " + okPath, true, null),
+                                selection("GET " + badPath, true, null)));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        Map<String, Object> problem = response.getBody();
+        assertThat(problem).isNotNull();
+        assertThat(problem.get("code")).isIn("IMEX_VALIDATION", "OAS_VALIDATION");
+
+        assertThat(endpointCount()).isEqualTo(countBefore);
+        assertThat(findEndpoints("GET", okPath)).isEmpty();
+        assertThat(findEndpoints("GET", badPath)).isEmpty();
     }
 
     @Test
@@ -247,16 +333,102 @@ class OpenApiImportApiTest {
                                         .body(res.bodyTo(JSON_MAP)));
     }
 
-    private ResponseEntity<Map<String, Object>> postImport(String content) {
+    private ResponseEntity<Map<String, Object>> postImport(
+            String content, List<Map<String, Object>> selections) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("content", content);
+        body.put("selections", selections);
         return client.post()
                 .uri(openApiBase() + "/import")
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON, MediaType.APPLICATION_PROBLEM_JSON)
-                .body(Map.of("content", content, "selections", Map.of()))
+                .body(body)
                 .exchange(
                         (req, res) ->
                                 ResponseEntity.status(res.getStatusCode())
                                         .body(res.bodyTo(JSON_MAP)));
+    }
+
+    private static Map<String, Object> selection(String key, boolean selected, String action) {
+        Map<String, Object> row = new HashMap<>();
+        row.put("key", key);
+        row.put("selected", selected);
+        if (action != null) {
+            row.put("action", action);
+        }
+        return row;
+    }
+
+    private static String uniquePath(String prefix) {
+        return "/" + prefix + "-" + UUID.randomUUID();
+    }
+
+    private static String singleGetOpDocument(String path, String exampleJson) {
+        return twoGetOpsDocument(path, uniquePath("oas-unused"), exampleJson, "{}");
+    }
+
+    private static String twoGetOpsDocument(
+            String pathA, String pathB, String exampleA, String exampleB) {
+        return """
+                {
+                  "openapi": "3.0.3",
+                  "info": { "title": "OpenAPI Import ApiTest", "version": "1.0.0" },
+                  "paths": {
+                    "%s": {
+                      "get": {
+                        "operationId": "opA",
+                        "responses": {
+                          "200": {
+                            "description": "ok",
+                            "content": {
+                              "application/json": {
+                                "example": %s
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "%s": {
+                      "get": {
+                        "operationId": "opB",
+                        "responses": {
+                          "200": {
+                            "description": "ok",
+                            "content": {
+                              "application/json": {
+                                "example": %s
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+                """
+                .formatted(pathA, exampleA, pathB, exampleB);
+    }
+
+    private List<MockEndpointResponse> findEndpoints(String method, String path) {
+        ResponseEntity<MockEndpointResponse[]> response =
+                client.get().uri(endpointsBase()).retrieve().toEntity(MockEndpointResponse[].class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isNotNull();
+        return java.util.Arrays.stream(response.getBody())
+                .filter(ep -> method.equals(ep.method()) && path.equals(ep.path()))
+                .toList();
+    }
+
+    private MockEndpointResponse getEndpoint(UUID id) {
+        ResponseEntity<MockEndpointResponse> response =
+                client.get()
+                        .uri(endpointsBase() + "/" + id)
+                        .retrieve()
+                        .toEntity(MockEndpointResponse.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isNotNull();
+        return response.getBody();
     }
 
     private SeededEndpoint seedEndpoint(String method, String path, String branchId, String body) {
