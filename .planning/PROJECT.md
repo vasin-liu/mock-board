@@ -34,10 +34,11 @@ mock-board 是一个面向开发团队和 QA 的第三方接口模拟与响应�
 - ✓ 保存即生效 + 并发安全快照切换 —— v1.0 (Phase 2–4)
 - ✓ 调用日志与命中归因 UI —— v1.0 (Phase 7)
 - ✓ 配置导入导出（版本化 JSON、合并/替换、冲突预览）—— v2.0 (Phase 11): Validated in Phase 11: config-import-export
+- ✓ OpenAPI 3.x 批量导入（预览勾选、SKIP/OVERWRITE、即时生效）—— v2.0 (Phase 12): Validated in Phase 12: openapi
 
 ### Active
 
-(v2.0 — see `.planning/REQUIREMENTS.md` for scoped REQ-IDs; IMEX-01..05 validated)
+(v2.0 phases 8–12 complete — see `.planning/REQUIREMENTS.md`; ready for milestone close)
 
 ### Out of Scope
 
@@ -56,7 +57,7 @@ mock-board 是一个面向开发团队和 QA 的第三方接口模拟与响应�
 
 **Architecture:** 双端口隔离（admin `server.port` / mock `mock.port`），不可变 `RoutingTable` 快照 + 两阶段分支选择，异步故障调度与有界调用日志。
 
-**Milestone:** v2.0 in planning — production power & extensibility (scripting, import/export, PostgreSQL, extended faults, OpenAPI).
+**Milestone:** v2.0 execution complete (Phases 8–12) — PostgreSQL, GraalJS, extended faults, import/export, OpenAPI bulk import. Phase 12 complete — OpenAPI 批量导入.
 
 **Deferred:** Podman 本地镜像构建待网络稳定后重试（Phase 1 Dockerfile）。
 
@@ -84,4 +85,4 @@ mock-board 是一个面向开发团队和 QA 的第三方接口模拟与响应�
 This document evolves at phase transitions and milestone boundaries.
 
 ---
-*Last updated: 2026-07-01 — milestone v2.0 started*
+*Last updated: 2026-07-24 — Phase 12 OpenAPI complete; v2.0 phases 8–12 done*
