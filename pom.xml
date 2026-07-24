@@ -119,6 +119,13 @@
             <type>pom</type>
         </dependency>
 
+        <!-- OpenAPI 3.x parser (OAS-01, RESEARCH pin — Jackson 2 transitive stays parser-internal) -->
+        <dependency>
+            <groupId>io.swagger.parser.v3</groupId>
+            <artifactId>swagger-parser</artifactId>
+            <version>2.1.45</version>
+        </dependency>
+
         <!-- ===== Test scope ===== -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
