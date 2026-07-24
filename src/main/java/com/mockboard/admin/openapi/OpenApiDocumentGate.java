@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.yaml.snakeyaml.Yaml;
 import tools.jackson.databind.JsonNode;
@@ -28,10 +29,12 @@ public class OpenApiDocumentGate {
     private final ImexProperties imexProperties;
     private final ObjectMapper objectMapper;
 
+    @Autowired
     public OpenApiDocumentGate(ImexProperties imexProperties) {
         this(imexProperties, new ObjectMapper());
     }
 
+    /** Package-private for unit tests that inject a custom ObjectMapper. */
     OpenApiDocumentGate(ImexProperties imexProperties, ObjectMapper objectMapper) {
         this.imexProperties = Objects.requireNonNull(imexProperties, "imexProperties");
         this.objectMapper = Objects.requireNonNull(objectMapper, "objectMapper");
