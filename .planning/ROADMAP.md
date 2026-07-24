@@ -199,7 +199,7 @@ Plans:
 Plans:
 **Wave 1**
 
-- [ ] 12-01-PLAN.md — Wave 0 Nyquist stubs + OAS fixtures + swagger-parser dep
+- [x] 12-01-PLAN.md — Wave 0 Nyquist stubs + OAS fixtures + swagger-parser dep
 
 **Wave 2** *(blocked on 12-01)*
 
@@ -234,7 +234,7 @@ Plans:
 | 9. GraalJS 脚本化响应 | v2.0 | 7/7 | Complete    | 2026-07-08 |
 | 10. 扩展故障注入 | v2.0 | 5/6 | In Progress|  |
 | 11. 配置导入导出 | v2.0 | 9/9 | Complete    | 2026-07-24 |
-| 12. OpenAPI 批量导入 | v2.0 | 0/8 | Planned     | — |
+| 12. OpenAPI 批量导入 | v2.0 | 1/8 | In Progress|  |
 
 ## v1.0 Archive
 

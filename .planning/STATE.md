@@ -3,18 +3,18 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Production Power & Extensibility
 current_phase: 12
-current_phase_name: OpenAPI 批量导入
-status: ready_to_execute
-stopped_at: Phase 12 planning complete — 8 plans ready
-last_updated: "2026-07-24T10:50:00.000Z"
+current_phase_name: openapi
+status: executing
+stopped_at: Completed 12-01-PLAN.md
+last_updated: "2026-07-24T12:20:21.554Z"
 last_activity: 2026-07-24
-last_activity_desc: Phase 12 planning complete — 8 plans ready
+last_activity_desc: Phase 12 execution started
 progress:
   total_phases: 5
   completed_phases: 4
   total_plans: 33
-  completed_plans: 25
-  percent: 80
+  completed_plans: 26
+  percent: 79
 ---
 
 # Project State
@@ -24,14 +24,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-07-01)
 
 **Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
-**Current focus:** Phase 12 — OpenAPI 批量导入
+**Current focus:** Phase 12 — openapi
 
 ## Current Position
 
-Phase: 12 — OpenAPI 批量导入
-Plan: 8 plans ready (12-01 … 12-08)
+Phase: 12 (openapi) — EXECUTING
+Plan: 2 of 8
 Status: Ready to execute
-Last activity: 2026-07-24 — Phase 12 planning complete
+Last activity: 2026-07-24 — Phase 12 execution started
 
 ## Performance Metrics
 
@@ -65,6 +65,7 @@ Last activity: 2026-07-24 — Phase 12 planning complete
 | Phase 11-config-import-export P07 | 12 min | 2 tasks | 4 files |
 | Phase 11-config-import-export P08 | 18 min | 2 tasks | 2 files |
 | Phase 11-config-import-export P09 | 38min | 2 tasks | 6 files |
+| Phase 12-openapi P01 | 14 min | 2 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -101,6 +102,8 @@ Recent decisions affecting current work:
 - [Phase 11]: Paste JSON TextArea; Vitest uses fireEvent.change for package JSON — userEvent.type treats brace as keyboard descriptor; TextArea matches UI-SPEC no-Monaco
 - [Phase 11]: SpaFallback /migration forward for Spring-static SPA deep links — Parity with /logs and /settings; Playwright deep link otherwise 404s as static resource
 - [Phase 11]: E2E empty REPLACE unchecks importSettings — Empty package has no settings; importSettings=true triggers IMEX_VALIDATION
+- [Phase 12]: ApiTest stubs assert 404 until 12-04/12-05 — Keeps surefire green while naming Nyquist targets for later waves
+- [Phase 12]: swagger-parser 2.1.45 coexists with springdoc jakarta swagger-core — dependency:tree green without dependencyManagement alignment
 
 ### Pending Todos
 
@@ -119,10 +122,10 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-**Stopped at:** Phase 12 planning complete — 8 plans ready
+**Stopped at:** Completed 12-01-PLAN.md
 
-Last session: 2026-07-24T10:50:00.000Z
-Resume file: .planning/phases/12-openapi/12-01-PLAN.md
+Last session: 2026-07-24T12:20:21.539Z
+Resume file: None
 
 ## Operator Next Steps
 
