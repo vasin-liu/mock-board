@@ -4,14 +4,17 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Recoverable IMEX validation failure (IMEX-04/05). Carries a ProblemDetail-ready
- * {@code code} ({@link #CODE_IMEX_VALIDATION} or {@link #CODE_PAYLOAD_TOO_LARGE}) and
- * structured {@code errors[]} entries with {@code path} + {@code message}.
+ * Recoverable IMEX / OpenAPI validation failure (IMEX-04/05, OAS-01). Carries a
+ * ProblemDetail-ready {@code code} ({@link #CODE_IMEX_VALIDATION},
+ * {@link #CODE_PAYLOAD_TOO_LARGE}, or {@link #CODE_OAS_VALIDATION}) and structured
+ * {@code errors[]} entries with {@code path} + {@code message}.
  */
 public class ImportValidationException extends RuntimeException {
 
     public static final String CODE_IMEX_VALIDATION = "IMEX_VALIDATION";
     public static final String CODE_PAYLOAD_TOO_LARGE = "PAYLOAD_TOO_LARGE";
+    /** OpenAPI document gate / parse failures (D-18, D-19). */
+    public static final String CODE_OAS_VALIDATION = "OAS_VALIDATION";
 
     private final String code;
     private final List<ErrorEntry> errors;
