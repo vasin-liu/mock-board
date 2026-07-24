@@ -1,7 +1,7 @@
 ---
 phase: 11-config-import-export
 verified: 2026-07-23T17:06:00Z
-status: human_needed
+status: passed
 score: 6/6 must-haves verified
 behavior_unverified: 0
 overrides_applied: 0
@@ -11,19 +11,24 @@ decision_coverage:
   total: 18
   not_honored: []
 human_verification:
+
   - test: "Open /migration and compare layout to 11-UI-SPEC (Export Card, Import Tabs, conflict table, REPLACE Modal)"
     expected: "Page matches approved UI-SPEC structure and chrome; no broken layout or missing primary controls"
     why_human: "Pure visual style/layout is exempt from automated-testing.mdc; VALIDATION.md lists this as manual-only UI-SPEC sign-off"
+
   - test: "Optional smoke: export selected → preview MERGE conflict → REPLACE with confirm word「替换」→ return to / and see updated list"
     expected: "Success/error Alerts readable; list reflects import without manual refresh; mock plane serves imported path"
     why_human: "Playwright covers the LIVE journey in CI; human confirms feedback clarity and list freshness feel"
 advisory_warnings:
+
   - id: WR-01
     source: 11-REVIEW.md
     summary: "MockEndpoint.newForImport sticky after persist can break MERGE of same-batch duplicate method+path packages"
+
   - id: WR-02
     source: 11-REVIEW.md
     summary: "mock.imex.max-bytes enforced after full JSON deserialize (DoS defense-in-depth gap)"
+
   - id: WR-03
     source: 11-REVIEW.md
     summary: "REPLACE UI still shows MERGE conflict action Selects that server ignores"
