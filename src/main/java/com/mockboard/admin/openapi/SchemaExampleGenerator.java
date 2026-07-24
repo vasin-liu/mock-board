@@ -314,6 +314,17 @@ public final class SchemaExampleGenerator {
     }
 
     private String writeCompact(Object value) {
+        if (value == null) {
+            return "null";
+        }
+        // swagger-parser may return Jackson 2 JsonNodes; tools.jackson would bean-serialize them.
+        if (value instanceof tools.jackson.databind.JsonNode node) {
+            return node.toString();
+        }
+        String className = value.getClass().getName();
+        if (className.startsWith("com.fasterxml.jackson.databind")) {
+            return value.toString();
+        }
         try {
             return objectMapper.writeValueAsString(value);
         } catch (JacksonException e) {

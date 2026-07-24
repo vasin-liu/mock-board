@@ -1,6 +1,8 @@
 package com.mockboard.admin;
 
 import com.mockboard.admin.dto.openapi.OpenApiConflictAction;
+import com.mockboard.admin.dto.openapi.OpenApiImportRequest;
+import com.mockboard.admin.dto.openapi.OpenApiImportResult;
 import com.mockboard.admin.dto.openapi.OpenApiOperationPreview;
 import com.mockboard.admin.dto.openapi.OpenApiPreviewRequest;
 import com.mockboard.admin.dto.openapi.OpenApiPreviewResponse;
@@ -10,6 +12,7 @@ import com.mockboard.admin.openapi.OpenApiOperationMapper;
 import com.mockboard.admin.openapi.OpenApiUnsupportedScanner;
 import com.mockboard.admin.openapi.SchemaExampleGenerator;
 import com.mockboard.domain.MockConfig.ResponseBranch;
+import com.mockboard.engine.routing.RouteRegistry;
 import com.mockboard.repository.MockEndpointRepository;
 import io.swagger.v3.oas.models.OpenAPI;
 import java.util.ArrayList;
@@ -18,21 +21,29 @@ import java.util.Objects;
 import org.springframework.stereotype.Service;
 
 /**
- * OpenAPI preview orchestration: gate → unsupported warnings → map HTTP ops → conflict annotate.
- * Never writes endpoints (D-02). Import commit lands in 12-05.
+ * OpenAPI preview and import orchestration. Preview is read-only (D-02). Import applies via
+ * {@link OpenApiImportTransactionApplier} then rebuilds LIVE routing once (D-21).
  */
 @Service
 public class OpenApiImportService {
 
     private final OpenApiDocumentGate documentGate;
     private final MockEndpointRepository endpointRepository;
+    private final OpenApiImportTransactionApplier importTransactionApplier;
+    private final RouteRegistry routeRegistry;
     private final OpenApiOperationMapper operationMapper;
     private final OpenApiUnsupportedScanner unsupportedScanner;
 
     public OpenApiImportService(
-            OpenApiDocumentGate documentGate, MockEndpointRepository endpointRepository) {
+            OpenApiDocumentGate documentGate,
+            MockEndpointRepository endpointRepository,
+            OpenApiImportTransactionApplier importTransactionApplier,
+            RouteRegistry routeRegistry) {
         this.documentGate = Objects.requireNonNull(documentGate, "documentGate");
         this.endpointRepository = Objects.requireNonNull(endpointRepository, "endpointRepository");
+        this.importTransactionApplier =
+                Objects.requireNonNull(importTransactionApplier, "importTransactionApplier");
+        this.routeRegistry = Objects.requireNonNull(routeRegistry, "routeRegistry");
         this.operationMapper = new OpenApiOperationMapper(new SchemaExampleGenerator());
         this.unsupportedScanner = new OpenApiUnsupportedScanner();
     }
@@ -50,7 +61,9 @@ public class OpenApiImportService {
         List<OpenApiOperationPreview> operations = new ArrayList<>(drafts.size());
         for (OpenApiOperationMapper.DraftEndpoint draft : drafts) {
             boolean exists =
-                    endpointRepository.findByMethodAndPath(draft.method(), draft.path()).isPresent();
+                    !endpointRepository
+                            .findAllByMethodAndPath(draft.method(), draft.path())
+                            .isEmpty();
             OpenApiConflictAction defaultAction = exists ? OpenApiConflictAction.SKIP : null;
             String key = draft.method() + " " + draft.path();
             operations.add(
@@ -65,6 +78,16 @@ public class OpenApiImportService {
                             defaultAction));
         }
         return new OpenApiPreviewResponse(List.copyOf(operations), warnings);
+    }
+
+    /**
+     * Persist selected OpenAPI operations transactionally, then rebuild LIVE routing once after
+     * commit (D-13–D-16, D-21, OAS-03, OAS-04).
+     */
+    public OpenApiImportResult importOpenApi(OpenApiImportRequest request) {
+        OpenApiImportResult result = importTransactionApplier.apply(request);
+        routeRegistry.rebuild();
+        return result;
     }
 
     private static List<String> statusCodesOf(OpenApiOperationMapper.DraftEndpoint draft) {

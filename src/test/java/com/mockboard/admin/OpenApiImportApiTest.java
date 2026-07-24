@@ -33,9 +33,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <p>Preview (12-04): {@code POST /api/openapi/preview}. Import commit (12-05):
  * {@code POST /api/openapi/import} with selection filter + SKIP/OVERWRITE (D-13–D-16, D-21).
  *
- * <p><b>Conflict seed path:</b> {@code GET /openapi/seed-conflict} — used by
- * {@link #conflictAnnotate}; document the same method+path in the preview fixture (JSON comments
- * forbidden).
+ * <p><b>Conflict annotate:</b> seeds a unique {@code GET} path per run (file H2 accumulates), then
+ * previews the same method+path (JSON comments forbidden).
  *
  * <p><b>SSRF spike (RESEARCH A1):</b> see
  * {@link com.mockboard.admin.openapi.OpenApiDocumentGateTest#readContentsMustNotNetworkOnExternalRef}.
@@ -43,10 +42,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class OpenApiImportApiTest {
 
-    /** Documented method+path for conflict annotate (D-13). */
+    /** Documented method for conflict annotate (D-13); path is unique per run (file H2). */
     static final String CONFLICT_METHOD = "GET";
-
-    static final String CONFLICT_PATH = "/openapi/seed-conflict";
 
     private static final ParameterizedTypeReference<Map<String, Object>> JSON_MAP =
             new ParameterizedTypeReference<>() {
@@ -260,8 +257,9 @@ class OpenApiImportApiTest {
 
     @Test
     void conflictAnnotate() {
+        String conflictPath = uniquePath("openapi/seed-conflict");
         int countBefore = endpointCount();
-        seedEndpoint(CONFLICT_METHOD, CONFLICT_PATH, UUID.randomUUID().toString(), "{\"local\":true}");
+        seedEndpoint(CONFLICT_METHOD, conflictPath, UUID.randomUUID().toString(), "{\"local\":true}");
 
         String content =
                 """
@@ -269,7 +267,7 @@ class OpenApiImportApiTest {
                   "openapi": "3.0.3",
                   "info": { "title": "Conflict Seed", "version": "1.0.0" },
                   "paths": {
-                    "/openapi/seed-conflict": {
+                    "%s": {
                       "get": {
                         "operationId": "seedConflict",
                         "responses": {
@@ -286,7 +284,8 @@ class OpenApiImportApiTest {
                     }
                   }
                 }
-                """;
+                """
+                        .formatted(conflictPath);
 
         ResponseEntity<Map<String, Object>> response = postPreview(content);
 
@@ -301,7 +300,7 @@ class OpenApiImportApiTest {
                 .anySatisfy(
                         op -> {
                             assertThat(op.get("method")).isEqualTo(CONFLICT_METHOD);
-                            assertThat(op.get("path")).isEqualTo(CONFLICT_PATH);
+                            assertThat(op.get("path")).isEqualTo(conflictPath);
                             assertThat(op.get("exists")).isEqualTo(true);
                             assertThat(op.get("defaultAction")).isEqualTo("SKIP");
                         });

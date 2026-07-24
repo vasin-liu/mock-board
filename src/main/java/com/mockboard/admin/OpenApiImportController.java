@@ -1,5 +1,7 @@
 package com.mockboard.admin;
 
+import com.mockboard.admin.dto.openapi.OpenApiImportRequest;
+import com.mockboard.admin.dto.openapi.OpenApiImportResult;
 import com.mockboard.admin.dto.openapi.OpenApiPreviewRequest;
 import com.mockboard.admin.dto.openapi.OpenApiPreviewResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -10,7 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Admin API for OpenAPI 3.x parse preview (and import in 12-05). Preview is read-only (D-02).
+ * Admin API for OpenAPI 3.x parse preview and transactional import commit (D-02, D-13–D-16, D-21).
  */
 @RestController
 @RequestMapping("/api/openapi")
@@ -26,5 +28,10 @@ public class OpenApiImportController {
     @PostMapping("/preview")
     public OpenApiPreviewResponse preview(@Valid @RequestBody OpenApiPreviewRequest request) {
         return service.preview(request);
+    }
+
+    @PostMapping("/import")
+    public OpenApiImportResult importOpenApi(@Valid @RequestBody OpenApiImportRequest request) {
+        return service.importOpenApi(request);
     }
 }
