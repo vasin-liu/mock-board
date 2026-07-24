@@ -5,16 +5,16 @@ milestone_name: Production Power & Extensibility
 current_phase: 12
 current_phase_name: openapi
 status: executing
-stopped_at: Completed 12-01-PLAN.md
-last_updated: "2026-07-24T12:20:21.554Z"
+stopped_at: Completed 12-02-PLAN.md
+last_updated: "2026-07-24T12:45:52.111Z"
 last_activity: 2026-07-24
 last_activity_desc: Phase 12 execution started
 progress:
   total_phases: 5
   completed_phases: 4
   total_plans: 33
-  completed_plans: 26
-  percent: 79
+  completed_plans: 27
+  percent: 80
 ---
 
 # Project State
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-07-01)
 ## Current Position
 
 Phase: 12 (openapi) — EXECUTING
-Plan: 2 of 8
+Plan: 3 of 8
 Status: Ready to execute
 Last activity: 2026-07-24 — Phase 12 execution started
 
@@ -66,6 +66,7 @@ Last activity: 2026-07-24 — Phase 12 execution started
 | Phase 11-config-import-export P08 | 18 min | 2 tasks | 2 files |
 | Phase 11-config-import-export P09 | 38min | 2 tasks | 6 files |
 | Phase 12-openapi P01 | 14 min | 2 tasks | 12 files |
+| Phase 12-openapi P02 | 18 min | 2 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -104,6 +105,8 @@ Recent decisions affecting current work:
 - [Phase 11]: E2E empty REPLACE unchecks importSettings — Empty package has no settings; importSettings=true triggers IMEX_VALIDATION
 - [Phase 12]: ApiTest stubs assert 404 until 12-04/12-05 — Keeps surefire green while naming Nyquist targets for later waves
 - [Phase 12]: swagger-parser 2.1.45 coexists with springdoc jakarta swagger-core — dependency:tree green without dependencyManagement alignment
+- [Phase 12-openapi]: Sniff with tools.jackson JSON + SnakeYAML before OpenAPIParser — Keeps swagger Jackson 2 isolated to parser; D-19 sniff before conversion
+- [Phase 12-openapi]: safelyResolveURL empty allowList + hard-fail external ref messages — SSRF A1: no readLocation; unresolved http(s) refs fail preview without network
 
 ### Pending Todos
 
@@ -122,9 +125,9 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-**Stopped at:** Completed 12-01-PLAN.md
+**Stopped at:** Completed 12-02-PLAN.md
 
-Last session: 2026-07-24T12:20:21.539Z
+Last session: 2026-07-24T12:45:47.144Z
 Resume file: None
 
 ## Operator Next Steps
