@@ -3,7 +3,7 @@
 ## Milestones
 
 - ✅ **v1.0 MVP** — Phases 1–7 ([shipped 2026-07-01](milestones/v1.0-ROADMAP.md))
-- 🚧 **v2.0 Production Power & Extensibility** — Phases 8–12 (in planning)
+- ✅ **v2.0 Production Power & Extensibility** — Phases 8–12 (complete 2026-07-24)
 
 ## Overview (v2.0)
 
