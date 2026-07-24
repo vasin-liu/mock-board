@@ -194,6 +194,38 @@ Plans:
 
 **UI hint:** yes
 
+**Plans:** 8 plans
+
+Plans:
+**Wave 1**
+
+- [ ] 12-01-PLAN.md — Wave 0 Nyquist stubs + OAS fixtures + swagger-parser dep
+
+**Wave 2** *(blocked on 12-01)*
+
+- [ ] 12-02-PLAN.md — OpenAPI DTOs + DocumentGate (version / max-bytes / Swagger2 reject)
+- [ ] 12-03-PLAN.md — SchemaExampleGenerator + OperationMapper + UnsupportedScanner
+
+**Wave 3** *(blocked on 12-02 + 12-03)*
+
+- [ ] 12-04-PLAN.md — Preview API — parse ops, conflicts, unsupported warnings
+
+**Wave 4** *(blocked on 12-04)*
+
+- [ ] 12-05-PLAN.md — Import commit — SKIP/OVERWRITE transactional + LIVE rebuild
+
+**Wave 5** *(blocked on 12-05)*
+
+- [ ] 12-06-PLAN.md — UI client openapi.ts + App nav /openapi + SpaFallback
+
+**Wave 6** *(blocked on 12-06)*
+
+- [ ] 12-07-PLAN.md — OpenApiImportPage — upload/paste, tag groups, conflict, success
+
+**Wave 7** *(blocked on 12-07)*
+
+- [ ] 12-08-PLAN.md — Phase gate — LiveIT + Playwright OAS journey + suite green
+
 ## Progress (v2.0)
 
 | Phase | Milestone | Plans | Status | Completed |
@@ -202,7 +234,7 @@ Plans:
 | 9. GraalJS 脚本化响应 | v2.0 | 7/7 | Complete    | 2026-07-08 |
 | 10. 扩展故障注入 | v2.0 | 5/6 | In Progress|  |
 | 11. 配置导入导出 | v2.0 | 9/9 | Complete    | 2026-07-24 |
-| 12. OpenAPI 批量导入 | v2.0 | 0/? | Not started | — |
+| 12. OpenAPI 批量导入 | v2.0 | 0/8 | Planned     | — |
 
 ## v1.0 Archive
 

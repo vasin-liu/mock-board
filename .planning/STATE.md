@@ -4,15 +4,15 @@ milestone: v2.0
 milestone_name: Production Power & Extensibility
 current_phase: 12
 current_phase_name: OpenAPI 批量导入
-status: ready_to_plan
-stopped_at: Phase 12 context gathered
-last_updated: "2026-07-24T08:47:18.044Z"
+status: ready_to_execute
+stopped_at: Phase 12 planning complete — 8 plans ready
+last_updated: "2026-07-24T10:50:00.000Z"
 last_activity: 2026-07-24
-last_activity_desc: Phase 11 complete, transitioned to Phase 12
+last_activity_desc: Phase 12 planning complete — 8 plans ready
 progress:
   total_phases: 5
   completed_phases: 4
-  total_plans: 25
+  total_plans: 33
   completed_plans: 25
   percent: 80
 ---
@@ -24,14 +24,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-07-01)
 
 **Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
-**Current focus:** Phase 11 — config-import-export
+**Current focus:** Phase 12 — OpenAPI 批量导入
 
 ## Current Position
 
 Phase: 12 — OpenAPI 批量导入
-Plan: Not started
-Status: ready_to_plan
-Last activity: 2026-07-24 — Phase 11 complete, transitioned to Phase 12
+Plan: 8 plans ready (12-01 … 12-08)
+Status: Ready to execute
+Last activity: 2026-07-24 — Phase 12 planning complete
 
 ## Performance Metrics
 
@@ -119,10 +119,10 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-**Stopped at:** Phase 12 context gathered
+**Stopped at:** Phase 12 UI-SPEC approved
 
-Last session: 2026-07-24T08:47:17.988Z
-Resume file: .planning/phases/12-openapi/12-CONTEXT.md
+Last session: 2026-07-24T10:18:54.141Z
+Resume file: .planning/phases/12-openapi/12-UI-SPEC.md
 
 ## Operator Next Steps
 
