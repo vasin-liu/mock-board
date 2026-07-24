@@ -208,7 +208,7 @@ Plans:
 
 **Wave 3** *(blocked on 12-02 + 12-03)*
 
-- [ ] 12-04-PLAN.md — Preview API — parse ops, conflicts, unsupported warnings
+- [x] 12-04-PLAN.md — Preview API — parse ops, conflicts, unsupported warnings
 
 **Wave 4** *(blocked on 12-04)*
 
@@ -234,7 +234,7 @@ Plans:
 | 9. GraalJS 脚本化响应 | v2.0 | 7/7 | Complete    | 2026-07-08 |
 | 10. 扩展故障注入 | v2.0 | 5/6 | In Progress|  |
 | 11. 配置导入导出 | v2.0 | 9/9 | Complete    | 2026-07-24 |
-| 12. OpenAPI 批量导入 | v2.0 | 3/8 | In Progress|  |
+| 12. OpenAPI 批量导入 | v2.0 | 4/8 | In Progress|  |
 
 ## v1.0 Archive
 
