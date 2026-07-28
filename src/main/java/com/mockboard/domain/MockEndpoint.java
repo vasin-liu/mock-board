@@ -5,6 +5,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
 import jakarta.persistence.Id;
 import jakarta.persistence.PostLoad;
+import jakarta.persistence.PostPersist;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
@@ -91,9 +92,16 @@ public class MockEndpoint implements Persistable<UUID> {
         this.newForImport = true;
     }
 
+    /** Clear after load and after persist so in-batch MERGE OVERWRITE does not re-persist (IMEX WR-01). */
+    @PostPersist
     @PostLoad
     void clearNewForImport() {
         this.newForImport = false;
+    }
+
+    /** Test/package visibility for Persistable lifecycle unit tests. */
+    boolean isMarkedNewForImport() {
+        return newForImport;
     }
 
     @PrePersist

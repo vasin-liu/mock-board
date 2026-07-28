@@ -77,6 +77,21 @@ class OpenApiImportTransactionApplier {
                 switch (action) {
                     case SKIP -> skipped++;
                     case OVERWRITE -> {
+                        if (existing.size() > 1) {
+                            throw new ImportValidationException(
+                                    "Multiple endpoints share method+path "
+                                            + draft.method()
+                                            + " "
+                                            + draft.path()
+                                            + "; refuse OVERWRITE of a single sibling",
+                                    ImportValidationException.CODE_OAS_VALIDATION,
+                                    List.of(
+                                            new ImportValidationException.ErrorEntry(
+                                                    "selections",
+                                                    "duplicate method+path locals ("
+                                                            + existing.size()
+                                                            + "); resolve manually before OVERWRITE")));
+                        }
                         MockEndpoint endpoint = existing.getFirst();
                         applyFields(endpoint, draft);
                         endpointRepository.save(endpoint);

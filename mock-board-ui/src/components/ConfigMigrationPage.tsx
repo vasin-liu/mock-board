@@ -324,7 +324,7 @@ export function ConfigMigrationPage() {
         document,
         strategy,
         importSettings,
-        resolutions: strategy === 'MERGE' ? buildResolutions() : buildResolutions(),
+        resolutions: strategy === 'MERGE' ? buildResolutions() : [],
       })
       if (!result.ok) {
         setErrorTitle('导入失败，数据库未更改')
@@ -420,22 +420,27 @@ export function ConfigMigrationPage() {
           <Tag color="gold">路径冲突</Tag>
         ),
     },
-    {
-      title: '动作',
-      key: 'action',
-      width: 140,
-      render: (_: unknown, row: ConflictItem) => (
-        <Select
-          style={{ width: '100%' }}
-          options={ACTION_OPTIONS}
-          value={resolutions[row.conflictKey] ?? 'OVERWRITE'}
-          onChange={(v: ConflictAction) =>
-            setResolutions((prev) => ({ ...prev, [row.conflictKey]: v }))
-          }
-          aria-label={`冲突动作 ${row.method} ${row.path}`}
-        />
-      ),
-    },
+    // REPLACE wipes all locals — MERGE action Selects would mislead (D-05 / IMEX WR-03)
+    ...(strategy === 'MERGE'
+      ? ([
+          {
+            title: '动作',
+            key: 'action',
+            width: 140,
+            render: (_: unknown, row: ConflictItem) => (
+              <Select
+                style={{ width: '100%' }}
+                options={ACTION_OPTIONS}
+                value={resolutions[row.conflictKey] ?? 'OVERWRITE'}
+                onChange={(v: ConflictAction) =>
+                  setResolutions((prev) => ({ ...prev, [row.conflictKey]: v }))
+                }
+                aria-label={`冲突动作 ${row.method} ${row.path}`}
+              />
+            ),
+          },
+        ] as ColumnsType<ConflictItem>)
+      : []),
   ]
 
   return (

@@ -246,14 +246,20 @@ export function OpenApiImportPage() {
       }))
       const result = await importOpenApi({ content: raw, selections })
       if (!result.ok) {
-        setErrorTitle('导入失败，数据库未更改')
+        // 4xx / validation → transaction rolled back; 5xx → commit may have partially applied (D-09/D-10)
+        const maybeWritten = result.status >= 500
+        setErrorTitle(
+          maybeWritten
+            ? '导入失败，数据可能已写入，请刷新列表确认'
+            : '导入失败，数据库未更改',
+        )
         setErrorDetail(result.detail ?? '导入失败')
         setErrorItems(result.errors ?? [])
         return
       }
       setSuccessResult(result.result)
     } catch {
-      setErrorTitle('导入失败，数据库未更改')
+      setErrorTitle('导入失败，数据可能已写入，请刷新列表确认')
       setErrorDetail('导入服务暂时不可用，请稍后重试')
       message.error('导入服务暂时不可用，请稍后重试')
     } finally {

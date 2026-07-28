@@ -51,10 +51,15 @@ class OpenApiImportApiTest {
 
     private static int mockPort;
 
+    private static final String H2_MEM_URL =
+            "jdbc:h2:mem:oas_import;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;INIT=CREATE DOMAIN IF NOT EXISTS JSONB AS JSON";
+
     @DynamicPropertySource
     static void registerMockPort(DynamicPropertyRegistry registry) {
         mockPort = findFreePort();
         registry.add("mock.port", () -> mockPort);
+        registry.add("spring.datasource.url", () -> H2_MEM_URL);
+        registry.add("spring.flyway.placeholders.jsonFormat", () -> "FORMAT JSON");
     }
 
     @Value("${local.server.port}")
@@ -208,6 +213,25 @@ class OpenApiImportApiTest {
         MockEndpointResponse afterOw = getEndpoint(owSeed.id());
         assertThat(afterOw.id()).isEqualTo(owSeed.id());
         assertThat(afterOw.config().responses().getFirst().body()).contains("overwrite");
+    }
+
+    @Test
+    void overwriteRejectsWhenMultipleLocalsShareMethodPath() {
+        // OAS WR-01 / D-07: two locals same method+path → OVERWRITE must 400, not silent getFirst()
+        String path = uniquePath("oas-multi-ow");
+        seedEndpoint(CONFLICT_METHOD, path, UUID.randomUUID().toString(), "{\"one\":1}");
+        seedEndpoint(CONFLICT_METHOD, path, UUID.randomUUID().toString(), "{\"two\":2}");
+        assertThat(findEndpoints(CONFLICT_METHOD, path)).hasSize(2);
+
+        String doc = singleGetOpDocument(path, "{\"imported\":true}");
+        ResponseEntity<Map<String, Object>> response =
+                postImport(doc, List.of(selection("GET " + path, true, "OVERWRITE")));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        Map<String, Object> problem = response.getBody();
+        assertThat(problem).isNotNull();
+        assertThat(problem.get("code")).isEqualTo("OAS_VALIDATION");
+        assertThat(findEndpoints(CONFLICT_METHOD, path)).hasSize(2);
     }
 
     @Test

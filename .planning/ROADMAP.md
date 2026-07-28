@@ -3,7 +3,7 @@
 ## Milestones
 
 - ✅ **v1.0 MVP** — Phases 1–7 ([shipped 2026-07-01](milestones/v1.0-ROADMAP.md))
-- 🚧 **v2.0 Production Power & Extensibility** — Phases 8–12 + 12.1 (in progress — tech-debt closure)
+- 🚧 **v2.0 Production Power & Extensibility** — Phases 8–12 + 12.1 (phase 12.1 verified — ready for milestone audit/close)
 
 ## Overview (v2.0)
 
@@ -18,7 +18,7 @@
 - [x] **Phase 10: 扩展故障注入** — 超时、连接重置、畸形响应，异步不阻塞 (completed 2026-07-21)
 - [x] **Phase 11: 配置导入导出** — 版本化 JSON、合并/替换、冲突预览 (completed 2026-07-24)
 - [x] **Phase 12: OpenAPI 批量导入** — OpenAPI 3.x 解析，选择性生成端点草稿 (completed 2026-07-24)
-- [ ] **Phase 12.1: Address tech debt: IMEX/OAS WR polish** (INSERTED) — close advisory WR-* + H2 isolation from v2.0 audit
+- [x] **Phase 12.1: Address tech debt: IMEX/OAS WR polish** (INSERTED) — close advisory WR-* + H2 isolation from v2.0 audit (completed 2026-07-28)
 
 ## Phase Details
 
@@ -271,6 +271,6 @@ Phase artifacts archived: [milestones/v1.0-phases/](milestones/v1.0-phases/)
 
 Plans:
 
-- [ ] 12.1-01-PLAN.md — Backend: PostPersist + early maxBytes + OAS multi-row reject
-- [ ] 12.1-02-PLAN.md — UI: REPLACE hide Selects + OpenAPI failure copy split
-- [ ] 12.1-03-PLAN.md — H2 isolation for REPLACE wipe + phase gate
+- [x] 12.1-01-PLAN.md — Backend: PostPersist + early maxBytes + OAS multi-row reject
+- [x] 12.1-02-PLAN.md — UI: REPLACE hide Selects + OpenAPI failure copy split
+- [x] 12.1-03-PLAN.md — H2 isolation for REPLACE wipe + phase gate

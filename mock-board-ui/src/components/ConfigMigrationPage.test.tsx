@@ -172,6 +172,54 @@ describe('ConfigMigrationPage', () => {
     })
   })
 
+  it('REPLACE hides conflict action Selects and commits resolutions [] (D-05/D-06)', async () => {
+    const user = userEvent.setup()
+    vi.mocked(imexApi.previewImport).mockResolvedValue({
+      ok: true,
+      preview: {
+        conflicts: [
+          {
+            conflictKey: 'ck-replace',
+            type: 'PATH_METHOD',
+            method: 'GET',
+            path: '/demo',
+            defaultAction: 'OVERWRITE',
+          },
+        ],
+        localEndpointCount: 3,
+        conflictCount: 1,
+      },
+    })
+    renderPage()
+    await screen.findByText('导出')
+    await user.click(screen.getByRole('radio', { name: '全量替换' }))
+    await pasteAndPreview(user)
+
+    expect(screen.getByText(/全量替换将删除本地全部端点（共 3 个）/)).toBeInTheDocument()
+    expect(screen.getByText('路径冲突')).toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: /冲突动作/ })).not.toBeInTheDocument()
+    expect(screen.queryByText('动作')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: '确认替换' }))
+    const confirmInput = await screen.findByLabelText('确认词')
+    await user.type(confirmInput, '替换')
+    const dialog = screen.getByRole('dialog')
+    await waitFor(() => {
+      expect(within(dialog).getByRole('button', { name: '确认替换' })).not.toBeDisabled()
+    })
+    await user.click(within(dialog).getByRole('button', { name: '确认替换' }))
+
+    await waitFor(() => {
+      expect(imexApi.commitImport).toHaveBeenCalled()
+    })
+    expect(imexApi.commitImport).toHaveBeenCalledWith(
+      expect.objectContaining({
+        strategy: 'REPLACE',
+        resolutions: [],
+      }),
+    )
+  })
+
   it('shows success Alert with counts and stays on page after commit (D-16)', async () => {
     const user = userEvent.setup()
     renderPage()

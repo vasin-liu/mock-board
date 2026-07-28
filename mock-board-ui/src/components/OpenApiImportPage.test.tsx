@@ -227,6 +227,34 @@ describe('OpenApiImportPage', () => {
     expect(screen.queryByText('操作预览')).not.toBeInTheDocument()
   })
 
+  it('commit validation failure says DB unchanged (D-09)', async () => {
+    const user = userEvent.setup()
+    vi.mocked(openapiApi.importOpenApi).mockResolvedValue({
+      ok: false,
+      status: 400,
+      detail: 'OVERWRITE refused for multi-sibling path',
+      code: 'OAS_VALIDATION',
+    })
+    renderPage()
+    await pasteAndPreview(user)
+    await user.click(screen.getByRole('button', { name: '确认导入' }))
+
+    expect(await screen.findByText('导入失败，数据库未更改')).toBeInTheDocument()
+    expect(screen.getByText('OVERWRITE refused for multi-sibling path')).toBeInTheDocument()
+  })
+
+  it('commit network/ambiguous failure says data may be written (D-10)', async () => {
+    const user = userEvent.setup()
+    vi.mocked(openapiApi.importOpenApi).mockRejectedValue(new Error('network down'))
+    renderPage()
+    await pasteAndPreview(user)
+    await user.click(screen.getByRole('button', { name: '确认导入' }))
+
+    expect(
+      await screen.findByText('导入失败，数据可能已写入，请刷新列表确认'),
+    ).toBeInTheDocument()
+  })
+
   it('unsupported Alert expandable for callbacks/webhooks (D-17 / OAS-05)', async () => {
     const user = userEvent.setup()
     renderPage()

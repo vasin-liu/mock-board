@@ -53,10 +53,17 @@ class ImportExportApiTest {
 
     private static int mockPort;
 
+    /** Stable mem URL (D-11): supplier must return the same JDBC URL every call. */
+    private static final String H2_MEM_URL =
+            "jdbc:h2:mem:imex_wipe;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;INIT=CREATE DOMAIN IF NOT EXISTS JSONB AS JSON";
+
     @DynamicPropertySource
     static void registerMockPort(DynamicPropertyRegistry registry) {
         mockPort = findFreePort();
         registry.add("mock.port", () -> mockPort);
+        // D-11 / ENV-H2-FILE: REPLACE wipe must not mutate shared ./data/mockboard (seed tests).
+        registry.add("spring.datasource.url", () -> H2_MEM_URL);
+        registry.add("spring.flyway.placeholders.jsonFormat", () -> "FORMAT JSON");
     }
 
     @Value("${local.server.port}")
@@ -727,6 +734,79 @@ class ImportExportApiTest {
         assertThat(settings.getBody()).isNotNull();
         assertThat(settings.getBody().get("fallbackStatus")).isEqualTo(418);
         assertThat(settings.getBody().get("fallbackBody")).isEqualTo("{\"local\":\"teapot\"}");
+    }
+
+    @Test
+    void mergeDuplicateMethodPathSameBatch() {
+        // IMEX WR-01 / D-02: two same method+path rows in one package → REPLACE wipe+insert
+        // must not fail when second row OVERWRITEs sticky-new first sibling.
+        String sharedPath = uniquePath("imex-dup-path");
+        UUID id1 = UUID.randomUUID();
+        UUID id2 = UUID.randomUUID();
+        Map<String, Object> document =
+                packageWithEndpoints(
+                        List.of(
+                                endpointEntry(id1, "GET", sharedPath, "{\"a\":1}"),
+                                endpointEntry(id2, "GET", sharedPath, "{\"b\":2}")));
+
+        ResponseEntity<Map<String, Object>> result =
+                client.post()
+                        .uri(imexBase() + "/import")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(
+                                Map.of(
+                                        "document",
+                                        document,
+                                        "strategy",
+                                        "REPLACE",
+                                        "importSettings",
+                                        false,
+                                        "resolutions",
+                                        List.of()))
+                        .retrieve()
+                        .toEntity(JSON_MAP);
+
+        assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
+        Map<String, Object> body = result.getBody();
+        assertThat(body).isNotNull();
+        int created = ((Number) body.get("created")).intValue();
+        int overwritten = ((Number) body.get("overwritten")).intValue();
+        assertThat(created + overwritten).isGreaterThanOrEqualTo(1);
+        assertThat(endpointCount()).isGreaterThanOrEqualTo(1);
+    }
+
+    private static Map<String, Object> packageWithEndpoints(List<Map<String, Object>> endpoints) {
+        Map<String, Object> document = new HashMap<>();
+        document.put("schemaVersion", 1);
+        document.put("exportedAt", "2026-07-23T09:00:00Z");
+        document.put("endpoints", endpoints);
+        return document;
+    }
+
+    private static Map<String, Object> endpointEntry(
+            UUID id, String method, String path, String body) {
+        Map<String, Object> branch = new HashMap<>();
+        branch.put("id", "branch-" + UUID.randomUUID());
+        branch.put("name", "OK");
+        branch.put("enabled", true);
+        branch.put("isDefault", true);
+        branch.put("statusCode", 200);
+        branch.put("contentType", "application/json");
+        branch.put("bodyMode", "static");
+        branch.put("body", body);
+
+        Map<String, Object> config = new HashMap<>();
+        config.put("description", "imex test");
+        config.put("responses", List.of(branch));
+
+        Map<String, Object> endpoint = new HashMap<>();
+        endpoint.put("id", id.toString());
+        endpoint.put("method", method);
+        endpoint.put("path", path);
+        endpoint.put("priority", 5);
+        endpoint.put("enabled", true);
+        endpoint.put("config", config);
+        return endpoint;
     }
 
     private static Map<String, Object> packageWithEndpoint(
