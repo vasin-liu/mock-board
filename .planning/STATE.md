@@ -4,11 +4,11 @@ milestone: v2.0
 milestone_name: Production Power & Extensibility
 current_phase: 12.1
 current_phase_name: Address tech debt IMEX/OAS WR polish
-status: phase_complete
-stopped_at: Phase 12.1 verified — awaiting /gsd-audit-milestone then /gsd-complete-milestone v2.0
-last_updated: "2026-07-28T10:53:00Z"
+status: milestone_audit_complete
+stopped_at: v2.0 audit tech_debt (light) — ready for /gsd-complete-milestone v2.0
+last_updated: "2026-07-28T19:25:00Z"
 last_activity: 2026-07-28
-last_activity_desc: Phase 12.1 executed and verified (3/3 plans)
+last_activity_desc: Re-audited v2.0 after Phase 12.1 — WR-* closed; 24/24 reqs
 progress:
   total_phases: 6
   completed_phases: 6
