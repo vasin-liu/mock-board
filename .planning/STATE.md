@@ -9,14 +9,29 @@ stopped_at: Phase 12.2 context gathered (--auto) — next plan-phase
 last_updated: "2026-07-28T22:20:00+08:00"
 last_activity: 2026-07-28
 last_activity_desc: Phase 12.2 discuss-phase --auto complete (CONTEXT.md)
+progress:
+  total_phases: 7
+  completed_phases: 6
+  total_plans: 36
+  completed_plans: 36
+  percent: 86
+---
+
+# Project State
+
+## Project Reference
+
+See: .planning/PROJECT.md (updated 2026-07-24)
+
+**Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
 **Current focus:** Phase 12.2 — context ready; plan then execute cleanup
 
 ## Current Position
 
 Phase: 12.2 — Address tech debt: Phase 8 Nyquist + FAULT-08 UI-SPEC + podman (INSERTED)
-Plan: 0 plans (not planned yet)
-Status: Inserted after post-12.1 audit option B — discuss then plan
-Last activity: 2026-07-28 — Phase 12.2 directory + ROADMAP entry created
+Plan: 0 plans (context ready)
+Status: CONTEXT.md written via discuss --auto — next `/gsd-plan-phase 12.2 --auto`
+Last activity: 2026-07-28 — discuss-phase --auto locked D-01..D-09
 
 ## Performance Metrics
 
@@ -36,22 +51,19 @@ Last activity: 2026-07-28 — Phase 12.2 directory + ROADMAP entry created
 | 11 | 9/9 | Complete |
 | 12 | 8/8 | Complete |
 | 12.1 | 3/3 | Complete |
-| 12.2 | 0/? | Inserted |
+| 12.2 | 0/? | Context ready |
 
 ## Accumulated Context
 
 ### Decisions
 
-- D-01..D-12 locked in `12.1-CONTEXT.md` (Persistable clear, early maxBytes, REPLACE hide Selects, OAS multi-row reject, failure copy split, H2 mem isolation)
-- Interceptor (not Filter) for Content-Length gate
-- Stable mem JDBC URL in DynamicPropertySource (UUID-per-call breaks Flyway)
+- D-01..D-12 locked in `12.1-CONTEXT.md` (IMEX/OAS WR polish)
+- D-01..D-09 locked in `12.2-CONTEXT.md` (Nyquist complete from evidence; frontend npm waiver; FAULT-08 archive sign-off; podman attempt-or-defer; audit refresh)
 
 ### Deferred Items
 
-- (in scope for 12.2) Phase 8 Nyquist polish
-- (in scope for 12.2) FAULT-08 UI-SPEC sign-off
-- (in scope for 12.2) podman CI notes
-- Multi-sibling MERGE product UX (still deferred — fail-closed OAS OVERWRITE instead)
+- (in scope for 12.2) Phase 8 Nyquist / FAULT-08 UI-SPEC / podman — decisions lock closure path
+- Multi-sibling MERGE product UX (still deferred)
 
 ### Roadmap Evolution
 
@@ -59,6 +71,6 @@ Last activity: 2026-07-28 — Phase 12.2 directory + ROADMAP entry created
 
 ## Next Actions
 
-1. `/gsd-discuss-phase 12.2` (or `/gsd-plan-phase 12.2` if skipping discuss)
+1. `/gsd-plan-phase 12.2 --auto` (auto-advancing)
 2. `/gsd-execute-phase 12.2`
 3. `/gsd-audit-milestone` then `/gsd-complete-milestone v2.0`
