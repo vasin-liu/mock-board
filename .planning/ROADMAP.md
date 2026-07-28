@@ -267,8 +267,10 @@ Phase artifacts archived: [milestones/v1.0-phases/](milestones/v1.0-phases/)
 
 **UI hint:** yes (ConfigMigrationPage REPLACE actions; OpenAPI failure Alert copy)
 
-**Plans:** 0 plans
+**Plans:** 3 plans
 
 Plans:
 
-- [ ] TBD (run `/gsd-discuss-phase 12.1` then `/gsd-plan-phase 12.1`)
+- [ ] 12.1-01-PLAN.md — Backend: PostPersist + early maxBytes + OAS multi-row reject
+- [ ] 12.1-02-PLAN.md — UI: REPLACE hide Selects + OpenAPI failure copy split
+- [ ] 12.1-03-PLAN.md — H2 isolation for REPLACE wipe + phase gate
