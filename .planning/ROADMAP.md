@@ -3,7 +3,7 @@
 ## Milestones
 
 - ✅ **v1.0 MVP** — Phases 1–7 ([shipped 2026-07-01](milestones/v1.0-ROADMAP.md))
-- ✅ **v2.0 Production Power & Extensibility** — Phases 8–12 (complete 2026-07-24)
+- 🚧 **v2.0 Production Power & Extensibility** — Phases 8–12 + 12.1 (in progress — tech-debt closure)
 
 ## Overview (v2.0)
 
@@ -18,6 +18,7 @@
 - [x] **Phase 10: 扩展故障注入** — 超时、连接重置、畸形响应，异步不阻塞 (completed 2026-07-21)
 - [x] **Phase 11: 配置导入导出** — 版本化 JSON、合并/替换、冲突预览 (completed 2026-07-24)
 - [x] **Phase 12: OpenAPI 批量导入** — OpenAPI 3.x 解析，选择性生成端点草稿 (completed 2026-07-24)
+- [ ] **Phase 12.1: Address tech debt: IMEX/OAS WR polish** (INSERTED) — close advisory WR-* + H2 isolation from v2.0 audit
 
 ## Phase Details
 
@@ -249,3 +250,25 @@ Phase artifacts archived: [milestones/v1.0-phases/](milestones/v1.0-phases/)
 
 ---
 *Roadmap created: 2026-07-01 — milestone v2.0*
+
+### Phase 12.1: Address tech debt: IMEX/OAS WR polish (INSERTED)
+
+**Goal:** Close advisory tech debt from the v2.0 milestone audit so IMEX/OpenAPI import paths are production-hardened before archive — fix WR-* correctness/UX issues and shared-file H2 test isolation; optionally tidy Phase 8 Nyquist draft.
+**Depends on:** Phase 11, Phase 12
+**Requirements:** (audit closure — no new REQ-IDs; hardens IMEX-02/05, OAS-04 and test hygiene)
+**Success Criteria:**
+
+1. IMEX WR-01: `newForImport` cleared after persist so MERGE same-batch duplicate method+path does not re-persist
+2. IMEX/OAS WR-02/WR-03 (shared): reject oversize payloads before full deserialize where practical; REPLACE UI does not show ignored MERGE action Selects
+3. OAS WR-01: OVERWRITE updates the correct conflicted method+path row (or all duplicates are prevented/documented with test)
+4. OAS WR-02: import failure messaging does not claim DB unchanged when post-commit rebuild failed
+5. ENV-H2-FILE / IMEX test hygiene: ApiTests that REPLACE do not leave `./data/mockboard` seed-broken for later surefire tests (temp DB, DirtiesContext, or seed restore)
+6. Automated regression tests cover the fixed WR paths; advisory items explicitly deferred (FAULT-08 UI-SPEC, podman, Phase 8 Nyquist) are listed in STATE Deferred Items if not done
+
+**UI hint:** yes (ConfigMigrationPage REPLACE actions; OpenAPI failure Alert copy)
+
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (run `/gsd-discuss-phase 12.1` then `/gsd-plan-phase 12.1`)
