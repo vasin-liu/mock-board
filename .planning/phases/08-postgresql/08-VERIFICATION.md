@@ -13,6 +13,8 @@ d35_gate:
   pg_it_subset: passed
   podman_compose_config: passed
   full_build_verify: skipped_frontend_npm
+  # Phase 12.2 waiver (D-03/D-04): intentional — see Gaps & Notes «Gate waiver»
+  frontend_npm_waiver: intentional_phase8_scope
 ---
 
 # Phase 8: PostgreSQL 生产数据库 Verification Report
@@ -102,9 +104,18 @@ Exit code: 0 (~71s).
 
 ## Gaps & Notes
 
+### Gate waiver — `skipped_frontend_npm` (Phase 12.2 / D-03–D-04)
+
+`full_build_verify: skipped_frontend_npm` is **intentional**, not an unexplained gap:
+
+- Phase 8 deliverables are the **backend PostgreSQL / DATA** path only (`application-postgres.yml`, Flyway on PG, compose, DEPLOY docs).
+- Frontend npm (`frontend-maven-plugin` / `npm ci`) is owned by **UI phases** (v1 3–7 and v2 UI surfaces in 9–12), not by Phase 8.
+- The Phase 8 automated gate is the **PG IT subset** exit 0: `MigrationPostgresIT`, `PostgresSmokeIT`, `ProfileDatasourceIT` with `-Dfrontend.skip=true` (historically passed 2026-07-02).
+- This waiver does **not** block Phase 12.2 or `/gsd-complete-milestone v2.0`.
+
 | Item | Severity | Detail |
 |------|----------|--------|
-| Full `./build.ps1 verify` without flags | low | Failed on `frontend-maven-plugin` `npm ci` in this environment (exit -4051); unrelated to Phase 8 deliverables. PG IT subset and all backend IT reports show 0 failures. |
+| Full `./build.ps1 verify` without flags | low (waived) | Failed on `frontend-maven-plugin` `npm ci` in this environment (exit -4051); unrelated to Phase 8 deliverables. PG IT subset and all backend IT reports show 0 failures. |
 | `docker compose up -d` end-to-end | manual | Compose YAML validated; full stack health curl not executed by verifier (per `08-VALIDATION.md` manual-only list). |
 | `.\scripts\start-dev.ps1 -Postgres` runtime | manual | Script structure verified; live compose + backend spawn not executed by verifier. |
 

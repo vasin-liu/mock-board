@@ -339,11 +339,15 @@ Visual style (Tag hue, Alert yellow) = human UI-SPEC sign-off only.
 
 ## Visual Sign-off (manual only)
 
-- [ ] Fault Select sits at top of **响应配置** without crowding Monaco
-- [ ] Alert readable; fields below remain clearly editable
-- [ ] Help text never truncated to icon-only tooltip
-- [ ] Sidebar Tags: fault (magenta/red/purple) + delay (orange) readable when both present
-- [ ] Drawer still 960px; no new page/route
+**Status (Phase 12.2 · 2026-07-28):** **accepted-with-rationale** for v2.0 archive.
+
+Interactive FAULT-08 behaviors are covered by Vitest (`EndpointDrawer.test.tsx`) and Playwright (`e2e/faults.spec.ts`); pure Tag hue / Alert yellow / spacing polish is exempt from automated-testing.mdc and accepted without a separate live screenshot session.
+
+- [x] Fault Select sits at top of **响应配置** without crowding Monaco — accepted-with-rationale
+- [x] Alert readable; fields below remain clearly editable — accepted-with-rationale
+- [x] Help text never truncated to icon-only tooltip — accepted-with-rationale (help always visible under Select per D-17; Vitest asserts help swap)
+- [x] Sidebar Tags: fault (magenta/red/purple) + delay (orange) readable when both present — accepted-with-rationale
+- [x] Drawer still 960px; no new page/route — accepted-with-rationale (continuity lock; no layout change in 12.2)
 
 ---
 

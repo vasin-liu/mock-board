@@ -98,15 +98,21 @@ human_verification:
 | # | Test | Result |
 |---|------|--------|
 | UAT 1–10 | See `10-UAT.md` | **all pass** (2026-07-23) |
-| Manual UI-SPEC Tag/help tone | Optional polish | Not blocking — tracked in STATE Deferred / VALIDATION Manual-Only |
+| Manual UI-SPEC Tag/help tone | **archived / accepted-with-rationale** (Phase 12.2) | Visual-only; interactive covered by automation — see Archive sign-off |
 
 ## Gaps
 
 None identified against roadmap Success Criteria or FAULT-04..08.
 
-**Advisory (non-blocking):** Manual Tag color / Chinese help readability sign-off remains optional UI-SPEC polish.
+### Archive sign-off (Phase 12.2) — FAULT-08 UI-SPEC · 2026-07-28
+
+- **Interactive FAULT-08:** covered by `mock-board-ui/src/components/EndpointDrawer.test.tsx` (Select modes, Alert show/hide, help swap, sidebar Tags, delay validation, payload omit/include, copy inherit) and `mock-board-ui/e2e/faults.spec.ts` (UI → save → mock-plane gateway 504).
+- **Human UAT:** tests 1–2, 7–8 passed 2026-07-23 (`10-UAT.md`).
+- **Visual-only** Tag hue / spacing / Alert readability: **accepted for v2.0 archive** per project rule (pure visual style exempt from automated-testing.mdc). No live screenshot session required (D-06).
+- Advisory debt for Manual Tag color / Chinese help readability is **closed** for milestone archive.
 
 ---
 
 _Verified: 2026-07-28T07:30:00Z_  
-_Verifier: Composer (gsd-verify-work / keep existing UAT)_
+_Verifier: Composer (gsd-verify-work / keep existing UAT)_  
+_Archive sign-off: 2026-07-28 (Phase 12.2)_
