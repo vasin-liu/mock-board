@@ -2,13 +2,13 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Production Power & Extensibility
-current_phase: 12
-current_phase_name: openapi
-status: milestone_complete
-stopped_at: Phase 10 VERIFICATION.md added — all v2.0 phases 8–12 formally verified
-last_updated: "2026-07-28T07:30:00.000Z"
+current_phase: 12.1
+current_phase_name: INSERTED
+status: phase_inserted
+stopped_at: Phase 12.1 context gathered
+last_updated: "2026-07-28T08:36:22.574Z"
 last_activity: 2026-07-28
-last_activity_desc: Phase 10 verification closed (UAT kept; Failsafe fault ITs green)
+last_activity_desc: Phase 12.1 directory + ROADMAP entry created
 progress:
   total_phases: 5
   completed_phases: 5
@@ -24,14 +24,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-07-24)
 
 **Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
-**Current focus:** v2.0 complete — ready for milestone summary / ship
+**Current focus:** Phase 12.1 — Address tech debt: IMEX/OAS WR polish
 
 ## Current Position
 
-Phase: 12 — OpenAPI 批量导入
-Plan: 8/8 complete
-Status: Phase verified — milestone v2.0 execution complete
-Last activity: 2026-07-24 — Phase 12 verification passed
+Phase: 12.1 — Address tech debt: IMEX/OAS WR polish (INSERTED)
+Plan: 0 plans (not planned yet)
+Status: Inserted after v2.0 audit option B — discuss then plan
+Last activity: 2026-07-28 — Phase 12.1 directory + ROADMAP entry created
 
 ## Performance Metrics
 
@@ -131,6 +131,10 @@ Recent decisions affecting current work:
 
 (none — v1.0 shipped; Phase 10 automated gate green)
 
+### Roadmap Evolution
+
+- Phase 12.1 inserted after Phase 12: Address tech debt: IMEX/OAS WR polish (URGENT)
+
 ## Deferred Items
 
 | Category | Item | Status | Deferred At |
@@ -139,12 +143,13 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-**Stopped at:** Completed 12-08-PLAN.md
+**Stopped at:** Phase 12.1 context gathered
 
-Last session: 2026-07-24T16:11:47.726Z
-Resume file: None
+Last session: 2026-07-28T08:36:20.909Z
+Resume file: .planning/phases/12.1-address-tech-debt-imex-oas-wr-polish/12.1-CONTEXT.md
 
 ## Operator Next Steps
 
-- `/clear` then `/gsd-execute-phase 12` — run all 8 OpenAPI import plans
-- Optional: `/gsd-review --phase 12 --all` — peer review plans before execute
+- `/gsd-discuss-phase 12.1` — scope which WR-* / isolation items to fix vs defer
+- Then `/gsd-plan-phase 12.1` → `/gsd-execute-phase 12.1`
+- After 12.1: `/gsd-audit-milestone` → `/gsd-complete-milestone v2.0`
