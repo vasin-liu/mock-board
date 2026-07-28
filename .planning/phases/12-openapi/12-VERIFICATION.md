@@ -1,21 +1,24 @@
 ---
 phase: 12-openapi
 verified: 2026-07-24T16:42:00Z
-status: human_needed
+status: passed
 score: 6/6 must-haves verified
 behavior_unverified: 0
 overrides_applied: 0
 gaps: []
-next_action: Complete human UI sign-off items below, then proceed to milestone close / ship
-next_command: /gsd-complete-milestone
+next_action: UAT complete — run security review then milestone close
+next_command: /gsd-secure-phase 12
 human_verification:
+
   - test: "Open admin UI; confirm sidebar「OpenAPI 导入」(ApiOutlined) appears immediately after「配置迁移」; open deep-link /openapi"
     expected: "Menu order matches D-01; /openapi loads OpenAPI import page without blank shell"
     why_human: "12-VALIDATION.md Manual-Only — visual density / brand placement vs 配置迁移; App.smoke asserts link text only"
+
   - test: "Spot-check OpenApiImportPage against 12-UI-SPEC (upload/paste Tabs, tag group chrome, conflict「已存在」, success Alert)"
     expected: "Layout/chrome readable; primary controls present; no broken empty states after 解析预览"
     why_human: "Pure visual style/layout exempt from automated-testing.mdc; VALIDATION notes Tag hues / Card chrome remain human sign-off"
 advisory_warnings:
+
   - id: ENV-H2-FILE
     summary: "Full mvn verify can fail MockEndpointRepositoryH2Test.flywaySeedIsReadable / MockEndpointApiTest.listReturnsFlywaySeed when ./data/mockboard file H2 was mutated by prior RANDOM_PORT API tests (seed UUID gone). Not a Phase 12 feature gap — test isolation / shared file DB. Focused OpenAPI suites + LiveIT green in this session."
 ---
@@ -24,8 +27,8 @@ advisory_warnings:
 
 **Phase Goal:** 用户上传 OpenAPI 3.x 规范，选择性批量生成可编辑的 Mock 端点草稿并即时生效。
 **Verified:** 2026-07-24T16:42:00Z
-**Status:** human_needed
-**Re-verification:** No — initial verification
+**Status:** passed
+**Re-verification:** No — initial verification; human UAT completed 2026-07-28 (2/2 pass)
 
 ## Goal Achievement
 
