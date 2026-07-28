@@ -3,7 +3,7 @@
 ## Milestones
 
 - ✅ **v1.0 MVP** — Phases 1–7 ([shipped 2026-07-01](milestones/v1.0-ROADMAP.md))
-- 🚧 **v2.0 Production Power & Extensibility** — Phases 8–12 + 12.1/12.2 (cleanup in progress)
+- ✅ **v2.0 Production Power & Extensibility** — Phases 8–12 + 12.1/12.2 (ready to archive — run `/gsd-complete-milestone v2.0`)
 
 ## Overview (v2.0)
 
@@ -19,7 +19,7 @@
 - [x] **Phase 11: 配置导入导出** — 版本化 JSON、合并/替换、冲突预览 (completed 2026-07-24)
 - [x] **Phase 12: OpenAPI 批量导入** — OpenAPI 3.x 解析，选择性生成端点草稿 (completed 2026-07-24)
 - [x] **Phase 12.1: Address tech debt: IMEX/OAS WR polish** (INSERTED) — close advisory WR-* + H2 isolation from v2.0 audit (completed 2026-07-28)
-- [ ] **Phase 12.2: Address tech debt: Phase 8 Nyquist + FAULT-08 UI-SPEC + podman** (INSERTED) — remaining light advisory debt before v2.0 archive
+- [x] **Phase 12.2: Address tech debt: Phase 8 Nyquist + FAULT-08 UI-SPEC + podman** (INSERTED) — remaining light advisory debt before v2.0 archive (completed 2026-07-28)
 
 ## Phase Details
 
