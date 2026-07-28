@@ -267,11 +267,13 @@ Plans:
 
 **UI hint:** yes (FAULT-08 branch fault Tag/help chrome only)
 
-**Plans:** 0 plans
+**Plans:** 3 plans
 
 Plans:
 
-- [ ] TBD (run /gsd-plan-phase 12.2 to break down)
+- [ ] 12.2-01-PLAN.md — Wave 1: Phase 8 Nyquist + frontend npm waiver (D-01..D-04)
+- [ ] 12.2-02-PLAN.md — Wave 2: FAULT-08 archive sign-off (D-05..D-06)
+- [ ] 12.2-03-PLAN.md — Wave 3: Podman attempt + STATE defer + audit refresh (D-07..D-09)
 
 ## Progress (v2.0)
 
