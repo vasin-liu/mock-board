@@ -5,10 +5,10 @@ milestone_name: Production Power & Extensibility
 current_phase: 12
 current_phase_name: openapi
 status: milestone_complete
-stopped_at: Phase 12 verified and complete — v2.0 phases 8–12 done
-last_updated: "2026-07-24T16:35:00.000Z"
-last_activity: 2026-07-24
-last_activity_desc: Phase 12 OpenAPI verified — milestone v2.0 execution complete
+stopped_at: Phase 10 VERIFICATION.md added — all v2.0 phases 8–12 formally verified
+last_updated: "2026-07-28T07:30:00.000Z"
+last_activity: 2026-07-28
+last_activity_desc: Phase 10 verification closed (UAT kept; Failsafe fault ITs green)
 progress:
   total_phases: 5
   completed_phases: 5
