@@ -3,7 +3,7 @@
 ## Milestones
 
 - ✅ **v1.0 MVP** — Phases 1–7 ([shipped 2026-07-01](milestones/v1.0-ROADMAP.md))
-- 🚧 **v2.0 Production Power & Extensibility** — Phases 8–12 + 12.1 (phase 12.1 verified — ready for milestone audit/close)
+- 🚧 **v2.0 Production Power & Extensibility** — Phases 8–12 + 12.1/12.2 (cleanup in progress)
 
 ## Overview (v2.0)
 
@@ -19,6 +19,7 @@
 - [x] **Phase 11: 配置导入导出** — 版本化 JSON、合并/替换、冲突预览 (completed 2026-07-24)
 - [x] **Phase 12: OpenAPI 批量导入** — OpenAPI 3.x 解析，选择性生成端点草稿 (completed 2026-07-24)
 - [x] **Phase 12.1: Address tech debt: IMEX/OAS WR polish** (INSERTED) — close advisory WR-* + H2 isolation from v2.0 audit (completed 2026-07-28)
+- [ ] **Phase 12.2: Address tech debt: Phase 8 Nyquist + FAULT-08 UI-SPEC + podman** (INSERTED) — remaining light advisory debt before v2.0 archive
 
 ## Phase Details
 
@@ -227,30 +228,6 @@ Plans:
 
 - [x] 12-08-PLAN.md — Phase gate — LiveIT + Playwright OAS journey + suite green
 
-## Progress (v2.0)
-
-| Phase | Milestone | Plans | Status | Completed |
-|-------|-----------|-------|--------|-----------|
-| 8. PostgreSQL 生产数据库 | v2.0 | 3/3 | Complete    | 2026-07-02 |
-| 9. GraalJS 脚本化响应 | v2.0 | 7/7 | Complete    | 2026-07-08 |
-| 10. 扩展故障注入 | v2.0 | 5/6 | In Progress|  |
-| 11. 配置导入导出 | v2.0 | 9/9 | Complete    | 2026-07-24 |
-| 12. OpenAPI 批量导入 | v2.0 | 8/8 | Complete    | 2026-07-24 |
-
-## v1.0 Archive
-
-<details>
-<summary>✅ v1.0 MVP (Phases 1–7) — SHIPPED 2026-07-01</summary>
-
-Full phase details: [milestones/v1.0-ROADMAP.md](milestones/v1.0-ROADMAP.md)
-
-Phase artifacts archived: [milestones/v1.0-phases/](milestones/v1.0-phases/)
-
-</details>
-
----
-*Roadmap created: 2026-07-01 — milestone v2.0*
-
 ### Phase 12.1: Address tech debt: IMEX/OAS WR polish (INSERTED)
 
 **Goal:** Close advisory tech debt from the v2.0 milestone audit so IMEX/OpenAPI import paths are production-hardened before archive — fix WR-* correctness/UX issues and shared-file H2 test isolation; optionally tidy Phase 8 Nyquist draft.
@@ -274,3 +251,49 @@ Plans:
 - [x] 12.1-01-PLAN.md — Backend: PostPersist + early maxBytes + OAS multi-row reject
 - [x] 12.1-02-PLAN.md — UI: REPLACE hide Selects + OpenAPI failure copy split
 - [x] 12.1-03-PLAN.md — H2 isolation for REPLACE wipe + phase gate
+
+### Phase 12.2: Address tech debt: Phase 8 Nyquist + FAULT-08 UI-SPEC + podman (INSERTED)
+
+**Goal:** Close remaining light advisory debt from the post-12.1 v2.0 milestone audit so archive can proceed with Nyquist coverage complete and deferred hygiene items resolved or explicitly parked.
+**Depends on:** Phase 12.1
+**Requirements:** (audit closure — no new REQ-IDs; hardens DATA-*/FAULT-08 verification hygiene)
+**Success Criteria:**
+
+1. Phase 8 `08-VALIDATION.md` is Nyquist-complete (`nyquist_compliant: true`, `wave_0_complete: true`) or explicitly documented as out-of-scope with STATE Deferred note
+2. Phase 8 verification gate notes no longer leave unexplained `skipped_frontend_npm` (run or document waiver)
+3. FAULT-08 UI-SPEC Tag/help readability human sign-off recorded in UAT/VERIFICATION, or deferred to next milestone with rationale
+4. Podman/ghcr local image verify either green once or deferred with network/blocker note in STATE
+5. Re-audit shows zero open WR-* style blockers; remaining items (if any) are backlog-only
+
+**UI hint:** yes (FAULT-08 branch fault Tag/help chrome only)
+
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (run /gsd-plan-phase 12.2 to break down)
+
+## Progress (v2.0)
+
+| Phase | Milestone | Plans | Status | Completed |
+|-------|-----------|-------|--------|-----------|
+| 8. PostgreSQL 生产数据库 | v2.0 | 3/3 | Complete    | 2026-07-02 |
+| 9. GraalJS 脚本化响应 | v2.0 | 7/7 | Complete    | 2026-07-08 |
+| 10. 扩展故障注入 | v2.0 | 6/6 | Complete    | 2026-07-28 |
+| 11. 配置导入导出 | v2.0 | 9/9 | Complete    | 2026-07-24 |
+| 12. OpenAPI 批量导入 | v2.0 | 8/8 | Complete    | 2026-07-24 |
+| 12.1 IMEX/OAS WR polish | v2.0 | 3/3 | Complete    | 2026-07-28 |
+
+## v1.0 Archive
+
+<details>
+<summary>✅ v1.0 MVP (Phases 1–7) — SHIPPED 2026-07-01</summary>
+
+Full phase details: [milestones/v1.0-ROADMAP.md](milestones/v1.0-ROADMAP.md)
+
+Phase artifacts archived: [milestones/v1.0-phases/](milestones/v1.0-phases/)
+
+</details>
+
+---
+*Roadmap created: 2026-07-01 — milestone v2.0*

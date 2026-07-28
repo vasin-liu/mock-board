@@ -2,36 +2,21 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Production Power & Extensibility
-current_phase: 12.1
-current_phase_name: Address tech debt IMEX/OAS WR polish
-status: milestone_audit_complete
-stopped_at: v2.0 audit tech_debt (light) — ready for /gsd-complete-milestone v2.0
-last_updated: "2026-07-28T19:25:00Z"
+current_phase: 12.2
+current_phase_name: Address tech debt Phase 8 Nyquist + FAULT-08 UI-SPEC + podman
+status: context_ready
+stopped_at: Phase 12.2 context gathered (--auto) — next plan-phase
+last_updated: "2026-07-28T22:20:00+08:00"
 last_activity: 2026-07-28
-last_activity_desc: Re-audited v2.0 after Phase 12.1 — WR-* closed; 24/24 reqs
-progress:
-  total_phases: 6
-  completed_phases: 6
-  total_plans: 36
-  completed_plans: 36
-  percent: 100
----
-
-# Project State
-
-## Project Reference
-
-See: .planning/PROJECT.md (updated 2026-07-24)
-
-**Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
-**Current focus:** Phase 12.1 complete — re-audit milestone then close v2.0
+last_activity_desc: Phase 12.2 discuss-phase --auto complete (CONTEXT.md)
+**Current focus:** Phase 12.2 — context ready; plan then execute cleanup
 
 ## Current Position
 
-Phase: 12.1 — Address tech debt: IMEX/OAS WR polish (COMPLETE)
-Plan: 3/3 plans complete
-Status: Verified passed — next `/gsd-audit-milestone` then `/gsd-complete-milestone v2.0`
-Last activity: 2026-07-28 — executed waves 1–3; VERIFICATION passed
+Phase: 12.2 — Address tech debt: Phase 8 Nyquist + FAULT-08 UI-SPEC + podman (INSERTED)
+Plan: 0 plans (not planned yet)
+Status: Inserted after post-12.1 audit option B — discuss then plan
+Last activity: 2026-07-28 — Phase 12.2 directory + ROADMAP entry created
 
 ## Performance Metrics
 
@@ -51,9 +36,7 @@ Last activity: 2026-07-28 — executed waves 1–3; VERIFICATION passed
 | 11 | 9/9 | Complete |
 | 12 | 8/8 | Complete |
 | 12.1 | 3/3 | Complete |
-| Phase 12.1 P01 | ~45min | backend WR |
-| Phase 12.1 P02 | ~20min | UI WR |
-| Phase 12.1 P03 | ~15min | H2 isolation + VALIDATION |
+| 12.2 | 0/? | Inserted |
 
 ## Accumulated Context
 
@@ -65,12 +48,17 @@ Last activity: 2026-07-28 — executed waves 1–3; VERIFICATION passed
 
 ### Deferred Items
 
-- Phase 8 Nyquist polish (advisory)
-- FAULT-08 UI-SPEC sign-off (advisory)
-- podman CI notes (advisory)
-- Multi-sibling MERGE product UX (deferred — fail-closed OAS OVERWRITE instead)
+- (in scope for 12.2) Phase 8 Nyquist polish
+- (in scope for 12.2) FAULT-08 UI-SPEC sign-off
+- (in scope for 12.2) podman CI notes
+- Multi-sibling MERGE product UX (still deferred — fail-closed OAS OVERWRITE instead)
+
+### Roadmap Evolution
+
+- Phase 12.2 inserted after Phase 12.1: Address tech debt: Phase 8 Nyquist + FAULT-08 UI-SPEC + podman (URGENT)
 
 ## Next Actions
 
-1. `/gsd-audit-milestone` — confirm WR-* cleared
-2. `/gsd-complete-milestone v2.0`
+1. `/gsd-discuss-phase 12.2` (or `/gsd-plan-phase 12.2` if skipping discuss)
+2. `/gsd-execute-phase 12.2`
+3. `/gsd-audit-milestone` then `/gsd-complete-milestone v2.0`
