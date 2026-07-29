@@ -134,7 +134,7 @@ Plans:
 | 12. OpenAPI import | v2.0 | 8/8 | Complete | 2026-07-24 |
 | 12.1 WR polish | v2.0 | 3/3 | Complete | 2026-07-28 |
 | 12.2 Audit hygiene | v2.0 | 3/3 | Complete | 2026-07-28 |
-| 13. JSON_ASSERT Engine + Admin API | v2.1 | 4/4 | Complete   | 2026-07-29 |
+| 13. JSON_ASSERT Engine + Admin API | v2.1 | 4/4 | Complete    | 2026-07-29 |
 | 14. Body Assert UI + In-Editor Help | v2.1 | 0/TBD | Not started | - |
 | 15. Query/Header MatchingRuleFields Polish | v2.1 | 0/TBD | Not started | - |
 | 16. Compatibility + Verification Closeout | v2.1 | 0/TBD | Not started | - |

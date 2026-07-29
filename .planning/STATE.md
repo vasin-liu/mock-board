@@ -2,13 +2,13 @@
 gsd_state_version: 1.0
 milestone: v2.1
 milestone_name: Matching UX + JSON Body Asserts
-current_phase: 13
-current_phase_name: JSON_ASSERT Engine + Admin API
+current_phase: 14
+current_phase_name: Body Assert UI + In-Editor Help
 status: executing
 stopped_at: Completed 13-04-PLAN.md
-last_updated: "2026-07-29T15:10:28.806Z"
+last_updated: "2026-07-29T15:32:30.437Z"
 last_activity: 2026-07-29
-last_activity_desc: Completed 13-03 JSON_ASSERT admin validation
+last_activity_desc: Phase 13 complete, transitioned to Phase 14
 progress:
   total_phases: 4
   completed_phases: 1
@@ -28,10 +28,10 @@ See: .planning/PROJECT.md (updated 2026-07-29)
 
 ## Current Position
 
-Phase: 13 of 16 (JSON_ASSERT Engine + Admin API)
-Plan: 4 of 04
+Phase: 14 of 16 (Body Assert UI + In-Editor Help)
+Plan: Not started
 Status: Executing — wave 2 complete (13-02 + 13-03); next 13-04
-Last activity: 2026-07-29 — Completed 13-03 JSON_ASSERT admin validation
+Last activity: 2026-07-29 — Phase 13 complete, transitioned to Phase 14
 
 Progress: [███████░░░] 75%
 
