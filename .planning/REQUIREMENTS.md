@@ -72,26 +72,26 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| ASSERT-01 | — | Pending |
-| ASSERT-02 | — | Pending |
-| ASSERT-03 | — | Pending |
-| ASSERT-04 | — | Pending |
-| BODY-01 | — | Pending |
-| BODY-02 | — | Pending |
-| BODY-03 | — | Pending |
-| QH-01 | — | Pending |
-| QH-02 | — | Pending |
-| QH-03 | — | Pending |
-| HELP-01 | — | Pending |
-| HELP-02 | — | Pending |
-| COMPAT-01 | — | Pending |
-| COMPAT-02 | — | Pending |
+| ASSERT-01 | Phase 13 | Pending |
+| ASSERT-02 | Phase 13 | Pending |
+| ASSERT-03 | Phase 13 | Pending |
+| ASSERT-04 | Phase 13 | Pending |
+| BODY-01 | Phase 14 | Pending |
+| BODY-02 | Phase 14 | Pending |
+| BODY-03 | Phase 14 | Pending |
+| QH-01 | Phase 15 | Pending |
+| QH-02 | Phase 15 | Pending |
+| QH-03 | Phase 15 | Pending |
+| HELP-01 | Phase 14 | Pending |
+| HELP-02 | Phase 14 | Pending |
+| COMPAT-01 | Phase 16 | Pending |
+| COMPAT-02 | Phase 16 | Pending |
 
 **Coverage:**
 - v2.1 requirements: 14 total
-- Mapped to phases: 0
-- Unmapped: 14 (filled by roadmapper)
+- Mapped to phases: 14
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-07-29*  
-*Last updated: 2026-07-29 after milestone v2.1 requirements confirmation*
+*Last updated: 2026-07-29 — roadmap Phases 13–16 mapped*

@@ -3,10 +3,10 @@ gsd_state_version: 1.0
 milestone: v2.1
 milestone_name: Matching UX + JSON Body Asserts
 status: planning
-last_updated: "2026-07-29T08:25:38.832Z"
+last_updated: "2026-07-29T10:20:00.000Z"
 last_activity: 2026-07-29
 progress:
-  total_phases: 0
+  total_phases: 4
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
@@ -20,20 +20,28 @@ progress:
 See: .planning/PROJECT.md (updated 2026-07-29)
 
 **Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
-**Current focus:** Planning next milestone (`/gsd-new-milestone`)
+**Current focus:** Phase 13 — JSON_ASSERT Engine + Admin API (ready to discuss)
 
 ## Current Position
 
-Phase: Not started (defining requirements)
+Phase: 13 of 16 (JSON_ASSERT Engine + Admin API)
 Plan: —
-Status: Defining requirements
-Last activity: 2026-07-29 — Milestone v2.1 started
+Status: Roadmap ready — discuss Phase 13 next
+Last activity: 2026-07-29 — v2.1 ROADMAP created (Phases 13–16)
+
+Progress: [░░░░░░░░░░] 0%
 
 ## Accumulated Context
 
 ### Decisions
 
-See PROJECT.md Key Decisions (v1.0 + v2.0). Phase-level D-xx live in archived phase dirs / milestone ROADMAP.
+See PROJECT.md Key Decisions (v1.0 + v2.0 + v2.1 pending). Phase-level D-xx live in archived phase dirs / milestone ROADMAP.
+
+v2.1 roadmap clustering (2026-07-29):
+- Phase 13: ASSERT-* engine/API first (op matrix = help source of truth)
+- Phase 14: BODY-* + HELP-* together (UI depends on frozen matrix)
+- Phase 15: QH-* polish (UI-only; no matcher semantic change)
+- Phase 16: COMPAT-* closeout (IMEX + full automated suite green)
 
 ### Deferred Items
 
@@ -47,8 +55,9 @@ Items carried from v2.0 close (2026-07-29):
 ### Roadmap Evolution
 
 - v2.0 archived to `milestones/v2.0-*`; ROADMAP collapsed to shipped summaries
-- `.planning/REQUIREMENTS.md` removed — define fresh via `/gsd-new-milestone`
+- v2.1 active: Phases 13–16 mapped to 14 requirements (ASSERT/BODY/QH/HELP/COMPAT)
 
 ## Next Actions
 
-1. `/gsd-new-milestone` — questioning → research → requirements → roadmap
+1. `/gsd-discuss-phase 13` — lock Phase 13 context (EQ typing, ProblemDetail pointer shape)
+2. `/gsd-plan-phase 13` — after discuss (or skip-discuss if approved)
