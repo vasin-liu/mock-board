@@ -383,15 +383,15 @@ case JSON_ASSERT -> {
 
 **If wrong:** Serde/EQ unit tests fail early in Wave 1–2; adjust conversion helper before shipping.
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Should legacy `jsonPath()` catch be widened for ASSERT-03-style safety?**
    - What we know: Today only `PathNotFoundException`; invalid JSON body may throw other JsonPath errors.
    - What's unclear: Whether production has seen 500s from bad bodies on `JSON_PATH`.
-   - Recommendation: Do **not** change `jsonPath` in Phase 13 unless a regression test proves 500; implement broad soft-miss only in `jsonAssert`. Optionally file follow-up tech debt.
+   - **RESOLVED:** Do **not** change `jsonPath` in Phase 13 unless a regression test proves 500; implement broad soft-miss only in `jsonAssert` (plans 13-02). Optionally file follow-up tech debt.
 
 2. **Fail-fast vs accumulate validation errors?**
-   - Recommendation: Accumulate all assert errors for one branch (or all branches) into one `errors[]` — better for Phase 14 forms. [ASSUMED]
+   - **RESOLVED:** Accumulate all assert errors for one branch (or all branches) into one `errors[]` — better for Phase 14 forms (plan 13-03). [ASSUMED]
 
 ## Environment Availability
 

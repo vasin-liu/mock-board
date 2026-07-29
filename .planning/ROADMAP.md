@@ -57,16 +57,26 @@ Phase artifacts: [milestones/v2.0-phases/](milestones/v2.0-phases/)
 **Depends on:** v2.0 complete (BodyMatcher, BranchConfigValidator, RoutingTable)
 **Requirements:** ASSERT-01, ASSERT-02, ASSERT-03, ASSERT-04
 **Success Criteria** (what must be TRUE):
+
   1. Engine evaluates multi-row `JSON_ASSERT` as AND across EXISTS / NOT_EXISTS / EMPTY / NOT_EMPTY / EQ / CONTAINS / REGEX (REGEX = find/partial; EQ uses JSON-parsed expected vs path result)
   2. Admin create/update accepts `JSON_ASSERT`, rejects blank path / invalid op / missing required value, and returns RFC 7807 ProblemDetail with pointer/index to `asserts[i]`
   3. At runtime, non-JSON body or bad JSONPath yields soft branch miss (no 500)
   4. Legacy `JSON_PATH` keeps existing non-empty semantics and continues to dispatch without mandatory DB migration
+
 **Plans:** 4 plans
 
 Plans:
+**Wave 1**
+
 - [ ] 13-01-PLAN.md — Domain types + serde round-trip (ASSERT-04)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
 - [ ] 13-02-PLAN.md — BodyMatcher op matrix + soft miss (ASSERT-01, ASSERT-03)
 - [ ] 13-03-PLAN.md — Admin validation + ASSERT_VALIDATION ProblemDetail (ASSERT-02)
+
+**Wave 4** *(blocked on Wave 2 completion)*
+
 - [ ] 13-04-PLAN.md — Attribution summary + BranchDispatchIT (≥2)
 
 ### Phase 14: Body Assert UI + In-Editor Help
@@ -75,11 +85,13 @@ Plans:
 **Depends on:** Phase 13 (frozen op matrix = help source of truth)
 **Requirements:** BODY-01, BODY-02, BODY-03, HELP-01, HELP-02
 **Success Criteria** (what must be TRUE):
+
   1. User can choose Whole body vs Path asserts and edit assert rows (path, op, value shown only when op needs it)
   2. User sees a stable Chinese human-readable summary per assert row
   3. User can optionally convert a loaded legacy `JSON_PATH` rule into `JSON_ASSERT` with a single `NOT_EMPTY` row
   4. User can expand/collapse「匹配规则说明」on Query / Header / Body tabs (collapsed by default)
   5. User sees per-operator (and Query/Header type) tooltips with definition + one positive and one negative example; help copy stays aligned with the `BodyMatcherTest` op matrix
+
 **Plans:** TBD
 **UI hint**: yes
 
@@ -89,9 +101,11 @@ Plans:
 **Depends on:** Phase 14 (shared MatchingRuleFields / summary/help patterns)
 **Requirements:** QH-01, QH-02, QH-03
 **Success Criteria** (what must be TRUE):
+
   1. User edits Query/Header rules in compact name | type | value rows, with value hidden for PRESENT/ABSENT
   2. User can quick-add exact / present / regex shortcuts for Query/Header rows
   3. User sees a stable Chinese per-row summary (e.g. `query.id 精确 = "42"`)
+
 **Plans:** TBD
 **UI hint**: yes
 
@@ -101,9 +115,11 @@ Plans:
 **Depends on:** Phases 13–15
 **Requirements:** COMPAT-01, COMPAT-02
 **Success Criteria** (what must be TRUE):
+
   1. IMEX remains additive on config `schemaVersion` 1; `JSON_ASSERT` round-trips without forced rewrite of historical `JSON_PATH`
   2. Documentation states older runtimes that do not understand `JSON_ASSERT` must fail import clearly (not silently strip)
   3. Automated coverage includes unit op matrix (null/missing/`[]`/`{}`/`""`/scalars), ≥2 dispatch ITs (e.g. EXISTS+EQ, EMPTY), and Vitest for mode switch / value visibility / summaries / help / legacy load+convert — suite green
+
 **Plans:** TBD
 
 ## Progress
