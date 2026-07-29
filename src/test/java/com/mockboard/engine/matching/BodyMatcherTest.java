@@ -13,10 +13,12 @@ import org.junit.jupiter.api.Test;
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 
 class BodyMatcherTest {
 
@@ -102,6 +104,154 @@ class BodyMatcherTest {
 
         var emptyObject = new MockConfig.BodyRule(BodyMatchType.JSON_EQUAL, "{}", JsonSemanticMode.EQUAL, null);
         assertThat(BodyMatcher.matches(emptyObject, null, MAPPER)).isTrue();
+    }
+
+    // --- JSON_ASSERT op matrix (ASSERT-01 / D-04..D-08) ---
+
+    @Test
+    void jsonAssertExistsMatchesEmptyObjectArrayStringButNotNull() {
+        assertThat(matchAssert("{\"a\":{}}", exists("$.a"))).isTrue();
+        assertThat(matchAssert("{\"a\":[]}", exists("$.a"))).isTrue();
+        assertThat(matchAssert("{\"a\":\"\"}", exists("$.a"))).isTrue();
+        assertThat(matchAssert("{\"a\":null}", exists("$.a"))).isFalse();
+        assertThat(matchAssert("{}", exists("$.a"))).isFalse();
+    }
+
+    @Test
+    void jsonAssertNotExistsMatchesMissingOrJsonNull() {
+        assertThat(matchAssert("{\"a\":null}", notExists("$.a"))).isTrue();
+        assertThat(matchAssert("{}", notExists("$.a"))).isTrue();
+        assertThat(matchAssert("{\"a\":1}", notExists("$.a"))).isFalse();
+    }
+
+    @Test
+    void jsonAssertEmptyMatchesEmptyCollMapStringOnly() {
+        assertThat(matchAssert("{\"a\":[]}", empty("$.a"))).isTrue();
+        assertThat(matchAssert("{\"a\":{}}", empty("$.a"))).isTrue();
+        assertThat(matchAssert("{\"a\":\"\"}", empty("$.a"))).isTrue();
+        assertThat(matchAssert("{\"n\":1}", empty("$.n"))).isFalse();
+        assertThat(matchAssert("{\"b\":true}", empty("$.b"))).isFalse();
+        assertThat(matchAssert("{\"a\":[1]}", empty("$.a"))).isFalse();
+    }
+
+    @Test
+    void jsonAssertNotEmptyMatchesNonEmptyOrScalarNumberBoolean() {
+        assertThat(matchAssert("{\"a\":[1]}", notEmpty("$.a"))).isTrue();
+        assertThat(matchAssert("{\"a\":{\"x\":1}}", notEmpty("$.a"))).isTrue();
+        assertThat(matchAssert("{\"a\":\"hi\"}", notEmpty("$.a"))).isTrue();
+        assertThat(matchAssert("{\"n\":1}", notEmpty("$.n"))).isTrue();
+        assertThat(matchAssert("{\"b\":true}", notEmpty("$.b"))).isTrue();
+        assertThat(matchAssert("{\"a\":[]}", notEmpty("$.a"))).isFalse();
+        assertThat(matchAssert("{\"a\":\"\"}", notEmpty("$.a"))).isFalse();
+    }
+
+    @Test
+    void jsonAssertEqUsesJsonNodeEqualsAndRejectsStringVsNumber() {
+        assertThat(matchAssert("{\"id\":\"u1\"}", eq("$.id", "\"u1\""))).isTrue();
+        assertThat(matchAssert("{\"id\":42}", eq("$.id", "42"))).isTrue();
+        assertThat(matchAssert("{\"id\":42}", eq("$.id", "\"42\""))).isFalse();
+        assertThat(matchAssert("{\"o\":{\"b\":2,\"a\":1}}", eq("$.o", "{\"a\":1,\"b\":2}"))).isTrue();
+    }
+
+    @Test
+    void jsonAssertContainsSubstringOrCollectionElement() {
+        assertThat(matchAssert("{\"s\":\"hello world\"}", contains("$.s", "world"))).isTrue();
+        assertThat(matchAssert("{\"s\":\"hello\"}", contains("$.s", "world"))).isFalse();
+        assertThat(matchAssert("{\"items\":[1,2,3]}", contains("$.items", "2"))).isTrue();
+        assertThat(matchAssert("{\"items\":[\"a\",\"b\"]}", contains("$.items", "\"b\""))).isTrue();
+        assertThat(matchAssert("{\"items\":[1,2]}", contains("$.items", "9"))).isFalse();
+    }
+
+    @Test
+    void jsonAssertRegexUsesFindNotFullMatches() {
+        // Partial find: pattern that would fail matches() on longer string
+        assertThat(matchAssert("{\"s\":\"prefix-abc-suffix\"}", regex("$.s", "abc"))).isTrue();
+        assertThat(matchAssert("{\"s\":\"xyz\"}", regex("$.s", "^abc$"))).isFalse();
+    }
+
+    @Test
+    void jsonAssertAndRequiresAllRows() {
+        var rule = assertRule(
+                empty("$.items"),
+                eq("$.id", "\"u1\""));
+        assertThat(BodyMatcher.matches(rule, snapshot("{\"items\":[],\"id\":\"u1\"}", "application/json"), MAPPER))
+                .isTrue();
+        assertThat(BodyMatcher.matches(rule, snapshot("{\"items\":[1],\"id\":\"u1\"}", "application/json"), MAPPER))
+                .isFalse();
+        assertThat(BodyMatcher.matches(rule, snapshot("{\"items\":[],\"id\":\"u2\"}", "application/json"), MAPPER))
+                .isFalse();
+    }
+
+    // --- Soft miss (ASSERT-03 / D-09) ---
+
+    @Test
+    void jsonAssertSoftMissNonJsonBodyEmptyAssertsInvalidPathAndContainsOnObject() {
+        var existsRule = assertRule(exists("$.a"));
+        assertThat(BodyMatcher.matches(existsRule, snapshot("not-json", "text/plain"), MAPPER)).isFalse();
+
+        var emptyAsserts = new MockConfig.BodyRule(BodyMatchType.JSON_ASSERT, null, null, List.of());
+        assertThat(BodyMatcher.matches(emptyAsserts, snapshot("{\"a\":1}", "application/json"), MAPPER)).isFalse();
+
+        var nullAsserts = new MockConfig.BodyRule(BodyMatchType.JSON_ASSERT, null, null, null);
+        assertThat(BodyMatcher.matches(nullAsserts, snapshot("{\"a\":1}", "application/json"), MAPPER)).isFalse();
+
+        assertThat(matchAssert("{\"a\":1}", exists("$.[invalid"))).isFalse();
+
+        assertThat(matchAssert("{\"o\":{\"x\":1}}", contains("$.o", "x"))).isFalse();
+
+        assertThatCode(() -> BodyMatcher.matches(existsRule, snapshot("not-json", "text/plain"), MAPPER))
+                .doesNotThrowAnyException();
+        assertThatCode(() -> matchAssert("{\"a\":1}", exists("$.[invalid")))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    void jsonPathLegacyEmptyNullMissingStillMiss() {
+        // D-06 / ASSERT-04 regression — empty collections/maps/strings miss under JSON_PATH
+        var rule = new MockConfig.BodyRule(BodyMatchType.JSON_PATH, "$.a", JsonSemanticMode.EQUAL, null);
+        assertThat(BodyMatcher.matches(rule, snapshot("{\"a\":[]}", "application/json"), MAPPER)).isFalse();
+        assertThat(BodyMatcher.matches(rule, snapshot("{\"a\":{}}", "application/json"), MAPPER)).isFalse();
+        assertThat(BodyMatcher.matches(rule, snapshot("{\"a\":\"\"}", "application/json"), MAPPER)).isFalse();
+        assertThat(BodyMatcher.matches(rule, snapshot("{\"a\":null}", "application/json"), MAPPER)).isFalse();
+        assertThat(BodyMatcher.matches(rule, snapshot("{}", "application/json"), MAPPER)).isFalse();
+        // Contrast: EXISTS still true for empty object (intentional semantic split)
+        assertThat(matchAssert("{\"a\":{}}", exists("$.a"))).isTrue();
+    }
+
+    private static boolean matchAssert(String body, MockConfig.BodyAssert... asserts) {
+        return BodyMatcher.matches(assertRule(asserts), snapshot(body, "application/json"), MAPPER);
+    }
+
+    private static MockConfig.BodyRule assertRule(MockConfig.BodyAssert... asserts) {
+        return new MockConfig.BodyRule(BodyMatchType.JSON_ASSERT, null, null, List.of(asserts));
+    }
+
+    private static MockConfig.BodyAssert exists(String path) {
+        return new MockConfig.BodyAssert(path, JsonAssertOp.EXISTS, null);
+    }
+
+    private static MockConfig.BodyAssert notExists(String path) {
+        return new MockConfig.BodyAssert(path, JsonAssertOp.NOT_EXISTS, null);
+    }
+
+    private static MockConfig.BodyAssert empty(String path) {
+        return new MockConfig.BodyAssert(path, JsonAssertOp.EMPTY, null);
+    }
+
+    private static MockConfig.BodyAssert notEmpty(String path) {
+        return new MockConfig.BodyAssert(path, JsonAssertOp.NOT_EMPTY, null);
+    }
+
+    private static MockConfig.BodyAssert eq(String path, String value) {
+        return new MockConfig.BodyAssert(path, JsonAssertOp.EQ, value);
+    }
+
+    private static MockConfig.BodyAssert contains(String path, String value) {
+        return new MockConfig.BodyAssert(path, JsonAssertOp.CONTAINS, value);
+    }
+
+    private static MockConfig.BodyAssert regex(String path, String value) {
+        return new MockConfig.BodyAssert(path, JsonAssertOp.REGEX, value);
     }
 
     private static RequestBodyReader.BodySnapshot snapshot(String body, String contentType) {
