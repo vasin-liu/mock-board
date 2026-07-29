@@ -1,139 +1,163 @@
 # Project Research Summary
 
-**Project:** mock-board
-**Domain:** Self-hosted REST/HTTP API mock & dynamic response service (team-shared, UI-driven)
-**Researched:** 2026-06-19
+**Project:** mock-board (第三方接口模拟与响应服务)
+**Domain:** Matching UX + JSON body path asserts (milestone **v2.1** on shipped v2.0)
+**Researched:** 2026-07-29
 **Confidence:** HIGH
 
 ## Executive Summary
 
-mock-board is a self-hosted, team-shared service that lets developers and QA configure mock REST endpoints through a visual UI: match on request shape (method/path/query/header/body), return one of several response branches, generate dynamic bodies via templates and (later) sandboxed scripts, inject faults (delay/error), and have saves take effect instantly without a restart — all persisted to a shared database. Experts build this as a custom matching/response engine (borrowing WireMock's priority-based matching model and Mockoon's Handlebars+Faker templating) rather than embedding an existing engine, because the engine's data model would otherwise dictate the UI/DB/scripting/protocol design.
+v2.1 closes the gap between shipped multi-dim matching and everyday “branch on a JSON body field” editing. Competitors (WireMock path+sub-matcher, Mockoon path+op rows) already treat path + operator as table stakes; mock-board still relies on whole-body modes plus a single legacy `JSON_PATH` non-empty check. The milestone adds first-class `JSON_ASSERT` (EXISTS / NOT_EXISTS / EMPTY / NOT_EMPTY / EQ / CONTAINS / REGEX, AND across rows), keeps whole-body modes and legacy `JSON_PATH` executable, and polishes `MatchingRuleFields` (quick-add, Chinese summaries, collapsible help + op tooltips)—without try-match panels or an EndpointDrawer redesign.
 
-The recommended approach is a single Spring Boot 4.1 application (JDK 21 LTS, verified compatible) split into two planes: a **control plane** (admin REST API + the React SPA) and a physically separate **mock dispatch plane** (a catch-all that delegates to the engine). The engine reads a lock-free **immutable routing snapshot** (`AtomicReference`) that is rebuilt and atomically swapped on every config change — this is how "save = instantly live" is achieved safely under concurrent traffic. Storage uses Spring Data JPA + Flyway with H2 (file, `MODE=PostgreSQL`) for v1 behind a repository abstraction, with Testcontainers-PostgreSQL in CI so the later database swap is de-risked.
+**Recommended approach:** zero new Maven/npm dependencies. Reuse Jayway JsonPath 3.0.0 + Jackson 3 tree equality in `BodyMatcher`, extend `BranchConfigValidator` / ProblemDetail for save-time assert validation, and ship UI entirely on Ant Design Form.List / Tooltip / Collapse. Build **engine op matrix first**, then validation/attribution, then Body UI + help, then Query/Header polish, then IMEX/dispatch harden—so help never drifts ahead of tests.
 
-The dominant risks are security and concurrency, not features: user-authored scripts on a shared host are a remote-code-execution vector (must use GraalVM polyglot `Context`, deny-by-default, with a watchdog timeout — the sandbox is a ship gate, not a follow-up), fault-injection delays must never block the serving thread (JDK 21 virtual-thread pinning causes silent carrier starvation), and matching must be deterministic with explicit priority or users hit the classic "my mock isn't being hit" confusion.
+**Key risks:** conflating EXISTS / NOT_EMPTY / legacy `JSON_PATH`; assert REGEX accidentally using whole-body `matches()` instead of `find()`; EQ values not stored as JSON text fragments; forced Flyway rewrite of historical rows; IMEX packages with `JSON_ASSERT` silently degrading on older runtimes. Mitigate with a golden `BodyMatcherTest` matrix as source of truth, optional UI convert → `NOT_EMPTY` only, additive `schemaVersion` 1 with loud import failure, and Vitest round-trips for mode switch / legacy load.
 
 ## Key Findings
 
 ### Recommended Stack
 
-Spring Boot **4.1.0** (GA 2026-06-10, Spring Framework 7, Jakarta EE 11, Jackson 3, JUnit Jupiter 6) on **JDK 21 LTS** — verified compatible. Use **Spring MVC + virtual threads**, not WebFlux (mock matching/templating/scripting are blocking and synchronous).
+See [STACK.md](./STACK.md). v2.1 is a **subsequent milestone on a locked stack**—not greenfield. No new artifacts; extend existing integration points.
 
 **Core technologies:**
-- Spring Boot 4.1 (MVC, Data JPA, Validation, Actuator) — framework, persistence, HTTP — current GA, JDK 21-ready
-- GraalVM polyglot **JS** (`org.graalvm.polyglot:polyglot`+`:js` 25.0.x) — script responses — Nashorn is removed; GraalJS is secure-by-default (critical for shared host)
-- **Handlebars.java 4.5.1** — template responses — faithful to Mockoon's templating model; logic-light = safer
-- Supporting: JsonPath 3.0.0 (Jackson 3 provider), Datafaker 2.5.4, Flyway 11, H2 2.3 (`MODE=PostgreSQL`), Testcontainers
-- Frontend: **React 19 + TypeScript + Vite 8**, Ant Design 6, TanStack Query v5, React Hook Form + Zod, **Monaco editor** (decisive for script/JSON editing); **Maven** build
-
-**Avoid:** Nashorn, JavaFaker (abandoned → Datafaker), Spring Boot 3.x for greenfield, JUnit 4, Undertow (dropped in Boot 4), embedding WireMock/MockServer, H2 default mode.
+- **Jayway JsonPath 3.0.0** (pinned): evaluate each assert `path` — already powers `JSON_PATH` / template helpers; Jackson 3 providers already configured
+- **Jackson 3 `JsonNode`**: `EQ` tree equality (same model as `JSON_EQUAL`); convert JsonPath Maps/Lists via `valueToTree` when needed
+- **`java.util.regex.Pattern`**: assert `REGEX` = `matcher.find()`; whole-body `REGEX` stays `matches()` — document the split
+- **Bean Validation + ProblemDetail**: extend `BranchConfigValidator` for `asserts[i]` pointers — no new validation framework
+- **Ant Design 6 Form / Select / Tooltip / Collapse**: assert Form.List, help, quick-add — no RHF/Zod or tippy/markdown CMS for this milestone
 
 ### Expected Features
 
-**Must have (table stakes):** endpoint CRUD via UI; path(+params/regex)/method/query/header/body matching with **explicit priority**; multiple response branches; status/headers/body; configurable delay + error codes; default/fallback response; CORS; request/call log viewer.
+See [FEATURES.md](./FEATURES.md). Scope is MatchingRuleFields + `JSON_ASSERT` only; multi-dim matching, templates, scripts, faults, IMEX, OAS import are already shipped.
 
-**Should have (differentiators, reachable in v1):** multiple response branches by request shape (signature feature); template responses with request vars + Faker; live reload (save = instantly callable); DB-persisted config shared by team (the positioning wedge vs file/desktop-local OSS tools).
+**Must have (table stakes):**
+- Path + operator body asserts (`JSON_ASSERT`) with AND across rows
+- Type-driven value field (hide when op needs none)
+- Whole-body modes retained + legacy `JSON_PATH` still loads/matches
+- Optional convert `JSON_PATH` → single `NOT_EMPTY` assert
+- Query/Header compact rows, quick-add, Chinese summaries
+- In-editor matching help (collapse + op tooltips) synced to engine tests
+- Save-time validation of asserts; non-JSON body → soft no-match (no 500)
 
-**Defer (v1.x / v2+):** sandboxed scripting engine (v1.x — only after sandbox is solid), extended fault injection (timeout/reset/malformed), matched-rule attribution inspector, import/export JSON, stateful mocks, PostgreSQL backend; then OpenAPI import, proxy/record, multi-protocol, auth/crypto, webhook.
+**Should have (competitive):**
+- Explicit EXISTS / EMPTY / NOT_EMPTY triad (clearer than WireMock “is present”)
+- `EQ` as JSON text fragment + Jackson tree equality
+- Assert REGEX = find (partial), documented vs whole-body matches
+- Chinese in-product summaries/help; attribution string for `JSON_ASSERT`
+- Additive IMEX (`schemaVersion` 1) without forced rewrite
+
+**Defer (post-v2.1):**
+- Try-match / dry-run panel; full EndpointDrawer IA redesign
+- Forced Flyway rewrite of `JSON_PATH`; JSON Schema body matching
+- OR / invert across asserts; OAS → auto-emit `JSON_ASSERT`
+- Multipart/XML path matching; in-app JSONPath playground
+- AUTH / PROXY / STATE / NOTIF / Podman / IMEX MERGE (other tracks)
 
 ### Architecture Approach
 
-Single Spring Boot app, two planes. Control plane serves admin REST + SPA; dispatch plane is a catch-all that delegates to a framework-agnostic engine. Engine = matcher chain over an immutable `RoutingTable` published via `AtomicReference`; response pipeline (static | Handlebars template | sandboxed GraalJS script); async fault injector. Storage behind a JPA repository seam (H2 now, PostgreSQL later).
+See [ARCHITECTURE.md](./ARCHITECTURE.md). Plug into the existing admin → persist → `RouteRegistry` snapshot → `BranchSelector` ∧ `BodyMatcher` → attribution loop. Additive `BodyMatchType.JSON_ASSERT` + `asserts[]` on `MockConfig.BodyRule`; no Flyway data rewrite; no dual-port / RoutingTable redesign.
 
 **Major components:**
-1. Control plane (Admin API + SPA host) — config CRUD, log query
-2. Mock dispatch plane (catch-all on a separate connector/port) — runtime request handling
-3. Engine core (routing snapshot + matching + render + fault) — the portable heart
-4. Persistence (JPA/Flyway) + async request-log store
+1. **`JsonAssertOp` + `BodyAssert` + `BodyMatcher.jsonAssert`** — evaluate path+op AND fold; legacy `jsonPath` untouched
+2. **`BranchConfigValidator` + ProblemDetail** — fail loud on save (empty asserts, blank path, EQ JSON, regex length)
+3. **`AttributionBuilder`** — human-readable assert chain in call logs
+4. **`MatchingRuleFields` + `matchingHelp.ts` / `matchSummaries.ts`** — assert Form.List, mode switch, Q/H polish, help
+5. **IMEX passthrough** — additive fields on schemaVersion 1; OAS does not emit asserts
 
 ### Critical Pitfalls
 
-1. **Catch-all swallows the admin API** — separate planes/ports; reserve a non-claimable admin prefix.
-2. **Unsandboxed scripting = RCE on a shared host** — GraalVM `Context`, deny-by-default; sandbox is a ship gate.
-3. **Script resource exhaustion (infinite loop/OOM)** — watchdog timeout + interrupt + `context.close(true)` on a bounded platform-thread pool.
-4. **Fault delays pin virtual-thread carriers (JDK 21)** — never `Thread.sleep` on the serving thread; async schedule + bulkhead pool; `ReentrantLock` not `synchronized` on hot paths.
-5. **Live-reload races / stale cache** — immutable snapshot swap; version-keyed compiled caches; cross-instance version poll.
-6. **Matching ambiguity (wrong mock wins)** — explicit priority + documented specificity + a "why did this match?" dry-run.
+See [PITFALLS.md](./PITFALLS.md). Top risks for roadmap/execution:
+
+1. **EXISTS ≠ NOT_EMPTY ≠ legacy JSON_PATH** — keep three semantics; convert → `NOT_EMPTY` only; golden matrix for `""`/`[]`/`{}`/null/missing
+2. **Assert REGEX = find, not matches** — do not copy-paste whole-body `matchesRegex`; help must say 部分匹配
+3. **EQ value is JSON text fragment** — validate `readTree` at save; UI placeholders (`"u1"`, `42`); never auto-quote in engine
+4. **No forced Flyway rewrite; IMEX must fail loud** — keep `JSON_PATH` executable; older runtimes must not silently strip body rules
+5. **UI mappers / mode switch wipe state; help drifts from engine** — Vitest round-trips; `BodyMatcherTest` gates help review; empty `asserts[]` rejected
 
 ## Implications for Roadmap
 
-Based on research and the build-order dependency chain, suggested phase structure (fine granularity):
+Research continues after **v2.0 Phase 12 / 12.1 / 12.2**. Suggest **Phases 13–16** aligned to architecture build order and PITFALLS waves W1–W4 (may map 1:1 or as waves inside fewer phases).
 
-### Phase 1: Foundation & Persistence Seam
-**Rationale:** Everything depends on the data model + storage abstraction.
-**Delivers:** Spring Boot 4.1 skeleton, JDK 21, domain entities (endpoint/branch/match-rule/fault), JPA repositories, Flyway, H2 `MODE=PostgreSQL`, Testcontainers-PG CI.
-**Avoids:** H2→PG portability traps (Pitfall 8).
+### Phase 13: JSON_ASSERT Domain + Engine + Validation
+**Rationale:** Engine tests are the semantic source of truth; UI/help must not ship first (ARCHITECTURE anti-pattern 3; PITFALLS W1).
+**Delivers:** `JsonAssertOp`, `BodyAssert`, `BodyMatchType.JSON_ASSERT`, `BodyRule.asserts` serde (legacy `asserts == null`), `BodyMatcher` AND eval + full op matrix, `BranchConfigValidator` + ProblemDetail `asserts[i]`, attribution summary, ctor/switch fallout green.
+**Addresses:** FEATURES P1 engine + API validation; legacy keep (no rewrite).
+**Avoids:** EXISTS/EMPTY/REGEX/EQ encoding pitfalls; forced migration; runtime 500 on bad path.
+**Uses:** JsonPath 3.0 + Jackson 3 only (STACK — no new deps).
 
-### Phase 2: Dispatch & Matching Engine
-**Rationale:** The spine; the hardest, most architecture-defining part.
-**Delivers:** catch-all dispatcher on a separate plane/port, immutable `RoutingTable` snapshot model, matcher chain (method/path/query/header/body) with explicit priority + deterministic ties, static responses, body-matching done semantically with size caps.
-**Avoids:** Pitfalls 1, 6, 7; sets the threading model used by 3/4/5.
+### Phase 14: Body Assert UI + In-Editor Help
+**Rationale:** Depends on frozen op matrix so tooltips/examples match `BodyMatcherTest`.
+**Delivers:** Body mode switch, assert Form.List (path/op/value visibility), `matchingHelp.ts` + Collapse/tooltips, legacy `JSON_PATH` presentation + convert→`NOT_EMPTY`, EndpointDrawer mappers, Vitest for load/convert/mode switch/help keys.
+**Addresses:** FEATURES P1 Body form + help + convert.
+**Avoids:** Help/engine drift; mapper wipe; EQ bare-string UX.
+**Implements:** MatchingRuleFields Body surface + help modules (ARCHITECTURE).
 
-### Phase 3: Live Reload + Admin API + UI Endpoint Management
-**Rationale:** Turns the engine into a usable product — delivers the Core Value loop.
-**Delivers:** version-based atomic snapshot swap (no restart), admin REST API, React SPA to create/edit endpoints, response branches, status/headers/body, delay/error; DB-shared config visible to the team.
-**Avoids:** Pitfall 5 (live-reload races).
+### Phase 15: Query/Header MatchingRuleFields Polish
+**Rationale:** Same editor; UI-only; do not change Query/Header matcher semantics (PITFALLS W3).
+**Delivers:** Compact rows, quick-add (exact/present/regex), hide value for PRESENT/ABSENT, Chinese row summaries, AND restated in help.
+**Addresses:** FEATURES P1 Q/H polish.
+**Avoids:** PRESENT/ABSENT value-field regression; summary lying about type.
 
-### Phase 4: Template-Based Dynamic Responses
-**Rationale:** High-value, low-barrier dynamic data; reachable in v1.
-**Delivers:** Handlebars templating with request-var helpers + Datafaker; compiled-template cache keyed by version; UI template editor.
-
-### Phase 5: Fault Injection (beyond delay/error)
-**Rationale:** Resilience testing; depends on the threading model from Phase 2.
-**Delivers:** async delay (no serving-thread block), timeout/malformed/empty/reset, bulkhead platform-thread pool.
-**Avoids:** Pitfall 4 (carrier starvation).
-
-### Phase 6: Request Logging & Inspection
-**Rationale:** Debugging is part of the core loop.
-**Delivers:** async bounded request log with retention + pagination, matched-branch attribution ("why this matched"), UI log/inspector view.
-**Avoids:** Pitfall 9 (log volume blow-up).
-
-(Sandboxed scripting, import/export, stateful mocks, and the formal PostgreSQL switch follow as v1.x; multi-protocol / auth-crypto / webhook are explicit v2+ per PROJECT.md.)
+### Phase 16: Dispatch IT + IMEX Harden + Closeout
+**Rationale:** Prove config-is-live on mock port; protect team IMEX across versions.
+**Delivers:** ≥2 `BranchDispatchIT` cases (e.g. EXISTS+EQ, EMPTY); IMEX same-build round-trip with asserts; docs note for older-runtime clear failure; OpenAPI still does not emit `JSON_ASSERT`; full suite green.
+**Addresses:** FEATURES P2 attribution/IMEX smoke; automated-testing gate.
+**Avoids:** Silent IMEX drop; incomplete switch fallout on live dispatch.
 
 ### Phase Ordering Rationale
 
-- Data model + storage seam must exist before the engine can match over stored stubs.
-- The matching engine + snapshot model is the spine and dictates the threading model reused by reload, fault injection, and logging — so it comes before those.
-- Template responses precede scripting (lower barrier, no sandbox gate); scripting deferred to v1.x because its sandbox is a hard prerequisite.
+- **Engine → validation → attribution → UI → Q/H polish → IT/IMEX** matches ARCHITECTURE suggested build order and PITFALLS wave ownership (W1→W4).
+- Grouping Body UI with help (Phase 14) before Q/H polish (Phase 15) keeps the highest-value body gap closed first while sharing `matchSummaries` / help patterns.
+- Compatibility (no Flyway rewrite, additive schemaVersion 1) is a cross-cutting constraint from Phase 13 through 16—not a separate “migration phase.”
+- Defer try-match / drawer redesign / OR / JSON Schema so phases stay inside MatchingRuleFields + `JSON_ASSERT`.
 
 ### Research Flags
 
 Phases likely needing deeper research during planning:
-- **Phase 2 (engine):** dual-connector/port setup in Spring Boot 4.1 and deterministic matcher specificity — needs design spike.
-- **Sandboxed scripting (v1.x):** GraalVM `Context` security config + resource limits on stock vs Oracle GraalVM — needs focused security research.
+- **Phase 13:** EQ path-result typing (Map/List vs JsonNode) — confirm `valueToTree` vs dual `readTree` in first implementation spike if matrix reveals quirks
+- **Phase 13/16:** Exact ProblemDetail pointer shape for nested `responses[n].bodyRule.asserts[i]` vs IMEX-style `errors[]` — align with existing GlobalExceptionHandler patterns
 
-Phases with standard patterns (skip phase research):
-- **Phase 1 (foundation):** well-trodden Spring Boot + JPA + Flyway.
-- **Phase 4 (templating):** Handlebars.java is well-documented.
+Phases with standard patterns (skip research-phase):
+- **Phase 14–15:** Ant Design Form.List / Tooltip / Collapse already used in-app; Vitest+RTL established
+- **Phase 16:** Existing `BranchDispatchIT` / failsafe harness; no Testcontainers change for assert logic
 
 ## Confidence Assessment
 
 | Area | Confidence | Notes |
 |------|------------|-------|
-| Stack | HIGH | Versions verified against official sources (Boot 4.1.0 GA, JDK 21 compatible) |
-| Features | HIGH | Grounded in WireMock/Mockoon/MockServer feature sets |
-| Architecture | HIGH | Synthesized from grounded stack/features/pitfalls; standard Spring patterns |
-| Pitfalls | HIGH | Security/concurrency items grounded in GraalVM/JEP/Spring docs + post-mortems |
+| Stack | HIGH | Locked in-repo; design/plan explicitly “no new deps”; JsonPath 3.0.0 latest GA |
+| Features | HIGH | Competitor table + approved design non-goals; clear P1/P2/defer |
+| Architecture | HIGH | Grounded in shipped BodyMatcher / MatchingRuleFields / IMEX paths |
+| Pitfalls | HIGH | Operator matrix + REGEX/EQ/IMEX risks mapped to W1–W4 |
 
 **Overall confidence:** HIGH
 
 ### Gaps to Address
 
-- Single-port vs dual-port dispatch: confirm the exact Spring Boot 4.1 second-connector configuration during Phase 2 planning.
-- Strong CPU/memory script isolation requires Oracle GraalVM; on stock JDK 21 rely on timeout+interrupt — revisit before enabling scripting in v1.x.
+- **ProblemDetail field-pointer convention** for nested asserts: decide during Phase 13 planning against current exception handler / IMEX error shape.
+- **Optional REGEX Pattern cache** at high QPS: length cap at save is enough for v2.1; cache only if profiling shows cost (STACK/PITFALLS performance).
+- **First-visit help auto-expand:** nice-to-have only; collapsed-by-default is the ship bar.
+- **Assert-index on miss attribution:** best-effort P2; summary string is the minimum.
 
 ## Sources
 
 ### Primary (HIGH confidence)
-- spring.io / GitHub spring-projects — Spring Boot 4.0/4.1 release notes & migration guide
-- graalvm.org — Security Guide (sandboxing), JS Nashorn migration & ScriptEngine docs
-- wiremock.org/docs, mockoon.com/docs — matching/priority & templating models
-- `.planning/research/STACK.md`, `FEATURES.md`, `PITFALLS.md`, `ARCHITECTURE.md`
+- `docs/superpowers/specs/2026-07-29-matching-ux-json-asserts-design.md` — op matrix, legacy policy, REGEX=find, EQ encoding, IMEX additive
+- `docs/superpowers/plans/2026-07-29-matching-ux-json-asserts.md` — delivery order, no new deps
+- `.planning/PROJECT.md` — v2.1 goals, out-of-scope, key decisions
+- In-repo: `BodyMatcher`, `BodyMatchType`, `MockConfig.BodyRule`, `BranchConfigValidator`, `AttributionBuilder`, `MatchingRuleFields.tsx`, `pom.xml` (`json-path:3.0.0`), `mock-board-ui/package.json`
+- Research slot docs: [STACK.md](./STACK.md), [FEATURES.md](./FEATURES.md), [ARCHITECTURE.md](./ARCHITECTURE.md), [PITFALLS.md](./PITFALLS.md) (2026-07-29)
 
 ### Secondary (MEDIUM confidence)
-- MockServer/Hoverfly/Prism/Microcks/Beeceptor comparison analyses
-- Netflix/JEP 491 virtual-thread pinning post-mortems; H2↔PostgreSQL portability reports
+- [WireMock Request Matching](https://wiremock.org/docs/request-matching/) — equalToJson, matchesJsonPath + sub-matchers
+- [WireMock Cloud — Matching JSON](https://docs.wiremock.io/request-matching/json) — expression + “is present”
+- [Mockoon — Dynamic rules](https://mockoon.com/docs/latest/route-responses/dynamic-rules/) — path+op, OR|AND, empty array / schema
+- Jayway JsonPath 3.0.0 / Jackson 3 provider docs — Maven Central / README
+
+### Tertiary (LOW confidence)
+- Mixed-version IMEX failure UX copy — document during Phase 16; exact user-facing string TBD
 
 ---
-*Research completed: 2026-06-19*
+*Research completed: 2026-07-29*
 *Ready for roadmap: yes*
+*Replaces stale 2026-06-19 greenfield SUMMARY — focus is v2.1 Matching UX + JSON Body Asserts only*

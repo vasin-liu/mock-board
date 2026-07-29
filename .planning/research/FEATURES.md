@@ -1,222 +1,197 @@
 # Feature Research
 
-**Domain:** Self-hosted API mocking & response service (REST/HTTP), team-shared, UI-driven
-**Researched:** 2026-06-19
+**Domain:** Matching-rules UX + structured JSON body asserts (mock-board milestone **v2.1**)
+**Researched:** 2026-07-29
 **Confidence:** HIGH
 
-> Scope note: This maps the v1 REST/HTTP feature landscape only. Multi-protocol (WS/MQ/SOAP), auth/crypto simulation, and webhook callbacks are explicitly out of v1 scope (see PROJECT.md) and appear under Future Consideration.
+> **Scope:** Subsequent milestone only. Multi-dim matching (path/query/header/body), whole-body `JSON_EQUAL` / `JSON_SUBSET` / `JSON_PATH`, branches, templates, scripts, faults, IMEX, and OAS import are **already shipped** (v1.0–v2.0). This document maps what users must be able to do for **JSON_ASSERT + MatchingRuleFields polish**, what differentiates us, and what to defer. Aligns with design non-goals: no try-match, no full EndpointDrawer redesign.
 
 ## Feature Landscape
 
 ### Table Stakes (Users Expect These)
 
-Features users assume exist. Missing these = product feels incomplete. Every serious competitor (WireMock, Mockoon, MockServer, Beeceptor) ships these. [Confidence: HIGH]
+Features users assume once they open a branch matching editor for JSON APIs. Missing these after competitors (WireMock Cloud path+sub-matcher, Mockoon Rules path+op) makes mock-board feel unfinished for the common “branch on body field” case. [Confidence: HIGH]
 
 | Feature | Why Expected | Complexity | Notes |
 |---------|--------------|------------|-------|
-| CRUD on mock endpoints via UI (method + path) | Core interaction; without it there is no product | MEDIUM | UI form → persisted entity → live route registration. Foundation for everything else |
-| Path matching incl. path params + regex | Every tool supports `/users/:id` and regex paths | MEDIUM | Mockoon: regex paths; WireMock: `urlPathPattern`. Need exact, prefix, regex, and templated segments |
-| Method matching (GET/POST/PUT/PATCH/DELETE…) | Basic HTTP semantics | LOW | Trivial dimension of the matcher |
-| Query / header / body matching | WireMock & Mockoon both match on all of these; users build "different response per request shape" on this | HIGH | Body matching needs equals, contains, JSONPath, regex. This is the heart of the matching engine |
-| Match priority / specificity ordering | WireMock has explicit `priority`; specific stub must beat broad fallback | MEDIUM | Deterministic ordering is critical — ambiguous matches are the #1 source of "why did I get the wrong response" bugs |
-| Custom response status code | Cannot mock error/edge cases otherwise | LOW | Direct field on response |
-| Custom response headers | Content-Type, CORS, auth echo, etc. | LOW | Key-value list; allow templated values |
-| Static response body (JSON/text/XML/HTML) | The minimum useful output | LOW | Editor with content-type awareness |
-| Configurable response delay | WireMock `withFixedDelay`, Mockoon latency — universal | LOW | Per-response latency; needed for the Core Value ("inject delay") |
-| Default / fallback response (no match → 404 or catch-all) | Predictable behavior when nothing matches | LOW | Low-priority catch-all stub pattern |
-| Request log / call history viewer | Mockoon "record/logs of all entering requests"; MockServer/WireMock verification — debugging is impossible without it | MEDIUM | Already an Active requirement; table-stakes for a debugging tool |
-| Import / export config (JSON) | Backup, sharing, version control; every tool has it | MEDIUM | Define a stable JSON schema for endpoints early; underpins team sharing |
-| CORS handling / preflight support | Browser-based callers fail without it | LOW | Auto-OPTIONS handler or per-endpoint CORS toggle |
+| Path + operator body asserts (`JSON_ASSERT`) | WireMock: JSONPath + sub-matcher (equalTo / contains / matches / “is present”); Mockoon: body target + path + equals / regex / null / empty array / array includes. Single “path non-empty” field is not enough | MEDIUM | Engine + API + UI. Ops: `EXISTS` / `NOT_EXISTS` / `EMPTY` / `NOT_EMPTY` / `EQ` / `CONTAINS` / `REGEX`. Depends on existing Jayway + `BodyMatcher` |
+| Multi-row asserts combined with **AND** | Query/Header lists already AND; WireMock stacks `bodyPatterns`; Mockoon supports AND within a response | LOW | Same mental model as Query/Header; document in help |
+| Type-driven value field (hide when op needs none) | PRESENT/ABSENT and EXISTS/EMPTY-style ops must not demand a fake value | LOW | Mirror Query/Header `needsValueField`; clear value when op changes |
+| Whole-body modes retained | Users still need full-document equal / subset / contains / regex | LOW | Keep `JSON_EQUAL`, `JSON_SUBSET`, `CONTAINS`, `REGEX`; UI mode switch: whole body vs path asserts |
+| Legacy `JSON_PATH` still loads & matches | Existing configs / IMEX must not break | LOW | Semantics unchanged (non-null, non-empty path result). No forced Flyway rewrite |
+| Optional convert `JSON_PATH` → `NOT_EMPTY` assert | Escape hatch out of legacy without silent migration | LOW | Closest semantic cousin; help must state EXISTS ≠ NOT_EMPTY ≠ legacy |
+| Query/Header compact rows + hide value for PRESENT/ABSENT | Dense mis-fills are the #1 editor friction today | LOW | Already partially structured; polish only inside `MatchingRuleFields` |
+| Quick-add shortcuts (exact / present / regex) | Competitors make common rules one click | LOW | Prefill name empty + type (+ value placeholder for exact/regex) |
+| Per-row human-readable summary (Chinese) | At-a-glance intent without decoding enums | LOW | e.g. `query.id 精确 = "42"`, `$.items 为空` |
+| In-editor matching help (collapse + op tooltips) | Engine semantics (empty vs exists, REGEX=find) are non-obvious; WireMock/Mockoon docs live outside the form | MEDIUM | Collapsible 「匹配规则说明」 per tab; tooltips with ± examples; copy in `matchingHelp.ts` synced to `BodyMatcherTest` |
+| Save-time validation of asserts | Bad path/op/value must fail admin save with field pointers, not silent runtime miss | MEDIUM | Extend `BranchConfigValidator`; RFC 7807 ProblemDetail with `asserts[i]` |
+| Non-JSON body → no match (no 500) | Consistent with existing JSON_* behavior | LOW | Runtime soft-fail; document in Body help |
 
 ### Differentiators (Competitive Advantage)
 
-Features that set the product apart. These align directly with the project Core Value and the "self-hosted + team-shared + UI" positioning. [Confidence: HIGH unless noted]
+Not required to “look complete,” but high leverage for mock-board’s Core Value (configure → live) and Chinese team UX. Stay inside MatchingRuleFields — do not invent a new product surface. [Confidence: HIGH]
 
 | Feature | Value Proposition | Complexity | Notes |
 |---------|-------------------|------------|-------|
-| Multiple response branches per endpoint w/ rule-based routing | "One endpoint, many responses by request shape" — Mockoon's response rules. Central to Core Value | HIGH | Depends on the matcher; this is where matching + responses converge. The signature feature |
-| Template-based dynamic responses (request vars + built-in funcs) | Mockoon/WireMock use Handlebars to echo request data, format dates, gen IDs | MEDIUM | `${request.xxx}` style. Lower barrier than scripting for common cases |
-| Faker / random fake-data generation in templates | Mockoon bundles Faker.js; realistic mock payloads without hand-writing them | MEDIUM | Pick a Java faker (e.g. Datafaker) + seed support for reproducibility |
-| **Embedded scripting engine (Groovy/JS) for responses** | True differentiator vs Mockoon (templating only); handles logic templates can't express | HIGH | JSR-223 / GraalJS / Groovy. **Sandboxing is mandatory** — see anti-features. Project's dual-track (template + script) is a deliberate edge |
-| Live reload — save = instantly active, no restart | Self-hosted tools often need restart; instant apply is a strong UX win and a stated Core Value | MEDIUM | Dynamic route (re)registration on config change; the engine must rebuild matchers in-place |
-| DB-persisted config + team sharing | Most OSS tools are file/desktop-local (Mockoon desktop, WireMock JSON files); shared server-side DB config is the positioning wedge vs WireMock Cloud/Mockoon Cloud (paid) | MEDIUM | H2 now, Postgres later via storage abstraction (per PROJECT.md) |
-| Fault injection beyond delay (timeout, error codes, malformed/empty response, connection reset) | WireMock fault simulation; resilience testing is a top mocking use case | MEDIUM | Extends the LOW-complexity delay; model as a fault config on the response branch |
-| Stateful mocks (scenarios / data buckets) | WireMock scenarios (state machine), Mockoon data buckets — enables multi-step flows (create→read) | HIGH | Powerful but heavy. Strong v1.x candidate, not MVP. Needs a state store + UI |
-| Request inspection w/ matched-rule attribution ("why did this match?") | Goes beyond plain logging — shows which branch matched and why; huge debugging value | MEDIUM | Layer onto the request log; record matcher decision trace |
-| Proxy / record-and-playback (capture real API → generate mock) | WireMock & Hoverfly core feature; bootstraps mocks from real traffic | HIGH | Defer past v1 — pulls in outbound HTTP, recording, and stub-synthesis complexity |
-| OpenAPI import (generate endpoints from spec) | Prism/Microcks/Mockoon support it; design-first teams expect it | HIGH | Strong adoption driver but large surface; v1.x/v2 |
+| Explicit **EMPTY** / **NOT_EMPTY** / **EXISTS** triad | WireMock “is present” blurs empty `[]`/`{}`/`""`; Mockoon splits null vs empty array but not a clean exists-vs-non-empty matrix. Users hit this daily when branching on collections | MEDIUM | Document matrix in help; tests are source of truth |
+| `EQ` as JSON text fragment + tree equality | Avoids Mockoon-style string-coercion traps on numbers/booleans | MEDIUM | `value` parsed then Jackson `JsonNode.equals` vs path result |
+| `REGEX` assert = **find** (partial), documented | Matches “contains-like” expectation for field values; whole-body `REGEX` stays full `matches()` — call out the difference | LOW | Help + tooltip must say find, not `matches()` |
+| Chinese summaries + help copy in-product | WireMock/Mockoon help is English docs / external evaluators; our editor carries semantics | LOW | Differentiators for local team UX, not engine power |
+| Attribution string for `JSON_ASSERT` in call logs | Extends shipped match attribution; “why this branch” stays useful after richer body rules | LOW | Best-effort assert index/op in summary; not a blocker |
+| Additive IMEX (`schemaVersion` 1) without forced rewrite | Team configs stay portable; old runtimes fail import clearly if they lack `JSON_ASSERT` | LOW | Document; OAS import does **not** emit asserts this milestone |
 
 ### Anti-Features (Commonly Requested, Often Problematic)
 
-Features that seem good but create problems. [Confidence: HIGH]
+Explicitly out of **v2.1** — either design non-goals or competitor features that inflate scope without unlocking the matching-edit loop. [Confidence: HIGH]
 
 | Feature | Why Requested | Why Problematic | Alternative |
 |---------|---------------|-----------------|-------------|
-| Unsandboxed scripting (full filesystem/network/JVM access) | "Let me do anything in my mock script" | Severe RCE risk on a shared, server-deployed service; one user's script compromises the team's host | Sandbox the engine (GraalJS with restricted host access, no file/net), timeouts, resource caps, allow-list of helpers |
-| Embedding WireMock/MockServer as the runtime library | "Reuse a mature engine, ship faster" | Their data model would reverse-constrain your UI/DB/script/multi-protocol design — explicitly rejected in PROJECT.md Key Decisions | Build a custom engine, *borrow* the matching model & priority concepts |
-| Multi-protocol in v1 (WebSocket/MQ/SOAP/gRPC) | "One tool for everything" | Each protocol multiplies matcher/response/transport complexity before the REST core is proven | Nail REST/HTTP first (Out of Scope per PROJECT.md); design the engine with an extension seam |
-| Auth/crypto/signature simulation in v1 (JWT, OAuth2, HMAC, AES/RSA) | "Realistic secured-API mocks" | Large, security-sensitive surface that distracts from the core "config → callable" loop | Defer to a later phase (Out of Scope); treat auth headers as plain match dimensions meanwhile |
-| Full visual no-code logic builder / flow designer | "Non-technical users want drag-drop logic" | Massive UI investment; v1 audience is devs+QA who accept template/script | Template helpers for the 80% case, scripting for the 20%; skip the flow builder |
-| Real-time multi-user collaborative editing (live cursors, CRDT) | "Google-Docs-style co-editing of mocks" | Heavy infra for marginal value; teams rarely edit the same endpoint simultaneously | DB persistence + simple optimistic locking / last-write-wins with change history |
-| Per-request arbitrary outbound calls from mock logic | "Let my mock call other services" | Turns the mock server into an SSRF vector and an availability dependency | Keep mocks self-contained; if proxying is needed, do it as a controlled, explicit proxy feature later |
-| Unbounded in-memory request log | "Keep all history forever" | Memory growth / OOM on a long-running shared server | Bounded ring buffer or DB-backed log with retention/rotation |
+| Try-match / dry-run panel (“paste request → see which branch hits”) | Debugging wrong branch is painful | New IA + request capture UI; design non-goal; slows polish of the editor itself | Call-log attribution + clearer rule summaries; revisit post-v2.1 |
+| Full EndpointDrawer information-architecture redesign | Drawer feels crowded | Touches branches, faults, scripts, IMEX surfaces; high regression risk | Surgical `MatchingRuleFields` + help only |
+| Forced Flyway rewrite of historical `JSON_PATH` | “Clean schema, one body type” | Breaks silent upgrades; migration edge cases (empty vs exists) | Keep execute + optional UI convert → `NOT_EMPTY` |
+| JSON Schema body matching (Mockoon “valid JSON schema” + data bucket) | Schema-first teams ask for it | Needs schema store / buckets + Ajv-class engine; orthogonal to path asserts | Defer; whole-body equal/subset covers coarse shape |
+| OR across body asserts / invert toggles (Mockoon OR\|AND + `!`) | “Match if A or B” | Explodes help & validation; Query/Header are AND today — inconsistency if Body alone gets OR | Multiple branches (one assert set each) or separate endpoints; AND only in v2.1 |
+| Primary UX = raw JSONPath filters (`$[?(@.x == 1)]`) | Power users copy WireMock/Jayway filters | Hard to read, easy to get wrong, duplicates EQ/EXISTS UI | Structured rows; advanced filter path as future escape if needed |
+| WireMock nested “jsonPath + arbitrary sub-matcher object” API shape | 1:1 WireMock stub import | Constrains our domain model; UI would mirror nested JSON | Flatten to `asserts[{path,op,value}]` |
+| Online JSONPath playground / external evaluator in-app | Mockoon ships evaluator links | Nice-to-have chrome; not required for assert editing | In-editor help examples; defer playground |
+| Multipart / XML / non-JSON path matching expansion | Parity with Mockoon body formats | Design non-goal; expands parser surface | Keep JSON_* no-match on non-JSON |
+| AUTH / PROXY / STATE / NOTIF / Podman / IMEX multi-sibling MERGE | Carry-over wishlist | Outside matching UX milestone | Tracked elsewhere; do not couple |
 
 ## Feature Dependencies
 
 ```
-Endpoint CRUD + persistence (DB)
-    └──requires──> Storage abstraction (H2 now, Postgres later)
+[Shipped] BodyMatcher + BodyMatchType (JSON_EQUAL|SUBSET|PATH|CONTAINS|REGEX)
+    └──requires──> Jayway JsonPath + Jackson 3 (already)
+         └──enhances──> [v2.1] JSON_ASSERT + JsonAssertOp matrix
 
-Request Matching Engine (path/method/query/header/body + priority)
-    └──requires──> Endpoint CRUD + persistence
+[Shipped] MockConfig.BodyRule / admin create-update / BranchConfigValidator
+    └──requires──> [v2.1] asserts[] wire shape + save validation
 
-Multiple response branches (rule-based routing)
-    └──requires──> Request Matching Engine
+[Shipped] MatchingRuleFields + EndpointDrawer form mappers
+    └──requires──> [v2.1] Body assert Form.List + mode switch
+         └──enhances──> Query/Header quick-add + Chinese summaries
+         └──enhances──> matchingHelp.ts (collapse + tooltips)
 
-Static response (status/headers/body)
-    └──requires──> Multiple response branches
+[Shipped] Call-log AttributionBuilder
+    └──enhances──> JSON_ASSERT summary text
 
-Fault injection (delay/timeout/error/reset)
-    └──enhances──> Static response
+[Shipped] IMEX schemaVersion 1
+    └──enhances──> Additive JSON_ASSERT fields (no version bump)
 
-Template responses (request vars + Faker)
-    └──requires──> Static response (body pipeline)
-    └──requires──> Request context model (parsed path/query/header/body)
+[v2.1] Legacy JSON_PATH presentation
+    └──requires──> Unchanged BodyMatcher.jsonPath semantics
+         └──enhances──> Optional convert → NOT_EMPTY
 
-Scripting engine (Groovy/JS)
-    └──requires──> Request context model
-    └──requires──> Sandbox + timeout/resource limits   [HARD dependency — do not ship without]
-
-Live reload (no restart)
-    └──requires──> Dynamic route registration
-    └──requires──> Endpoint CRUD + persistence
-
-Request log / inspection
-    └──requires──> Matching Engine (to record matched-branch attribution)
-
-Team sharing
-    └──requires──> DB-persisted config
-    └──enhances──> Live reload (others see changes without restart)
-
-Import/Export (JSON)
-    └──requires──> Stable config schema  (define alongside Endpoint CRUD)
-
-Stateful mocks (scenarios/data buckets)
-    └──requires──> Matching Engine + persistence + a state store
-
-OpenAPI import ──enhances──> Endpoint CRUD (bulk-creates endpoints)
-Proxy/record  ──enhances──> Endpoint CRUD (auto-generates stubs)
-
-Unsandboxed scripting ──conflicts──> Team-shared server deployment (security)
-Embedding WireMock   ──conflicts──> Custom UI/DB/script/multi-protocol control
+Try-match panel ──conflicts──> v2.1 scope (defer)
+Full drawer redesign ──conflicts──> MatchingRuleFields-only delivery
+Forced JSON_PATH migration ──conflicts──> Compatibility goal
 ```
 
 ### Dependency Notes
 
-- **Matching Engine requires Endpoint CRUD + persistence:** matchers operate over stored endpoint definitions; the data model must exist first.
-- **Multiple response branches requires the Matching Engine:** branch selection *is* a matching decision; routing reuses the same condition evaluator.
-- **Template & Scripting both require a Request Context model:** a normalized, parsed view of the request (path params, query, headers, parsed body) must be built before either can reference `${request.*}`.
-- **Scripting HARD-requires a sandbox:** on a shared, server-deployed service, unsandboxed scripts are RCE. The sandbox is not optional polish — it gates whether the feature can ship at all.
-- **Live reload requires dynamic route registration:** the engine must register/unregister/rebuild routes at runtime rather than at boot; this shapes the engine's internal architecture from day one.
-- **Team sharing requires DB persistence and enhances Live reload:** shared DB config is what makes one user's save visible to teammates; live reload makes that propagation feel instant.
-- **Stateful mocks conflict with simplicity:** they need a mutable state store and added UI; correct to defer past MVP.
-- **Unsandboxed scripting conflicts with team-shared deployment:** the very deployment model (shared server) is what makes loose scripting dangerous.
+- **`JSON_ASSERT` requires existing `BodyMatcher` / `BodyRule`:** New enum value + `asserts` list; do not replace whole-body modes.
+- **UI Body form requires TS types + mappers (`endpoints.ts`, `buildBodyRule` / `bodyRuleToForm`):** Mode switch must round-trip legacy `JSON_PATH` and new asserts.
+- **Help requires engine test matrix:** `BodyMatcherTest` is authoritative; UI copy reviewed against it to prevent EXISTS/EMPTY/REGEX drift.
+- **Query/Header polish enhances shared `RuleListFields`:** Same AND semantics restated in help; no new match dimensions.
+- **IMEX additive enhances portability:** Older runtimes without `JSON_ASSERT` should fail import clearly — document, do not silent-drop.
+- **OAS import does not depend on asserts:** Drafts keep current body rules; emitting `JSON_ASSERT` from schemas is future work.
+- **Try-match / drawer redesign conflict with milestone goal:** They compete for the same UX budget; design explicitly chose asserts + MatchingRuleFields polish.
 
 ## MVP Definition
 
-Aligned to Core Value: *open UI → create endpoint with matching + multiple responses + delay/error → instantly callable.*
+### Ship in v2.1 (this milestone)
 
-### Launch With (v1)
+Minimum to close the “JSON body matching is hard to edit / hard to read” gap.
 
-Minimum viable product — what's needed to validate the concept.
+- [ ] `JSON_ASSERT` engine ops + AND evaluation — essential expressiveness
+- [ ] Admin API accept/validate/return asserts — config-is-live loop
+- [ ] Body path-assert form (path / op / value visibility) — primary UX
+- [ ] Retain whole-body modes + legacy `JSON_PATH` execute — no breakage
+- [ ] Optional convert `JSON_PATH` → single `NOT_EMPTY` — migration without force
+- [ ] Query/Header quick-add + hide value + Chinese row summaries — faster common edits
+- [ ] Collapsible matching help + operator tooltips — semantics in-editor
+- [ ] Unit op matrix + ≥2 dispatch ITs + Vitest for form/help/convert — automated testing gate
 
-- [ ] Endpoint CRUD via UI (method + path) — no product without it
-- [ ] DB persistence with storage abstraction (H2) — enables team sharing + survives restart
-- [ ] Matching engine: path (+params/regex), method, query, header, body, with **priority ordering** — the core differentiating capability
-- [ ] Multiple response branches per endpoint, selected by match — the signature Core-Value feature
-- [ ] Response status + headers + body (static) — minimum useful output
-- [ ] Fault injection: configurable delay + custom error/status codes — explicitly named in Core Value
-- [ ] Live reload (save = instantly callable, no restart) — explicitly named in Core Value
-- [ ] Request/call log viewer — debugging is part of the core loop; already an Active requirement
-- [ ] Template-based dynamic responses (request vars + built-in funcs + Faker) — low-barrier dynamic data; differentiator that's reachable in v1
+### Nice-to-have inside v2.1 (not blockers)
 
-### Add After Validation (v1.x)
+- [ ] First-visit auto-expand of help — optional; collapsed-by-default is enough
+- [ ] Assert index/op on miss attribution beyond summary string — best-effort
 
-Features to add once core is working.
+### Defer past v2.1
 
-- [ ] Embedded scripting engine (Groovy/JS) **with sandbox** — trigger: users hit template expressiveness limits; only after sandbox design is solid
-- [ ] Extended fault injection (timeout, connection reset, malformed/empty body) — trigger: resilience-testing requests
-- [ ] Matched-rule attribution in request inspector ("why this branch?") — trigger: users confused by ambiguous matches
-- [ ] Import/Export config JSON — trigger: backup/version-control/sharing-across-instances demand
-- [ ] Stateful mocks (scenarios / data buckets) — trigger: multi-step flow (create→read) use cases
-- [ ] Postgres backend via the existing storage abstraction — trigger: scale/concurrency beyond H2
-
-### Future Consideration (v2+)
-
-Features to defer until product-market fit is established.
-
-- [ ] OpenAPI import/export — large surface; defer until core engine is stable
-- [ ] Proxy / record-and-playback — pulls in outbound HTTP + stub synthesis; defer
-- [ ] Multi-protocol (WebSocket / MQ / SOAP / gRPC) — Out of Scope per PROJECT.md
-- [ ] Auth / crypto / signature simulation — Out of Scope per PROJECT.md
-- [ ] Webhook / async callbacks — Out of Scope per PROJECT.md
+- [ ] Try-match / dry-run panel — design non-goal; higher IA cost
+- [ ] Full EndpointDrawer redesign — out of scope
+- [ ] Forced DB migration off `JSON_PATH` — compatibility risk
+- [ ] JSON Schema body matching / data buckets — Mockoon parity, large surface
+- [ ] OR / invert across asserts — use multiple branches instead
+- [ ] OAS import → auto-emit `JSON_ASSERT` — additive later
+- [ ] Multipart/XML path matching — non-JSON expansion
+- [ ] In-app JSONPath playground — external docs suffice
+- [ ] AUTH / PROXY / STATE / NOTIF / Podman / IMEX MERGE multi-sibling — other tracks
 
 ## Feature Prioritization Matrix
 
 | Feature | User Value | Implementation Cost | Priority |
 |---------|------------|---------------------|----------|
-| Endpoint CRUD via UI | HIGH | MEDIUM | P1 |
-| DB persistence + storage abstraction | HIGH | MEDIUM | P1 |
-| Matching engine (multi-dimension + priority) | HIGH | HIGH | P1 |
-| Multiple response branches (routing) | HIGH | HIGH | P1 |
-| Static response (status/headers/body) | HIGH | LOW | P1 |
-| Delay + error/status fault injection | HIGH | LOW | P1 |
-| Live reload (no restart) | HIGH | MEDIUM | P1 |
-| Request/call log viewer | HIGH | MEDIUM | P1 |
-| Template responses + Faker | HIGH | MEDIUM | P1/P2 |
-| Scripting engine (sandboxed) | MEDIUM | HIGH | P2 |
-| Extended fault injection (timeout/reset/malformed) | MEDIUM | MEDIUM | P2 |
-| Matched-rule attribution inspector | MEDIUM | MEDIUM | P2 |
-| Import/Export JSON | MEDIUM | MEDIUM | P2 |
-| Stateful mocks (scenarios/data buckets) | MEDIUM | HIGH | P2 |
-| Postgres backend | MEDIUM | LOW | P2 |
-| OpenAPI import/export | MEDIUM | HIGH | P3 |
-| Proxy / record-playback | MEDIUM | HIGH | P3 |
-| Multi-protocol | LOW (v1) | HIGH | P3 |
-| Auth/crypto simulation | LOW (v1) | HIGH | P3 |
-| Webhook callbacks | LOW (v1) | MEDIUM | P3 |
+| `JSON_ASSERT` engine + API validation | HIGH | MEDIUM | P1 |
+| Body path-assert Form.List + mode switch | HIGH | MEDIUM | P1 |
+| Legacy `JSON_PATH` keep + convert → `NOT_EMPTY` | HIGH | LOW | P1 |
+| In-editor help + op tooltips | HIGH | LOW–MEDIUM | P1 |
+| Query/Header quick-add + summaries + value hide | HIGH | LOW | P1 |
+| Attribution summary for asserts | MEDIUM | LOW | P2 |
+| IMEX smoke / clear fail on unknown type | MEDIUM | LOW | P2 |
+| First-visit help expand | LOW | LOW | P3 |
+| Try-match panel | HIGH | HIGH | P3 (defer) |
+| JSON Schema body match | MEDIUM | HIGH | P3 (defer) |
+| OR / invert asserts | MEDIUM | MEDIUM | P3 (defer) |
+| Full drawer redesign | MEDIUM | HIGH | P3 (defer) |
 
 **Priority key:**
-- P1: Must have for launch
-- P2: Should have, add when possible
-- P3: Nice to have, future consideration
+- P1: Must ship in v2.1
+- P2: Should ship if cheap once P1 is green
+- P3: Explicitly deferred / anti-feature for this milestone
 
 ## Competitor Feature Analysis
 
-| Feature | WireMock (OSS) | Mockoon | Our Approach |
-|---------|----------------|---------|--------------|
-| Request matching | URL/regex/JSONPath/XPath, headers, query, cookies, form & path params, AND/OR, body equality | Path (regex), method, headers, query, body via response rules | Multi-dimension (path/method/query/header/body) + explicit priority; borrow WireMock's model, expose in UI |
-| Response priority | Explicit `priority` integer; specific beats broad fallback | Rule order + fallback | First-class priority/specificity ordering, deterministic; shown in UI |
-| Dynamic responses | Handlebars response templating (transformer-enabled) | Handlebars + Faker.js v9 + custom/request/response helpers | **Dual-track**: templates+Faker (low barrier) AND sandboxed scripting (full logic) — our edge |
-| Stateful behavior | Scenarios (state machine, per-process; shared only in Cloud) | Data buckets (persisting key-value, `setData`) | Defer to v1.x; DB-backed state store (shared by default, unlike WireMock OSS) |
-| Fault injection | Fixed delay, timeouts, error codes, bad/empty response, connection reset | Latency, custom status | Delay + error in MVP; timeout/reset/malformed in v1.x |
-| Live reload | JSON file reload / admin API | Auto on save (desktop) | Save in UI → instant route rebuild, no restart — core promise |
-| Persistence & sharing | JSON files; shared state is Cloud (paid) | Desktop-local files; sync is Cloud (paid) | **Server DB config shared by team out-of-the-box** — positioning wedge vs both |
-| Request logging/inspection | Request journal + verification API | Logs of all entering/forwarded requests | Log viewer + matched-branch attribution (debugging-first) |
-| Record/proxy | Record-and-playback proxying | Proxy forwarding + recording | Out of v1 scope; v2 consideration |
-| OpenAPI / spec import | Cloud native import | Import/export OpenAPI | v1.x/v2; not MVP |
-| Deployment model | JAR / Docker / WAR / K8s | Desktop app + CLI + Cloud | Self-hosted server (Spring Boot, JDK 21), browser-accessed, team-shared |
+| Feature | WireMock / WireMock Cloud | Mockoon | Our Approach (v2.1) |
+|---------|---------------------------|---------|---------------------|
+| Whole-body JSON equal | `equalToJson` (+ ignore extra/order options) | Full-body equals via empty path + equals | Keep `JSON_EQUAL` / `JSON_SUBSET` (no new ignore-extra knobs) |
+| Path presence | `matchesJsonPath` alone ≈ “returns something”; UI “is present” | `null` op (null or absent) | Explicit `EXISTS` / `NOT_EXISTS` (null ≈ not exists) |
+| Empty collections | Implicit via path result emptiness / filters | `empty array` op | `EMPTY` / `NOT_EMPTY` covering `[]` / `{}` / `""` |
+| Path equals / contains / regex | JSONPath + nested sub-matcher | Path + equals / regex / array includes | Flattened assert rows: `EQ` / `CONTAINS` / `REGEX` |
+| Multi-condition body | Multiple `bodyPatterns` (AND) | Multiple rules; OR\|AND toggle | AND only (align Query/Header); OR via more branches |
+| Invert rule | `doesNotMatch*` / absent patterns | Invert toggle on rule | Defer invert; use `NOT_EXISTS` / opposite branch |
+| Editor help | Docs site; Cloud UI labels | Docs + online path evaluator | **In-editor** collapse + tooltips bound to engine tests |
+| Legacy path-only | N/A (API-first) | N/A | Keep `JSON_PATH`; optional convert to `NOT_EMPTY` |
+| Try / evaluate path | Limited in OSS UI | Online JSONPath evaluator | Defer try-match & playground |
+| JSON Schema match | `matchesJsonSchema` | Schema via data bucket | Defer |
+| Query/Header UX | Matcher dropdowns in Cloud | Target + path + op rows | Compact rows, quick-add, Chinese summaries |
 
-*Also referenced: MockServer (expectation DSL + verification + proxy), Hoverfly (Go capture/replay + middleware), Prism (OpenAPI-first mock + validation), Microcks (contract-driven, multi-protocol), Beeceptor (instant cloud endpoints + rules), Postman mock servers (hosted mocks from collections, sharing).*
+## What Users Must Be Able To Do (v2.1 checklist)
+
+1. Choose **路径断言** and add one or more rows: path + operator [+ value].
+2. Express exists / missing-or-null / empty / non-empty / equals / contains / regex **without** hand-writing empty-trap JSONPath.
+3. See that multiple asserts **all** must pass (AND).
+4. Still configure whole-body equal/subset/contains/regex when that is the right tool.
+5. Open old endpoints with `JSON_PATH`, see a clear legacy summary, optionally convert to `NOT_EMPTY`.
+6. Add a common Query/Header exact or present rule in one quick action; read each row’s Chinese summary.
+7. Expand matching help and hover operators to learn engine semantics (especially EXISTS vs NOT_EMPTY vs legacy, and REGEX=find).
+
+## What We Should Defer
+
+Anything that is **not** MatchingRuleFields + `JSON_ASSERT`: try-match, drawer IA redesign, forced migrations, schema matching, OR/invert, multipart/XML, OAS→assert codegen, and unrelated v2.0 carry-overs (AUTH/PROXY/STATE/NOTIF/Podman/IMEX MERGE).
 
 ## Sources
 
-- WireMock docs — Overview, Advanced Stubbing, Response Templating, Stateful Behaviour, Service Virtualization (wiremock.org/docs, docs.wiremock.io) [HIGH]
-- Mockoon docs — Templating overview, Faker.js helpers, Data buckets, GitHub README (mockoon.com/docs, github.com/mockoon/mockoon) [HIGH]
-- MockServer — feature overviews via comparison articles & libhunt (mock-server.com positioning) [MEDIUM]
-- Hoverfly / Prism / Microcks / Beeceptor / Postman — comparison analyses: ASOasis API Mocking Tools Compared (2026-04), DEV.to service-virtualization selection, theaiops Top-10 tools, Grokipedia "Comparison of API simulation tools" [MEDIUM]
-- Project constraints & Core Value — `.planning/PROJECT.md` (mock-board) [HIGH]
+- mock-board design: `docs/superpowers/specs/2026-07-29-matching-ux-json-asserts-design.md`
+- mock-board plan: `docs/superpowers/plans/2026-07-29-matching-ux-json-asserts.md`
+- mock-board `PROJECT.md` (v2.1 goal, out-of-scope, decisions)
+- Shipped baseline: `BodyMatcher`, `BodyMatchType`, `MatchingRuleFields.tsx`
+- [WireMock Request Matching](https://wiremock.org/docs/request-matching/) — `equalToJson`, `matchesJsonPath` + nested sub-matchers
+- [WireMock Cloud — Matching JSON](https://docs.wiremock.io/request-matching/json) — expression-only vs expression + sub-match / “is present”
+- [Mockoon — Dynamic rules](https://mockoon.com/docs/latest/route-responses/dynamic-rules/) — path + op rows, OR\|AND, invert, empty array / array includes / JSON Schema
 
 ---
-*Feature research for: Self-hosted REST/HTTP API mocking & response service*
-*Researched: 2026-06-19*
+*Feature research for: mock-board v2.1 Matching UX + JSON Body Asserts*
+*Researched: 2026-07-29*
+*Replaces prior v1-wide FEATURES.md landscape for this research slot; v1 table-stakes remain historically valid in git history / PROJECT Validated list.*

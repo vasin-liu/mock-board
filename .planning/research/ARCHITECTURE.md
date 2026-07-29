@@ -1,239 +1,292 @@
 # Architecture Research
 
-**Domain:** Self-hosted REST/HTTP API mock & dynamic response service (custom engine; JDK 21 + Spring Boot 4.1 + SPA admin UI + H2→PostgreSQL)
-**Researched:** 2026-06-19
-**Confidence:** HIGH (core dispatch/matching/reload/script-sandbox patterns grounded in Spring docs, WireMock model, GraalVM security guide, and the sibling STACK/FEATURES/PITFALLS research; scaling figures MEDIUM)
+**Domain:** mock-board v2.1 — JSON_ASSERT body matching + MatchingRuleFields UX polish (integration into existing dual-plane mock engine)
+**Researched:** 2026-07-29
+**Confidence:** HIGH (grounded in shipped v2.0 code paths + approved design/plan)
 
-> Synthesized by the orchestrator from STACK.md / FEATURES.md / PITFALLS.md (the parallel architecture researcher did not land its file). Decisions here are consistent with those three documents and the project Core Value: *open UI → create endpoint with matching + multiple responses + delay/error → instantly callable.*
+> Milestone-scoped research. Full-system v1/v2 architecture remains as shipped; this document answers only: how `JSON_ASSERT` and matching UX polish plug into the existing admin → persist → RoutingTable → BodyMatcher → attribution loop.
 
 ## Standard Architecture
 
-### System Overview
+### System Overview (v2.1 delta highlighted)
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
-│  Browser — Admin SPA (React 19 + TS, Vite, AntD, Monaco, TanStack Q)   │
+│  Admin SPA — EndpointDrawer → MatchingRuleFields                     │
+│    Query/Header rows (polish) │ Body mode │ NEW: assert Form.List    │
+│    NEW: matchingHelp.ts + matchSummaries.ts                          │
 └───────────────┬──────────────────────────────────────────────────────┘
-                │ HTTPS  /api/**   (admin/control plane)
+                │ PUT/POST /api/endpoints  BodyRule { type, value?, asserts? }
                 ▼
-┌──────────────────────────────────────────────────────────────────────┐
-│                 Spring Boot 4.1 app (JDK 21, embedded Tomcat)          │
-│                                                                        │
-│  ┌────────────────── CONTROL PLANE (server.port, e.g. 8080) ───────┐  │
-│  │  Admin REST API  (/api/mocks, /api/responses, /api/logs)         │  │
-│  │  Static SPA hosting (/, /ui)   ·   Actuator (/actuator)          │  │
-│  │  Validation (Jakarta)  →  Services  →  Repositories (JPA)        │  │
-│  └──────────────┬──────────────────────────────────────────────────┘  │
-│                 │ writes config / reads logs                           │
-│                 ▼                                                       │
-│  ┌──────────── DOMAIN / ENGINE CORE ───────────────────────────────┐  │
-│  │  RoutingTable (immutable snapshot)  ← AtomicReference            │  │
-│  │  Matcher chain: method · path(PathPattern) · query · header ·   │  │
-│  │                 body(JSONPath/semantic) + priority/specificity   │  │
-│  │  Response pipeline: STATIC | TEMPLATE(Handlebars) | SCRIPT(JS)   │  │
-│  │  Fault injector (async delay, error, malformed)                 │  │
-│  │  Compiled-artifact cache (templates/scripts) keyed by version    │  │
-│  └──────────────▲───────────────────────────────┬─────────────────┘  │
-│                 │ snapshot rebuild on version    │ async log events     │
-│  ┌────── MOCK DISPATCH PLANE (second connector, e.g. 8081) ────────┐   │
-│  │  Single catch-all dispatcher (Filter / RouterFunction at /**)    │   │
-│  │  → engine.match(request) → render → (delay) → write response     │   │
-│  └─────────────────────────────────────────────────────────────────┘  │
-│                 │                               │                       │
-│                 ▼                               ▼                       │
-│        ┌──────────────┐                ┌──────────────────┐            │
-│        │  Config store │                │ Request-log store │           │
-│        │ (JPA/Flyway)  │                │ (async, bounded)  │           │
-│        └──────┬────────┘                └─────────┬────────┘           │
-└───────────────┼───────────────────────────────────┼───────────────────┘
-                ▼                                     ▼
-        H2 (file, MODE=PostgreSQL)  ──── later ────►  PostgreSQL
+┌──────────────────────────────── CONTROL PLANE ───────────────────────┐
+│  Admin API  →  BranchConfigValidator (+ JSON_ASSERT rules)           │
+│             →  ProblemDetail (asserts[i] pointer)                    │
+│             →  JPA config JSON (BodyRule additive; no Flyway rewrite)│
+│             →  RouteRegistry.rebuild → immutable RoutingTable        │
+└───────────────┬──────────────────────────────────────────────────────┘
+                │ IndexedBranch.bodyRule (unchanged holder)
+                ▼
+┌──────────────────────────────── MOCK PLANE ──────────────────────────┐
+│  BranchSelector: QueryMatcher ∧ HeaderMatcher ∧ BodyMatcher          │
+│  BodyMatcher: existing JSON_* / CONTAINS / REGEX                     │
+│               + NEW JSON_ASSERT → Jayway JsonPath, AND across rows   │
+│               + legacy JSON_PATH unchanged                           │
+│  AttributionBuilder: NEW summarizeBodyRule for assert list           │
+└──────────────────────────────────────────────────────────────────────┘
 ```
+
+Unchanged planes: dual-port admin/mock, snapshot publish via `AtomicReference`, response render (static/template/script), fault scheduler, IMEX `schemaVersion` 1 (additive fields only).
 
 ### Component Responsibilities
 
-| Component | Responsibility | Typical Implementation |
-|-----------|----------------|------------------------|
-| Admin REST API | CRUD of mock endpoints, response branches, fault config; query logs; import/export | Spring MVC `@RestController` under fixed `/api` prefix |
-| SPA host | Serve the built React admin app | Spring static resources / `classpath:/static` |
-| Mock Dispatch | Receive arbitrary method+path, hand to engine, write rendered response | One catch-all `Filter`/`RouterFunction`; **separate connector/port** |
-| Matching Engine | Pick the winning response branch deterministically | Matcher chain over an immutable `RoutingTable`; explicit priority |
-| RoutingTable | Immutable in-memory index of active stubs | Built off-path, published via `AtomicReference` |
-| Response Pipeline | Produce body/status/headers (static, templated, or scripted) | Handlebars.java; GraalVM polyglot `Context` (sandboxed) |
-| Fault Injector | Apply delay/timeout/error/malformed | Async scheduling (no serving-thread sleep); bulkhead pool |
-| Config Store | Persist & version config | Spring Data JPA + Flyway; JSON columns via Hibernate |
-| Log Store | Capture request + matched-branch attribution | Async bounded writer; retention/rotation |
-| Reload Coordinator | Detect config changes, rebuild snapshot | Version counter + interval poll (cross-instance) |
+| Component | Responsibility | v2.1 change |
+|-----------|----------------|-------------|
+| `BodyMatchType` | Body rule discriminant | **Modify** — add `JSON_ASSERT` |
+| `JsonAssertOp` | Assert operator enum | **New** |
+| `MockConfig.BodyAssert` | `{path, op, value?}` row | **New** |
+| `MockConfig.BodyRule` | Wire/persist body condition | **Modify** — add `List<BodyAssert> asserts` (4th field); legacy 3-field JSON still deserializes |
+| `BodyMatcher` | Evaluate body dimension | **Modify** — `case JSON_ASSERT`; keep `jsonPath` semantics |
+| `BranchSelector` / `IndexedBranch` | Stage-2 branch pick; hold compiled rules | **Unchanged** (opaque `BodyRule`) |
+| `RouteRegistry` | Build snapshot from config | **Minimal** — ctor sites pass `asserts`; no new compile unless assert REGEX precompile is deferred to runtime |
+| `BranchConfigValidator` | Save-time branch invariants | **Modify** — validate assert list / op / value |
+| `GlobalExceptionHandler` | RFC 7807 ProblemDetail | **Modify or reuse** — surface `asserts[i]` paths (mirror IMEX `errors[]` pattern) |
+| `AttributionBuilder` | Call-log match summaries | **Modify** — `summarizeBodyRule` for assert AND chain |
+| `MatchingRuleFields` | Query/Header/Body editor | **Modify** — assert rows, quick-add, summaries, help Collapse |
+| `matchingHelp.ts` / `matchSummaries.ts` | In-editor copy + Chinese row summaries | **New** |
+| `endpoints.ts` + `EndpointDrawer` | TS types + load/save mappers | **Modify** — `buildBodyRule` / `bodyRuleToForm` accept asserts |
+| IMEX / OpenAPI | Package import-export; OAS drafts | **Passthrough** — no schemaVersion bump; OAS does not emit `JSON_ASSERT` |
 
 ## Recommended Project Structure
 
 ```
-mock-board/
-├── pom.xml
-├── src/main/java/com/mockboard/
-│   ├── MockBoardApplication.java
-│   ├── config/            # connectors (dual port), virtual-thread/bulkhead pools, Flyway
-│   ├── admin/             # control plane: controllers, DTOs, validation, mappers
-│   ├── domain/            # entities: MockEndpoint, ResponseBranch, MatchRule, FaultConfig
-│   ├── repository/        # Spring Data JPA repositories (storage abstraction seam)
-│   ├── engine/
-│   │   ├── routing/       # RoutingTable, snapshot publisher (AtomicReference)
-│   │   ├── matching/      # Matcher interface + method/path/query/header/body matchers, priority
-│   │   ├── render/        # ResponseRenderer: static | TemplateRenderer | ScriptRenderer
-│   │   ├── script/        # GraalJS Context factory, sandbox policy, watchdog/timeout
-│   │   ├── template/      # Handlebars config + helpers (request vars, Faker)
-│   │   └── fault/         # delay/error/malformed injectors (async)
-│   ├── dispatch/          # catch-all Filter/RouterFunction (mock plane)
-│   ├── reload/            # version poll + cache invalidation
-│   └── logging/           # async request-log writer, retention, query
-├── src/main/resources/
-│   ├── application.yml    # H2 file MODE=PostgreSQL; spring.threads.virtual; ports
-│   ├── db/migration/      # Flyway V1__*.sql (DB-agnostic DDL)
-│   └── static/            # built SPA
-└── mock-board-ui/         # React + TS + Vite (built into static/ at package time)
+src/main/java/com/mockboard/
+├── domain/MockConfig.java              # BodyRule + NEW BodyAssert
+├── engine/matching/
+│   ├── BodyMatchType.java              # + JSON_ASSERT
+│   ├── JsonAssertOp.java               # NEW
+│   ├── BodyMatcher.java                # + jsonAssert(...)
+│   ├── BranchSelector.java             # unchanged call site
+│   └── QueryMatcher.java / HeaderMatcher.java  # unchanged semantics
+├── admin/
+│   ├── BranchConfigValidator.java      # + assert validation
+│   └── GlobalExceptionHandler.java     # ProblemDetail field paths
+├── engine/routing/RouteRegistry.java   # BodyRule rebuild (minimal)
+└── logging/AttributionBuilder.java     # assert summary string
+
+mock-board-ui/src/
+├── api/endpoints.ts                    # BodyMatchType + BodyAssert
+├── matching/
+│   ├── matchingHelp.ts                 # NEW — ops/docs/tooltips
+│   └── matchSummaries.ts               # NEW — Chinese row summaries
+└── components/
+    ├── MatchingRuleFields.tsx          # assert Form.List + Q/H polish
+    └── EndpointDrawer.tsx              # wire load/save asserts
 ```
 
 ### Structure Rationale
 
-- **`engine/` is framework-agnostic:** pure matching/rendering logic, unit-testable without Spring — keeps the core portable and the dispatch plane thin.
-- **`repository/` is the storage seam:** all DB access funnels through JPA repositories so H2→PostgreSQL is a config/dialect change, not a code change.
-- **`dispatch/` separated from `admin/`:** physically distinct planes prevent the catch-all from swallowing the control API (Pitfall 1).
+- **Engine types stay in `engine.matching`:** `JsonAssertOp` lives next to `BodyMatchType` / matchers so the op matrix and tests share one package.
+- **Wire shape stays on `MockConfig`:** Admin API, JPA JSON column, IMEX, and `IndexedBranch` already speak `MockConfig.BodyRule` — extending the record avoids a parallel DTO layer.
+- **UI help as a sibling module:** `matchingHelp.ts` keeps copy out of JSX and makes “help ↔ `BodyMatcherTest` matrix” reviewable; not a shared Java/TS codegen boundary in v2.1.
 
 ## Architectural Patterns
 
-### Pattern 1: Two-Plane (Control vs Dispatch) Separation
+### Pattern 1: Additive body-rule discriminant (no migration)
 
-**What:** Admin API + SPA on the primary connector (`server.port`); mock catch-all on a second embedded connector/port via `WebServerFactoryCustomizer`/`ServletRegistrationBean`.
-**When to use:** Always for a team-shared deployment.
-**Trade-offs:** Slightly more server config; in exchange the control plane can never be hijacked by a user-defined mock path, and security/CORS policies differ cleanly per plane. If single-port is mandated, reserve a non-claimable `/__admin/**` prefix that mock validation rejects.
+**What:** New `BodyMatchType.JSON_ASSERT` with optional `asserts[]`; legacy `JSON_PATH` rows keep executing `BodyMatcher.jsonPath` (non-empty path result).
+**When to use:** Evolving match expressiveness without Flyway rewrite of historical configs.
+**Trade-offs:** Two path-oriented modes coexist until users convert; UI must present legacy clearly. Avoids risky data migration.
 
-### Pattern 2: Immutable Snapshot Routing Table
-
-**What:** On any config change, build a brand-new immutable `RoutingTable` off the request path and atomically publish via `AtomicReference<RoutingTable>`. Readers always see a consistent whole; writers never mutate live state.
-**When to use:** The live-reload core.
-**Trade-offs:** Rebuild cost on each save (negligible at expected stub counts); eliminates torn reads / `ConcurrentModificationException` without locking the read path.
-
-```java
-// read path is lock-free
-RoutingTable table = routingRef.get();
-MatchResult result = table.match(request); // deterministic
+**Example (wire):**
+```json
+{
+  "type": "JSON_ASSERT",
+  "asserts": [
+    { "path": "$.items", "op": "EMPTY" },
+    { "path": "$.user.id", "op": "EQ", "value": "\"u1\"" }
+  ]
+}
 ```
 
-### Pattern 3: Sandboxed Script Execution with Watchdog
+### Pattern 2: AND across homogeneous rule lists
 
-**What:** Each script runs in a GraalVM polyglot `Context` with deny-by-default host access (`HostAccess.NONE`/explicit allow-list, `allowIO(false)`, `allowCreateThread(false)`, no host class lookup), executed on a **bounded platform-thread bulkhead pool** with `Future.get(timeout)` + `context.close(true)` on timeout.
-**When to use:** Script-based responses (P2). The sandbox is a ship gate, not polish.
-**Trade-offs:** One Context per execution (discarded after cancel); modest overhead for strong isolation. Hard CPU/mem isolate limits need Oracle GraalVM — on stock JDK 21 rely on timeout+interrupt+output cap.
+**What:** Query/Header already AND all rows; `JSON_ASSERT` AND-evaluates assert rows the same way. Empty assert list → save-time reject (not runtime “always true”).
+**When to use:** Multi-condition body intent without inventing OR groups (out of scope).
+**Trade-offs:** Simple mental model; cannot express OR without multiple branches (existing product pattern).
 
-### Pattern 4: Async Fault Delay (never block the serving thread)
+### Pattern 3: Engine tests as semantic source of truth
 
-**What:** Model delay as a scheduled async dispatch (`ScheduledExecutorService` / async servlet), so no thread is parked for the latency window.
-**When to use:** All delay/timeout fault injection (P3).
-**Trade-offs:** Async plumbing vs. a one-line `Thread.sleep` — but sleeping pins virtual-thread carriers (JDK 21) and starves the pool under concurrency.
+**What:** `BodyMatcherTest` operator matrix (null / missing / `[]` / `{}` / `""` / scalars) defines behavior; UI `matchingHelp.ts` documents it; Vitest checks help presence, not engine truth.
+**When to use:** Any UI copy that risks drifting from matchers.
+**Trade-offs:** Manual sync checklist; no codegen in v2.1.
+
+### Pattern 4: Fail soft at runtime, fail loud at save
+
+**What:** Non-JSON body, bad JsonPath, ambiguous CONTAINS → branch miss (no 500). Invalid asserts on admin save → ProblemDetail with `asserts[i]` pointer.
+**When to use:** Shared mock plane must never crash callers; config errors belong on control plane.
+**Trade-offs:** Misconfigured asserts look like “default branch hit” unless attribution/help guides the user.
 
 ## Data Flow
 
-### Mock Request Flow
+### Request Flow (unchanged skeleton; body eval extended)
 
 ```
-[Incoming arbitrary request]  (mock plane, port 8081)
+Mock HTTP request
     ↓
-[Catch-all Dispatcher] → [RoutingTable.match: method→path→query→header→body + priority]
-    ↓ winning ResponseBranch
-[Response Pipeline]  STATIC ─┐
-                     TEMPLATE(Handlebars + Faker) ─┤→ body/status/headers
-                     SCRIPT(GraalJS sandbox+timeout) ─┘
+Dispatch → MatchRequest + BodySnapshot
     ↓
-[Fault Injector] (async delay / error / malformed)
-    ↓                              ↘ (async, off-path)
-[HTTP Response to caller]      [Request-Log writer: request + matched-branch attribution]
+RoutingTable → endpoint match → BranchSelector
+    ↓
+QueryMatcher ∧ HeaderMatcher ∧ BodyMatcher
+    ↓                              ↓
+                         JSON_ASSERT: ∀ assert
+                           JsonPath.read(path) → op(result, value?)
+    ↓
+Winner branch → render → faults → response
+    ↓
+AttributionBuilder (matchedBodyRule summary includes assert chain)
 ```
 
-### Config Change Flow (Live Reload)
+### Config save flow (v2.1)
 
 ```
-[UI save] → [Admin API validate] → [Repository persist + bump version]
-    ↓                                          ↓ (other instances)
-[Rebuild immutable RoutingTable] ← [version poll detects change]
-    ↓
-[AtomicReference.set(newTable)]  → next request sees new config (no restart)
+MatchingRuleFields (asserts Form.List)
+    ↓ buildBodyRule(mode, value, asserts?)
+Admin API BodyRule JSON
+    ↓ BranchConfigValidator (path/op/value rules)
+Persist endpoint config JSON (JPA)
+    ↓ RouteRegistry.rebuild
+IndexedBranch.bodyRule → live on next request (no restart)
 ```
 
 ### Key Data Flows
 
-1. **Matching attribution:** the engine records *which* branch won and *why* (scores) so the log/inspector can answer "why did this match?" — converts the #1 support problem (Pitfall 6) into self-service.
-2. **Compiled-artifact cache:** templates/scripts compiled once, cached keyed by config version; evicted on version bump to avoid stale-compiled leaks (Pitfall 5).
+1. **Path-assert configure → live hit:** UI `JSON_ASSERT` → validated save → snapshot rebuild → `BodyMatcher` AND-eval → branch status/body.
+2. **Legacy load + optional convert:** Stored `JSON_PATH` loads into form as legacy mode; convert button rewrites form to one `NOT_EMPTY` assert → next save persists `JSON_ASSERT` (engine never auto-migrates).
+3. **IMEX round-trip:** `schemaVersion` 1 package may carry `asserts`; older runtimes that lack the enum fail deserialize/import clearly — document, do not bump version.
+4. **Attribution:** Logs show human-readable `body json_assert $.items EMPTY && $.id EQ` for debugging misses/hits.
+
+## New vs Modified (explicit)
+
+### New components / files
+
+| Artifact | Role |
+|----------|------|
+| `JsonAssertOp` | EXISTS / NOT_EXISTS / EMPTY / NOT_EMPTY / EQ / CONTAINS / REGEX |
+| `MockConfig.BodyAssert` | Assert row record |
+| `matchingHelp.ts` | Collapsible docs + operator tooltips |
+| `matchSummaries.ts` | Chinese per-row summaries (Q/H/Body) |
+| `BodyRuleJsonAssertSerdeTest` | Jackson round-trip + legacy null asserts |
+| Assert UI inside `BodyRuleFields` | Form.List path/op/value |
+| Dispatch IT cases | ≥2 JSON_ASSERT hit/miss paths |
+
+### Modified components / files
+
+| Artifact | Change |
+|----------|--------|
+| `BodyMatchType` | Add `JSON_ASSERT` |
+| `MockConfig.BodyRule` | Add `asserts`; update all `new BodyRule(...)` call sites |
+| `BodyMatcher` | Implement `jsonAssert`; leave `jsonPath` untouched |
+| `BodyMatcherTest` | Full op matrix |
+| `BranchConfigValidator` | Assert list validation |
+| `AttributionBuilder` | Assert-aware summary |
+| `GlobalExceptionHandler` / validation exception | Pointer/index for `asserts[i]` (reuse IMEX-style `errors[]` if needed) |
+| `endpoints.ts` | Types + optional `asserts` |
+| `MatchingRuleFields.tsx` | Mode, asserts, Q/H polish, help Collapse |
+| `EndpointDrawer.tsx` | Pass asserts through mappers |
+| OpenAPI/IMEX tests | Ctor fallout only; no schemaVersion bump |
+
+### Explicitly untouched
+
+- Dual-port connectors, `RoutingTable` publish mechanics
+- `QueryMatcher` / `HeaderMatcher` evaluation logic (UI-only polish)
+- Forced Flyway rewrite of historical `JSON_PATH`
+- EndpointDrawer information architecture / try-match panel
+- OpenAPI importer emitting `JSON_ASSERT`
 
 ## Scaling Considerations
 
 | Scale | Architecture Adjustments |
 |-------|--------------------------|
-| 0–1k req/s, single instance | H2 file + in-memory snapshot is fine; virtual threads for I/O, bulkhead pool for delay/script |
-| 1k–10k req/s, few instances | Switch to PostgreSQL (storage seam already there); cross-instance version poll or LISTEN/NOTIFY; bound + sample request logging |
-| 10k+ req/s | Index stubs by method+path prefix before fine matching; consider read-replica for logs; cap/disable body capture on hot mocks |
+| Team shared mock (typical) | Current design fine; assert lists small (≤ tens of rows) |
+| Very large assert lists | Prefer branching over huge AND lists; optional save-time max length later |
+| High RPS mock traffic | JsonPath per assert is the cost center — keep AND short-circuit; avoid pre-parsing whole body twice beyond existing snapshot |
 
 ### Scaling Priorities
 
-1. **First bottleneck:** request-log table growth → async + retention + pagination from day one.
-2. **Second bottleneck:** linear stub scan → method+path-prefix index in the RoutingTable.
-3. **Third bottleneck:** script throughput on HotSpot → run on GraalVM JDK 21 or cache compiled `Source`.
+1. **First bottleneck:** Per-request Jayway evaluation × assert count — short-circuit on first false; reuse `BodySnapshot.decodedText()`.
+2. **Second bottleneck:** Help/UI complexity — keep help module data-driven; do not grow EndpointDrawer scope.
 
 ## Anti-Patterns
 
-### Anti-Pattern 1: Many competing `@RequestMapping("/**")` for mocks
+### Anti-Pattern 1: Flyway rewrite of `JSON_PATH` → `JSON_ASSERT`
 
-**What people do:** Register each mock as a Spring mapping and rely on `AntPatternComparator` ordering.
-**Why it's wrong:** Non-deterministic precedence, collides with admin API, can't live-reload cleanly.
-**Do this instead:** One catch-all dispatcher that delegates to the engine's own deterministic matcher.
+**What people do:** Migrate all rows to `NOT_EMPTY` in DB.
+**Why it's wrong:** Spec forbids forced rewrite; `EXISTS` ≠ legacy non-empty; silent semantic drift.
+**Do this instead:** Keep `JSON_PATH` in engine; optional UI convert only.
 
-### Anti-Pattern 2: In-place mutation of the live routing map
+### Anti-Pattern 2: UI-only asserts without engine discriminant
 
-**What people do:** Edit shared maps/lists on save.
-**Why it's wrong:** Torn reads, races, stale cache under concurrent traffic.
-**Do this instead:** Immutable snapshot swap via `AtomicReference` (Pattern 2).
+**What people do:** Encode asserts as special JSONPath strings or templates.
+**Why it's wrong:** Opaque, unvalidatable, breaks IMEX clarity.
+**Do this instead:** First-class `JSON_ASSERT` + `asserts[]` on `BodyRule`.
 
-### Anti-Pattern 3: `Thread.sleep` on the serving/virtual thread for delays
+### Anti-Pattern 3: Building UI before engine op matrix
 
-**What people do:** Sleep inline to simulate latency.
-**Why it's wrong:** Pins virtual-thread carriers on JDK 21 → pool starvation, silent hang.
-**Do this instead:** Async scheduled response + platform-thread bulkhead (Pattern 4).
+**What people do:** Ship form + help, then discover REGEX/EMPTY edge cases.
+**Why it's wrong:** Help and tooltips must match `BodyMatcherTest`; rework thrash.
+**Do this instead:** Domain → BodyMatcher + tests → validation → attribution → UI.
+
+### Anti-Pattern 4: Runtime 500 on bad JsonPath
+
+**What people do:** Throw from matcher into dispatch.
+**Why it's wrong:** Breaks mock plane stability; callers expect miss or default branch.
+**Do this instead:** Catch → no-match; validate paths at save where feasible.
 
 ## Integration Points
-
-### External Services
-
-| Service | Integration Pattern | Notes |
-|---------|---------------------|-------|
-| PostgreSQL (future) | JPA + Flyway + Testcontainers in CI | Validate JSON columns/dialect on real PG now, not just H2 |
-| GraalVM runtime | Deploy on GraalVM JDK 21 for script perf | Optional; stock JDK 21 works in interpreter (slower) |
 
 ### Internal Boundaries
 
 | Boundary | Communication | Notes |
 |----------|---------------|-------|
-| Admin ↔ Engine | Service call → snapshot rebuild | Admin writes DB + triggers reload; never touches live table directly |
-| Dispatch ↔ Engine | Direct in-process call | Lock-free read of `AtomicReference<RoutingTable>` |
-| Engine ↔ Log store | Async event/queue | Off the request path; best-effort, bounded |
+| MatchingRuleFields ↔ admin API | `BodyRule` JSON | Additive `asserts`; whole-body modes keep `value` |
+| Admin API ↔ validator | `BranchConfigValidator` | Reject empty asserts, blank path, missing value for EQ/CONTAINS/REGEX; regex ≤ 512 |
+| Validator ↔ client | ProblemDetail | Prefer path `responses[n].bodyRule.asserts[i].…` or `errors[]` like IMEX |
+| Persist ↔ RouteRegistry | Config JSON → `IndexedBranch` | No new snapshot type; rebuild already refreshes body rules |
+| BranchSelector ↔ BodyMatcher | Direct static call | Single new switch arm; Query/Header unchanged |
+| BodyMatcher ↔ Jayway JsonPath | Library | Already used by `JSON_PATH`; assert ops share `JsonPath.read` |
+| BodyMatcher ↔ AttributionBuilder | Summary string only | Best-effort assert index on miss is optional, not a blocker |
+| IMEX ↔ BodyRule | schemaVersion 1 additive | Document older runtime failure; no version bump |
+| Help module ↔ engine | Human sync | Checklist against `BodyMatcherTest` matrix |
 
-## Suggested Build Order (informs roadmap phases)
+### External Services
 
-1. **Foundation + Persistence seam** — Spring Boot 4.1 skeleton, JPA/Flyway, domain entities, H2 MODE=PostgreSQL, repositories. (everything depends on this)
-2. **Dispatch + Matching Engine** — catch-all dispatcher on separate plane, RoutingTable, matcher chain + priority, static responses, snapshot model. (the spine)
-3. **Live Reload + Admin API + UI CRUD** — version-based snapshot swap, admin REST, SPA to create/edit endpoints & branches → "config is live."
-4. **Dynamic Responses** — template (Handlebars + Faker) then sandboxed scripting (GraalJS + watchdog) [sandbox is a gate].
-5. **Fault Injection** — async delay/error/malformed, bulkhead threading.
-6. **Request Logging / Inspection** — async bounded log, retention, matched-branch attribution, UI viewer.
+| Service | Integration Pattern | Notes |
+|---------|---------------------|-------|
+| Jayway JsonPath | In-process in `BodyMatcher` | Path syntax errors → no-match |
+| Jackson 3 | EQ tree equality; wire serde | `EQ` value = JSON text fragment |
+| Ant Design Form.List | Assert / Q/H rows | Value field hidden when op needs none |
 
-(Later/Future: stateful mocks, import/export, OpenAPI, proxy/record, multi-protocol, auth/crypto, webhook, formal PostgreSQL switch.)
+## Suggested Build Order
+
+Dependency-aware waves (engine before UI):
+
+1. **Domain + serde** — `JsonAssertOp`, `BodyAssert`, `BodyMatchType.JSON_ASSERT`, `BodyRule.asserts`, fix all constructors, Jackson round-trip + legacy `asserts == null`.
+2. **Engine** — `BodyMatcher` `JSON_ASSERT` evaluation + full `BodyMatcherTest` op matrix; legacy `JSON_PATH` regression.
+3. **Admin validation** — `BranchConfigValidator` + ProblemDetail / field pointers for `asserts[i]`.
+4. **Attribution** — `AttributionBuilder.summarizeBodyRule` assert summary.
+5. **Frontend types/mappers** — `endpoints.ts`, `buildBodyRule` / `bodyRuleToForm` (+ asserts), `matchSummaries.ts`.
+6. **Body UI + help** — assert Form.List, mode switch, `matchingHelp.ts`, legacy `JSON_PATH` presentation + convert→`NOT_EMPTY`, EndpointDrawer wire-up + Vitest.
+7. **Query/Header polish** — compact rows, quick-add, Chinese summaries, value hide for PRESENT/ABSENT.
+8. **Integration harden** — `BranchDispatchIT` (≥2 JSON_ASSERT cases), IMEX/OpenAPI ctor fallout only, green suite.
 
 ## Sources
 
-- `.planning/research/STACK.md`, `FEATURES.md`, `PITFALLS.md` (this project) — [HIGH]
-- Spring Framework — Mapping Requests / `PathPattern` precedence; embedded server customization — docs.spring.io [HIGH]
-- WireMock — request matching & priority model (borrowed concept) — wiremock.org/docs [HIGH]
-- GraalVM Security Guide — sandboxing policies, resource limits, deny-by-default host access — graalvm.org/security-guide [HIGH]
-- JDK 21 virtual-thread pinning (JEP 491; Netflix/Spring migration post-mortems) — [HIGH]
+- `docs/superpowers/specs/2026-07-29-matching-ux-json-asserts-design.md`
+- `docs/superpowers/plans/2026-07-29-matching-ux-json-asserts.md`
+- Code: `BodyMatcher`, `BodyMatchType`, `MockConfig.BodyRule`, `BranchSelector`, `RouteRegistry`, `BranchConfigValidator`, `AttributionBuilder`, `GlobalExceptionHandler`, `MatchingRuleFields.tsx`, `endpoints.ts`
+- `.planning/PROJECT.md` — v2.1 milestone scope and decisions
 
 ---
-*Architecture research for: self-hosted REST/HTTP API mock & response service*
-*Researched: 2026-06-19*
+*Architecture research for: mock-board v2.1 JSON_ASSERT + MatchingRuleFields integration*
+*Researched: 2026-07-29*
