@@ -5,8 +5,8 @@ milestone_name: Matching UX + JSON Body Asserts
 current_phase: 13
 current_phase_name: JSON_ASSERT Engine + Admin API
 status: executing
-stopped_at: Completed 13-03-PLAN.md
-last_updated: "2026-07-29T15:07:09.466Z"
+stopped_at: Completed 13-04-PLAN.md
+last_updated: "2026-07-29T15:10:28.806Z"
 last_activity: 2026-07-29
 last_activity_desc: Completed 13-03 JSON_ASSERT admin validation
 progress:
@@ -63,6 +63,8 @@ Phase 13-03 execution (2026-07-29):
 - JSON_ASSERT save validation reuses ImportValidationException.CODE_ASSERT_VALIDATION (no new exception type)
 - Assert REGEX max length 512; asserts list capped at 32 for DoS hygiene
 - BodyRule.value ignored when type is JSON_ASSERT
+- [Phase 13]: D-13 attribution: body json_assert path+op && join; empty asserts fallback
+- [Phase 13]: Failsafe on JDK8 host: build.ps1 + skip.installnodenpm/skip.npm + surefire.skip
 
 ### Deferred Items
 
@@ -85,6 +87,7 @@ Items carried from v2.0 close (2026-07-29):
 | 13 | 01 | 51min | 2 | 11 |
 | 13 | 02 | 35min | 2 | 2 |
 | 13 | 03 | 40min | 2 | 4 |
+| Phase 13 P04 | 70min | 2 tasks | 3 files |
 
 ## Next Actions
 
@@ -93,6 +96,6 @@ Items carried from v2.0 close (2026-07-29):
 
 ## Session
 
-**Last session:** 2026-07-29T15:07:09.390Z
-**Stopped at:** Completed 13-03-PLAN.md
+**Last session:** 2026-07-29T15:10:28.581Z
+**Stopped at:** Completed 13-04-PLAN.md
 **Resume file:** None
