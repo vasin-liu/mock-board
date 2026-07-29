@@ -14,6 +14,8 @@ mock-board 是一个面向开发团队和 QA 的第三方接口模拟与响应�
 
 Delivered on top of v1.0 MVP: PostgreSQL deploy path, sandboxed JS responses, extended faults, config IMEX, OpenAPI bulk import, and audit polish.
 
+**Phase 13 complete (2026-07-29):** `JSON_ASSERT` engine + admin API — 7-op AND-fold, soft miss, ASSERT_VALIDATION ProblemDetail, attribution; legacy `JSON_PATH` unchanged. Next: Phase 14 Body Assert UI + In-Editor Help.
+
 ## Current Milestone: v2.1 Matching UX + JSON Body Asserts
 
 **Goal:** Make branch matching conditions faster to edit and easier to understand—especially JSON body via path + operator asserts—with in-editor help aligned to engine semantics.
