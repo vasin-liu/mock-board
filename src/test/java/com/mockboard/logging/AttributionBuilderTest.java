@@ -6,6 +6,7 @@ import com.mockboard.engine.matching.HeaderMatcher;
 import com.mockboard.engine.matching.HeaderMatchType;
 import com.mockboard.engine.matching.IndexedBranch;
 import com.mockboard.engine.matching.IndexedEndpoint;
+import com.mockboard.engine.matching.JsonAssertOp;
 import com.mockboard.engine.matching.JsonSemanticMode;
 import com.mockboard.engine.matching.MatchContext;
 import com.mockboard.engine.matching.MatchRequest;
@@ -60,8 +61,57 @@ class AttributionBuilderTest {
 
         assertThat(payload.matchedQueryRules()).anyMatch(r -> r.contains("tier"));
         assertThat(payload.matchedHeaderRules()).anyMatch(r -> r.contains("X-Trace"));
-        assertThat(payload.matchedBodyRule()).contains("$.active");
+        assertThat(payload.matchedBodyRule()).isEqualTo("body json_path $.active");
         assertThat(payload.defaultBranch()).isFalse();
+    }
+
+    @Test
+    void jsonAssertBodyRuleSummarizesPathAndOpPairs() {
+        MockConfig.BodyRule bodyRule =
+                new MockConfig.BodyRule(
+                        BodyMatchType.JSON_ASSERT,
+                        null,
+                        null,
+                        List.of(
+                                new MockConfig.BodyAssert("$.items", JsonAssertOp.EMPTY, null),
+                                new MockConfig.BodyAssert("$.id", JsonAssertOp.EQ, "\"u1\"")));
+        IndexedBranch branch =
+                branch("branch-ja", false, List.of(), List.of(), bodyRule, "ja-body");
+        IndexedEndpoint endpoint = endpoint("POST", "/api/ja", PathType.EXACT, 0, 5);
+        MatchContext context = new MatchContext(endpoint, branch, Map.of());
+        MatchRequest request = MatchRequest.ofPathOnly("POST", "/api/ja");
+
+        AttributionPayload payload = AttributionBuilder.build(context, request);
+
+        assertThat(payload.matchedBodyRule())
+                .isEqualTo("body json_assert $.items EMPTY && $.id EQ");
+    }
+
+    @Test
+    void jsonAssertNullOrEmptyAssertsFallsBackToStableSummary() {
+        MockConfig.BodyRule nullAsserts =
+                new MockConfig.BodyRule(BodyMatchType.JSON_ASSERT, null, null, null);
+        MockConfig.BodyRule emptyAsserts =
+                new MockConfig.BodyRule(BodyMatchType.JSON_ASSERT, null, null, List.of());
+        IndexedEndpoint endpoint = endpoint("POST", "/api/ja-empty", PathType.EXACT, 0, 5);
+
+        AttributionPayload withNull =
+                AttributionBuilder.build(
+                        new MatchContext(
+                                endpoint,
+                                branch("n", false, List.of(), List.of(), nullAsserts, "b"),
+                                Map.of()),
+                        MatchRequest.ofPathOnly("POST", "/api/ja-empty"));
+        AttributionPayload withEmpty =
+                AttributionBuilder.build(
+                        new MatchContext(
+                                endpoint,
+                                branch("e", false, List.of(), List.of(), emptyAsserts, "b"),
+                                Map.of()),
+                        MatchRequest.ofPathOnly("POST", "/api/ja-empty"));
+
+        assertThat(withNull.matchedBodyRule()).isEqualTo("body json_assert");
+        assertThat(withEmpty.matchedBodyRule()).isEqualTo("body json_assert");
     }
 
     @Test
