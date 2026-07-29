@@ -558,19 +558,22 @@ it('every JsonAssertOp has help entry (D-12)', () => {
 
 ---
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Exact form field names (`bodyTier` vs `bodyScope`)?**
    - What we know: EndpointDrawer uses `bodyMode`/`bodyValue` today; `responseBodyMode` is separate.
    - Recommendation: Introduce `bodyTier` + keep `bodyMode` for whole-body only; document in PLAN task 1.
+   - **RESOLVED:** Use `bodyTier` (`'' | 'whole' | 'path_assert'`) + `bodyAsserts`; keep `bodyMode` for whole-body types only (plans 14-02 / 14-04).
 
 2. **Client validation when path_assert tier has zero rows on save?**
    - What we know: Server rejects empty asserts (`BranchConfigValidator`).
    - Recommendation: Form-level rule on Body tab when tier is path_assert and list empty; message before submit.
+   - **RESOLVED:** Optional client guard (UI-SPEC message when path_assert has no valid asserts) if drawer already has similar hooks; otherwise rely on server `ASSERT_VALIDATION` toast (plan 14-04 Task 1).
 
 3. **ProblemDetail `errors[]` → assert field errors?**
    - What we know: `endpoints.ts` `parseProblemDetail` only extracts `detail` + `branchId` [VERIFIED: endpoints.ts L100–115]; script errors use branch-level message only.
    - Recommendation: Defer to discretion (toast OK for Phase 14); optional follow-up maps `responses[i].bodyRule.asserts[j].path`.
+   - **RESOLVED:** Toast-only for Phase 14 — show server `detail` via existing `message.error`; no new ProblemDetail→field mapper (plans 14-01 / 14-04; UI-SPEC).
 
 ---
 
@@ -608,7 +611,7 @@ it('every JsonAssertOp has help entry (D-12)', () => {
 | BODY-02 | Chinese summary strings for each op + incomplete path placeholder | unit | `npx vitest run src/matching/matchSummaries.test.ts` | ❌ Wave 0 |
 | BODY-03 | Legacy JSON_PATH Alert; convert → single NOT_EMPTY assert; no auto-convert on load | component | `npx vitest run src/components/MatchingRuleFields.test.tsx -t "JSON_PATH convert"` | ❌ Wave 0 |
 | HELP-01 | Collapse「匹配规则说明」on Q/H/B tabs; collapsed by default; expands on click | component | `npx vitest run src/components/MatchingRuleFields.test.tsx -t "匹配规则说明"` | ❌ Wave 0 |
-| HELP-02 | Every JsonAssertOp + Q/H type has help; tooltip content smoke | unit | `npx vitest run src/matching/matchingHelp.test.ts` | ❌ Wave 0 |
+| HELP-02 | Every JsonAssertOp + Q/H type has help; tooltip/short-label smoke | unit + component | `npx vitest run src/matching/matchingHelp.test.ts` (unfiltered); `npx vitest run src/components/MatchingRuleFields.test.tsx -t "操作符|tooltip"` | ❌ Wave 0 (unit) / Wave 2 (smoke) |
 | D-13 | buildBodyRule/bodyRuleToForm JSON_ASSERT round-trip | unit | `npx vitest run src/components/MatchingRuleFields.test.tsx -t "mapper"` | ❌ Wave 0 |
 | Integration | EndpointDrawer save payload includes asserts | component | `npx vitest run src/components/EndpointDrawer.test.tsx -t "JSON_ASSERT"` | ❌ Wave 0 (extend) |
 
@@ -620,12 +623,12 @@ it('every JsonAssertOp has help entry (D-12)', () => {
 
 ### Wave 0 Gaps
 
+> Wave 0 = plan **14-01** only. `MatchingRuleFields.test.tsx` / `EndpointDrawer.test.tsx` extensions are Wave 1–3 (plans 02–04).
+
+- [ ] `mock-board-ui/src/api/endpoints.ts` type extensions — JsonAssertOp / JSON_ASSERT / asserts[]
 - [ ] `mock-board-ui/src/matching/` directory — summaries + help modules
-- [ ] `mock-board-ui/src/components/MatchingRuleFields.test.tsx` — primary UI behavior suite
 - [ ] `mock-board-ui/src/matching/matchSummaries.test.ts` — BODY-02 locked examples
 - [ ] `mock-board-ui/src/matching/matchingHelp.test.ts` — HELP-02 enum sync
-- [ ] `endpoints.ts` type extensions — prerequisite for typed tests
-- [ ] `EndpointDrawer.test.tsx` — JSON_ASSERT load/save payload cases
 
 ---
 

@@ -42,10 +42,10 @@ created: 2026-07-29
 | 14-01-02 | 01 | 0 | HELP-02 | T-14-01 | Static help copy; no dangerouslySetInnerHTML | unit | `npx vitest run src/matching/matchingHelp.test.ts` | ❌ W0 | ⬜ pending |
 | 14-02-01 | 02 | 1 | BODY-01 | T-14-02 | Client field rules; no eval | component | `npx vitest run src/components/MatchingRuleFields.test.tsx -t "body assert"` | ❌ W0 | ⬜ pending |
 | 14-02-02 | 02 | 1 | BODY-03 | — | Convert only on explicit click | component | `npx vitest run src/components/MatchingRuleFields.test.tsx -t "JSON_PATH convert"` | ❌ W0 | ⬜ pending |
-| 14-03-01 | 03 | 1 | HELP-01 | — | Collapse default closed | component | `npx vitest run src/components/MatchingRuleFields.test.tsx -t "匹配规则说明"` | ❌ W0 | ⬜ pending |
-| 14-03-02 | 03 | 1 | HELP-02 | T-14-01 | Tooltip content smoke | unit/component | `npx vitest run src/matching/matchingHelp.test.ts` | ❌ W0 | ⬜ pending |
-| 14-04-01 | 04 | 2 | BODY-01 | — | Round-trip asserts in save payload | component | `npx vitest run src/components/EndpointDrawer.test.tsx -t "JSON_ASSERT"` | ❌ W0 | ⬜ pending |
-| 14-04-02 | 04 | 2 | D-13 | — | buildBodyRule/bodyRuleToForm JSON_ASSERT | unit | `npx vitest run src/components/MatchingRuleFields.test.tsx -t "mapper"` | ❌ W0 | ⬜ pending |
+| 14-03-01 | 03 | 2 | HELP-01 | — | Collapse default closed | component | `npx vitest run src/components/MatchingRuleFields.test.tsx -t "匹配规则说明"` | ❌ W0 | ⬜ pending |
+| 14-03-02 | 03 | 2 | HELP-02 | T-14-01 | Tooltip / short-label smoke | unit/component | `npx vitest run src/matching/matchingHelp.test.ts && npx vitest run src/components/MatchingRuleFields.test.tsx -t "操作符|tooltip"` | ❌ W0 | ⬜ pending |
+| 14-04-01 | 04 | 3 | BODY-01 | — | Round-trip asserts in save payload | component | `npx vitest run src/components/EndpointDrawer.test.tsx -t "JSON_ASSERT"` | ❌ W0 | ⬜ pending |
+| 14-04-02 | 04 | 3 | D-13 | — | buildBodyRule/bodyRuleToForm JSON_ASSERT | unit | `npx vitest run src/components/MatchingRuleFields.test.tsx -t "mapper"` | ❌ W0 | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -53,13 +53,13 @@ created: 2026-07-29
 
 ## Wave 0 Requirements
 
+> Aligns with plan **14-01** artifacts only. Component suites land in later waves (14-02/03 create `MatchingRuleFields.test.tsx`; 14-04 extends `EndpointDrawer.test.tsx`).
+
+- [ ] `mock-board-ui/src/api/endpoints.ts` — `JsonAssertOp`, `BodyAssert`, `JSON_ASSERT`, `BodyRule.asserts` (D-13)
 - [ ] `mock-board-ui/src/matching/matchSummaries.ts` + `matchSummaries.test.ts` — BODY-02 locked Chinese summaries
 - [ ] `mock-board-ui/src/matching/matchingHelp.ts` + `matchingHelp.test.ts` — HELP-02 op/type help aligned with BodyMatcherTest
-- [ ] `mock-board-ui/src/components/MatchingRuleFields.test.tsx` — stubs for BODY-01/03, HELP-01, mapper
-- [ ] `mock-board-ui/src/api/endpoints.ts` — JsonAssert types so typed tests compile
-- [ ] Extend `EndpointDrawer.test.tsx` — JSON_ASSERT load/save cases
 
-*Existing Vitest + RTL infrastructure covers runners; Wave 0 fills missing test files.*
+*Existing Vitest + RTL infrastructure covers runners; Wave 0 fills matching pure modules + types.*
 
 ---
 

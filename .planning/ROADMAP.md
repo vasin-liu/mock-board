@@ -92,8 +92,25 @@ Plans:
   4. User can expand/collapse「匹配规则说明」on Query / Header / Body tabs (collapsed by default)
   5. User sees per-operator (and Query/Header type) tooltips with definition + one positive and one negative example; help copy stays aligned with the `BodyMatcherTest` op matrix
 
-**Plans:** TBD
+**Plans:** 4 plans
 **UI hint**: yes
+
+Plans:
+**Wave 0**
+
+- [ ] 14-01-PLAN.md — Types + matchSummaries + matchingHelp foundations (BODY-02, HELP-02)
+
+**Wave 1** *(blocked on Wave 0)*
+
+- [ ] 14-02-PLAN.md — Body tier + assert Form.List + legacy convert + mappers (BODY-01, BODY-02, BODY-03)
+
+**Wave 2** *(blocked on Wave 1)*
+
+- [ ] 14-03-PLAN.md — Per-tab Collapse help + op/type tooltips (HELP-01, HELP-02)
+
+**Wave 3** *(blocked on Wave 2)*
+
+- [ ] 14-04-PLAN.md — EndpointDrawer JSON_ASSERT load/save wiring (BODY-01, D-13)
 
 ### Phase 15: Query/Header MatchingRuleFields Polish
 
@@ -135,9 +152,9 @@ Plans:
 | 12.1 WR polish | v2.0 | 3/3 | Complete | 2026-07-28 |
 | 12.2 Audit hygiene | v2.0 | 3/3 | Complete | 2026-07-28 |
 | 13. JSON_ASSERT Engine + Admin API | v2.1 | 4/4 | Complete    | 2026-07-29 |
-| 14. Body Assert UI + In-Editor Help | v2.1 | 0/TBD | Not started | - |
+| 14. Body Assert UI + In-Editor Help | v2.1 | 0/4 | Planned | - |
 | 15. Query/Header MatchingRuleFields Polish | v2.1 | 0/TBD | Not started | - |
 | 16. Compatibility + Verification Closeout | v2.1 | 0/TBD | Not started | - |
 
 ---
-*Last updated: 2026-07-29 — Phase 13 planned (4 plans)*
+*Last updated: 2026-07-30 — Phase 14 planned (4 plans)*
