@@ -5,10 +5,10 @@ milestone_name: Matching UX + JSON Body Asserts
 current_phase: 13
 current_phase_name: JSON_ASSERT Engine + Admin API
 status: executing
-stopped_at: Completed 13-03-PLAN.md
-last_updated: "2026-07-29T13:50:00Z"
+stopped_at: Completed 13-02-PLAN.md
+last_updated: "2026-07-29T13:56:00Z"
 last_activity: 2026-07-29
-last_activity_desc: "Completed 13-03 admin JSON_ASSERT validation (ASSERT-02)"
+last_activity_desc: "Completed 13-02 BodyMatcher jsonAssert op matrix + soft miss (ASSERT-01, ASSERT-03)"
 progress:
   total_phases: 4
   completed_phases: 0
@@ -29,11 +29,11 @@ See: .planning/PROJECT.md (updated 2026-07-29)
 ## Current Position
 
 Phase: 13 of 16 (JSON_ASSERT Engine + Admin API)
-Plan: 4 of 04
-Status: Executing — 13-03 complete
-Last activity: 2026-07-29 — Completed 13-03 JSON_ASSERT admin validation
+Plan: 04 of 04
+Status: Executing — 13-02 complete (13-03 also present; next 13-04)
+Last activity: 2026-07-29 — Completed 13-02 jsonAssert op matrix + soft miss
 
-Progress: [███████░░░] 75%
+Progress: [████████░░] 75%
 
 ## Accumulated Context
 
@@ -53,11 +53,10 @@ Phase 13-01 execution (2026-07-29):
 - BodyMatcher JSON_ASSERT returns false until plan 13-02 (exhaustive-switch placeholder)
 - No Flyway for BodyRule.asserts — additive JSON field only (D-14)
 
-Phase 13-03 execution (2026-07-29):
+Phase 13-02 execution (2026-07-29):
 
-- JSON_ASSERT save validation reuses ImportValidationException.CODE_ASSERT_VALIDATION (no new exception type)
-- Assert REGEX max length 512; asserts list capped at 32 for DoS hygiene
-- BodyRule.value ignored when type is JSON_ASSERT
+- jsonAssert soft-miss via broad catch (JacksonException|JsonPathException|IllegalArgumentException); legacy jsonPath catch unchanged (D-06)
+- EQ uses valueToTree bridge for Jayway results; REGEX uses find() not matches()
 
 ### Deferred Items
 
@@ -78,15 +77,15 @@ Items carried from v2.0 close (2026-07-29):
 | Phase | Plan | Duration | Tasks | Files |
 |-------|------|----------|-------|-------|
 | 13 | 01 | 51min | 2 | 11 |
-| 13 | 03 | 40min | 2 | 4 |
+| 13 | 02 | 35min | 2 | 2 |
 
 ## Next Actions
 
-1. Execute `/gsd-execute-phase` plan 13-04 — Attribution summary + BranchDispatchIT
-2. Then `/gsd-verify-work` for Phase 13 gate
+1. Execute plan 13-04 — AttributionBuilder + BranchDispatchIT (≥2)
+2. Then `/gsd-verify-work` for Phase 13
 
 ## Session
 
-**Last session:** 2026-07-29T13:50:00Z
-**Stopped at:** Completed 13-03-PLAN.md
+**Last session:** 2026-07-29T13:56:00Z
+**Stopped at:** Completed 13-02-PLAN.md
 **Resume file:** None
