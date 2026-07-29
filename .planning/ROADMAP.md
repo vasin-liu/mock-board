@@ -63,7 +63,7 @@ Phase artifacts: [milestones/v2.0-phases/](milestones/v2.0-phases/)
   3. At runtime, non-JSON body or bad JSONPath yields soft branch miss (no 500)
   4. Legacy `JSON_PATH` keeps existing non-empty semantics and continues to dispatch without mandatory DB migration
 
-**Plans:** 1/4 plans executed
+**Plans:** 3/4 plans executed
 
 Plans:
 **Wave 1**
@@ -72,8 +72,8 @@ Plans:
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
-- [ ] 13-02-PLAN.md — BodyMatcher op matrix + soft miss (ASSERT-01, ASSERT-03)
-- [ ] 13-03-PLAN.md — Admin validation + ASSERT_VALIDATION ProblemDetail (ASSERT-02)
+- [x] 13-02-PLAN.md — BodyMatcher op matrix + soft miss (ASSERT-01, ASSERT-03)
+- [x] 13-03-PLAN.md — Admin validation + ASSERT_VALIDATION ProblemDetail (ASSERT-02)
 
 **Wave 4** *(blocked on Wave 2 completion)*
 
@@ -134,7 +134,7 @@ Plans:
 | 12. OpenAPI import | v2.0 | 8/8 | Complete | 2026-07-24 |
 | 12.1 WR polish | v2.0 | 3/3 | Complete | 2026-07-28 |
 | 12.2 Audit hygiene | v2.0 | 3/3 | Complete | 2026-07-28 |
-| 13. JSON_ASSERT Engine + Admin API | v2.1 | 1/4 | In Progress|  |
+| 13. JSON_ASSERT Engine + Admin API | v2.1 | 3/4 | In Progress|  |
 | 14. Body Assert UI + In-Editor Help | v2.1 | 0/TBD | Not started | - |
 | 15. Query/Header MatchingRuleFields Polish | v2.1 | 0/TBD | Not started | - |
 | 16. Compatibility + Verification Closeout | v2.1 | 0/TBD | Not started | - |

@@ -10,9 +10,9 @@ Requirements for this milestone. Each maps to roadmap phases (starting at Phase 
 
 ### Engine & API (ASSERT)
 
-- [ ] **ASSERT-01**: Engine evaluates `JSON_ASSERT` body rules as AND across assert rows with ops EXISTS / NOT_EXISTS / EMPTY / NOT_EMPTY / EQ / CONTAINS / REGEX (REGEX = find/partial; EQ compares JSON-parsed expected vs path result)
-- [ ] **ASSERT-02**: Admin create/update accepts `JSON_ASSERT`, validates path non-blank + op enum + value when required, and returns RFC 7807 ProblemDetail with pointer/index to `asserts[i]` on failure
-- [ ] **ASSERT-03**: At runtime, non-JSON body or bad JSONPath yields soft no-match (branch miss) without 500
+- [x] **ASSERT-01**: Engine evaluates `JSON_ASSERT` body rules as AND across assert rows with ops EXISTS / NOT_EXISTS / EMPTY / NOT_EMPTY / EQ / CONTAINS / REGEX (REGEX = find/partial; EQ compares JSON-parsed expected vs path result)
+- [x] **ASSERT-02**: Admin create/update accepts `JSON_ASSERT`, validates path non-blank + op enum + value when required, and returns RFC 7807 ProblemDetail with pointer/index to `asserts[i]` on failure
+- [x] **ASSERT-03**: At runtime, non-JSON body or bad JSONPath yields soft no-match (branch miss) without 500
 - [x] **ASSERT-04**: Legacy `JSON_PATH` keeps existing non-empty semantics and continues to dispatch without mandatory DB migration
 
 ### Body UI (BODY)
@@ -72,9 +72,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| ASSERT-01 | Phase 13 | Pending |
-| ASSERT-02 | Phase 13 | Pending |
-| ASSERT-03 | Phase 13 | Pending |
+| ASSERT-01 | Phase 13 | Complete |
+| ASSERT-02 | Phase 13 | Complete |
+| ASSERT-03 | Phase 13 | Complete |
 | ASSERT-04 | Phase 13 | Complete |
 | BODY-01 | Phase 14 | Pending |
 | BODY-02 | Phase 14 | Pending |
