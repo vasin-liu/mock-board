@@ -1,54 +1,58 @@
 ---
 gsd_state_version: 1.0
-milestone: v2.0
-milestone_name: Production Power & Extensibility
-current_phase: 12.2
-current_phase_name: Address tech debt Phase 8 Nyquist + FAULT-08 UI-SPEC + podman
-status: phase_complete
-stopped_at: Phase 12.2 verified — ready for /gsd-complete-milestone v2.0
-last_updated: "2026-07-28T22:50:00+08:00"
-last_activity: 2026-07-28
-last_activity_desc: Phase 12.2 executed — Nyquist/FAULT-08 closed; podman parked
+milestone: —
+milestone_name: —
+current_phase: —
+current_phase_name: —
+status: awaiting_next_milestone
+stopped_at: Milestone v2.0 archived — run /gsd-new-milestone
+last_updated: "2026-07-29T01:35:00Z"
+last_activity: 2026-07-29
+last_activity_desc: Milestone v2.0 completed and archived (verified_closeout)
 progress:
-  total_phases: 7
-  completed_phases: 7
-  total_plans: 39
-  completed_plans: 39
-  percent: 100
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-07-24)
+See: .planning/PROJECT.md (updated 2026-07-29)
 
 **Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
-**Current focus:** Phase 12.2 complete — complete milestone v2.0
+**Current focus:** Planning next milestone (`/gsd-new-milestone`)
 
 ## Current Position
 
-Phase: 12.2 — Address tech debt (COMPLETE)
-Plan: 3/3 plans complete
-Status: Verified passed — next `/gsd-complete-milestone v2.0`
-Last activity: 2026-07-28 — executed Waves 1–3
+Phase: — (v2.0 shipped)
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-07-29 — Milestone v2.0 archived (verified_closeout)
 
 ## Accumulated Context
 
 ### Decisions
 
-- 12.1 D-01..D-12 — IMEX/OAS WR polish
-- 12.2 D-01..D-09 — Nyquist from evidence; npm waiver; FAULT-08 archive; podman attempt-or-defer
+See PROJECT.md Key Decisions (v1.0 + v2.0). Phase-level D-xx live in archived phase dirs / milestone ROADMAP.
 
 ### Deferred Items
 
-- **podman local image build** — blocked 2026-07-28 by (1) `podman compose config` exit 125 — WindowsApps `docker-compose.exe` stub not a valid Win32 application; (2) `podman build` exit 1 — build container missing `gzip` during `./mvnw package`. Re-try when compose provider and container toolchain are healthy.
-- Multi-sibling MERGE product UX (still deferred — OAS fail-closed OVERWRITE stands)
+Items carried from v2.0 close (2026-07-29):
+
+| Category | Item | Status |
+|----------|------|--------|
+| tech_debt | podman local image build — WindowsApps docker-compose stub (exit 125) + build-env missing gzip (podman build exit 1) | deferred |
+| product | Multi-sibling MERGE UX (OAS fail-closed OVERWRITE stands) | deferred |
 
 ### Roadmap Evolution
 
-- Phase 12.2 inserted after Phase 12.1: Address tech debt: Phase 8 Nyquist + FAULT-08 UI-SPEC + podman (URGENT)
+- v2.0 archived to `milestones/v2.0-*`; ROADMAP collapsed to shipped summaries
+- `.planning/REQUIREMENTS.md` removed — define fresh via `/gsd-new-milestone`
 
 ## Next Actions
 
-1. `/gsd-complete-milestone v2.0`
+1. `/gsd-new-milestone` — questioning → research → requirements → roadmap
