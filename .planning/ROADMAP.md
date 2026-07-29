@@ -61,7 +61,13 @@ Phase artifacts: [milestones/v2.0-phases/](milestones/v2.0-phases/)
   2. Admin create/update accepts `JSON_ASSERT`, rejects blank path / invalid op / missing required value, and returns RFC 7807 ProblemDetail with pointer/index to `asserts[i]`
   3. At runtime, non-JSON body or bad JSONPath yields soft branch miss (no 500)
   4. Legacy `JSON_PATH` keeps existing non-empty semantics and continues to dispatch without mandatory DB migration
-**Plans:** TBD
+**Plans:** 4 plans
+
+Plans:
+- [ ] 13-01-PLAN.md — Domain types + serde round-trip (ASSERT-04)
+- [ ] 13-02-PLAN.md — BodyMatcher op matrix + soft miss (ASSERT-01, ASSERT-03)
+- [ ] 13-03-PLAN.md — Admin validation + ASSERT_VALIDATION ProblemDetail (ASSERT-02)
+- [ ] 13-04-PLAN.md — Attribution summary + BranchDispatchIT (≥2)
 
 ### Phase 14: Body Assert UI + In-Editor Help
 
@@ -112,10 +118,10 @@ Phase artifacts: [milestones/v2.0-phases/](milestones/v2.0-phases/)
 | 12. OpenAPI import | v2.0 | 8/8 | Complete | 2026-07-24 |
 | 12.1 WR polish | v2.0 | 3/3 | Complete | 2026-07-28 |
 | 12.2 Audit hygiene | v2.0 | 3/3 | Complete | 2026-07-28 |
-| 13. JSON_ASSERT Engine + Admin API | v2.1 | 0/TBD | Not started | - |
+| 13. JSON_ASSERT Engine + Admin API | v2.1 | 0/4 | Planned | - |
 | 14. Body Assert UI + In-Editor Help | v2.1 | 0/TBD | Not started | - |
 | 15. Query/Header MatchingRuleFields Polish | v2.1 | 0/TBD | Not started | - |
 | 16. Compatibility + Verification Closeout | v2.1 | 0/TBD | Not started | - |
 
 ---
-*Last updated: 2026-07-29 — v2.1 roadmap created (Phases 13–16)*
+*Last updated: 2026-07-29 — Phase 13 planned (4 plans)*
