@@ -52,4 +52,29 @@ class ImportValidationExceptionHandlerTest {
         assertThat(detail.getProperties()).containsEntry("code", "PAYLOAD_TOO_LARGE");
         assertThat(detail.getProperties()).containsKey("errors");
     }
+
+    @Test
+    void mapsAssertValidationCodeWithIndexedErrorsPath() {
+        // ASSERT-02 / D-11: ASSERT_VALIDATION → ProblemDetail code + errors[].path (asserts[i])
+        ImportValidationException ex =
+                new ImportValidationException(
+                        "Assert validation failed",
+                        "ASSERT_VALIDATION",
+                        List.of(
+                                new ImportValidationException.ErrorEntry(
+                                        "responses[0].bodyRule.asserts[2].path",
+                                        "path must not be blank")));
+
+        ProblemDetail detail = handler.handleImportValidation(ex);
+
+        assertThat(detail.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST.value());
+        assertThat(detail.getProperties()).containsEntry("code", "ASSERT_VALIDATION");
+
+        @SuppressWarnings("unchecked")
+        List<Map<String, String>> errors =
+                (List<Map<String, String>>) detail.getProperties().get("errors");
+        assertThat(errors).hasSize(1);
+        assertThat(errors.get(0)).containsEntry("path", "responses[0].bodyRule.asserts[2].path");
+        assertThat(errors.get(0)).containsEntry("message", "path must not be blank");
+    }
 }

@@ -1,0 +1,236 @@
+package com.mockboard.admin;
+
+import com.mockboard.domain.MockConfig;
+import com.mockboard.engine.matching.BodyMatchType;
+import com.mockboard.engine.matching.JsonAssertOp;
+import com.mockboard.engine.script.ScriptRenderService;
+import com.mockboard.engine.template.TemplateRenderService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+
+/**
+ * ASSERT-02 / D-10..D-12: JSON_ASSERT save-time validation with indexed ProblemDetail errors.
+ */
+class BranchConfigValidatorTest {
+
+    private BranchConfigValidator validator;
+
+    @BeforeEach
+    void setUp() {
+        // ObjectMapper injection added in GREEN (Task 2); RED uses current 2-arg ctor.
+        validator =
+                new BranchConfigValidator(
+                        mock(TemplateRenderService.class), mock(ScriptRenderService.class));
+    }
+
+    @Test
+    void validJsonAssertPasses() {
+        MockConfig.BodyRule rule =
+                new MockConfig.BodyRule(
+                        BodyMatchType.JSON_ASSERT,
+                        null,
+                        null,
+                        List.of(
+                                new MockConfig.BodyAssert("$.items", JsonAssertOp.EMPTY, null),
+                                new MockConfig.BodyAssert("$.id", JsonAssertOp.EQ, "\"u1\"")));
+
+        assertThatCode(() -> validator.validate(List.of(defaultBranch(rule)))).doesNotThrowAnyException();
+    }
+
+    @Test
+    void emptyAssertsRejectedWithAssertsPointer() {
+        MockConfig.BodyRule rule =
+                new MockConfig.BodyRule(BodyMatchType.JSON_ASSERT, null, null, List.of());
+
+        assertThatThrownBy(() -> validator.validate(List.of(defaultBranch(rule))))
+                .isInstanceOf(ImportValidationException.class)
+                .satisfies(
+                        ex -> {
+                            ImportValidationException ive = (ImportValidationException) ex;
+                            assertThat(ive.getCode()).isEqualTo("ASSERT_VALIDATION");
+                            assertThat(ive.getErrors())
+                                    .anySatisfy(
+                                            e ->
+                                                    assertThat(e.path())
+                                                            .isEqualTo("responses[0].bodyRule.asserts"));
+                        });
+    }
+
+    @Test
+    void nullAssertsRejectedWithAssertsPointer() {
+        MockConfig.BodyRule rule =
+                new MockConfig.BodyRule(BodyMatchType.JSON_ASSERT, null, null, null);
+
+        assertThatThrownBy(() -> validator.validate(List.of(defaultBranch(rule))))
+                .isInstanceOf(ImportValidationException.class)
+                .satisfies(
+                        ex -> {
+                            ImportValidationException ive = (ImportValidationException) ex;
+                            assertThat(ive.getCode()).isEqualTo("ASSERT_VALIDATION");
+                            assertThat(ive.getErrors())
+                                    .anySatisfy(
+                                            e ->
+                                                    assertThat(e.path())
+                                                            .isEqualTo("responses[0].bodyRule.asserts"));
+                        });
+    }
+
+    @Test
+    void blankPathNullOpAndMissingValuesAccumulateIndexedErrors() {
+        MockConfig.BodyRule rule =
+                new MockConfig.BodyRule(
+                        BodyMatchType.JSON_ASSERT,
+                        null,
+                        null,
+                        List.of(
+                                new MockConfig.BodyAssert("$.ok", JsonAssertOp.EXISTS, null),
+                                new MockConfig.BodyAssert("  ", JsonAssertOp.EMPTY, null),
+                                new MockConfig.BodyAssert("$.x", null, null),
+                                new MockConfig.BodyAssert("$.eq", JsonAssertOp.EQ, null),
+                                new MockConfig.BodyAssert("$.c", JsonAssertOp.CONTAINS, "  "),
+                                new MockConfig.BodyAssert("$.r", JsonAssertOp.REGEX, null)));
+
+        assertThatThrownBy(() -> validator.validate(List.of(defaultBranch(rule))))
+                .isInstanceOf(ImportValidationException.class)
+                .satisfies(
+                        ex -> {
+                            ImportValidationException ive = (ImportValidationException) ex;
+                            assertThat(ive.getCode()).isEqualTo("ASSERT_VALIDATION");
+                            List<String> paths =
+                                    ive.getErrors().stream()
+                                            .map(ImportValidationException.ErrorEntry::path)
+                                            .toList();
+                            assertThat(paths)
+                                    .contains(
+                                            "responses[0].bodyRule.asserts[1].path",
+                                            "responses[0].bodyRule.asserts[2].op",
+                                            "responses[0].bodyRule.asserts[3].value",
+                                            "responses[0].bodyRule.asserts[4].value",
+                                            "responses[0].bodyRule.asserts[5].value");
+                        });
+    }
+
+    @Test
+    void invalidEqValueJsonRejectedOnValuePointer() {
+        MockConfig.BodyRule rule =
+                new MockConfig.BodyRule(
+                        BodyMatchType.JSON_ASSERT,
+                        null,
+                        null,
+                        List.of(
+                                new MockConfig.BodyAssert(
+                                        "$.id", JsonAssertOp.EQ, "not-valid-json")));
+
+        assertThatThrownBy(() -> validator.validate(List.of(defaultBranch(rule))))
+                .isInstanceOf(ImportValidationException.class)
+                .satisfies(
+                        ex -> {
+                            ImportValidationException ive = (ImportValidationException) ex;
+                            assertThat(ive.getCode()).isEqualTo("ASSERT_VALIDATION");
+                            assertThat(ive.getErrors())
+                                    .anySatisfy(
+                                            e ->
+                                                    assertThat(e.path())
+                                                            .isEqualTo(
+                                                                    "responses[0].bodyRule.asserts[0].value"));
+                        });
+    }
+
+    @Test
+    void regexValueLongerThan512RejectedOnValuePointer() {
+        String longPattern = "a".repeat(513);
+        MockConfig.BodyRule rule =
+                new MockConfig.BodyRule(
+                        BodyMatchType.JSON_ASSERT,
+                        null,
+                        null,
+                        List.of(
+                                new MockConfig.BodyAssert(
+                                        "$.name", JsonAssertOp.REGEX, longPattern)));
+
+        assertThatThrownBy(() -> validator.validate(List.of(defaultBranch(rule))))
+                .isInstanceOf(ImportValidationException.class)
+                .satisfies(
+                        ex -> {
+                            ImportValidationException ive = (ImportValidationException) ex;
+                            assertThat(ive.getCode()).isEqualTo("ASSERT_VALIDATION");
+                            assertThat(ive.getErrors())
+                                    .anySatisfy(
+                                            e ->
+                                                    assertThat(e.path())
+                                                            .isEqualTo(
+                                                                    "responses[0].bodyRule.asserts[0].value"));
+                        });
+    }
+
+    @Test
+    void assertsListLargerThan32Rejected() {
+        List<MockConfig.BodyAssert> asserts = new ArrayList<>();
+        for (int i = 0; i < 33; i++) {
+            asserts.add(new MockConfig.BodyAssert("$.a" + i, JsonAssertOp.EXISTS, null));
+        }
+        MockConfig.BodyRule rule =
+                new MockConfig.BodyRule(BodyMatchType.JSON_ASSERT, null, null, asserts);
+
+        assertThatThrownBy(() -> validator.validate(List.of(defaultBranch(rule))))
+                .isInstanceOf(ImportValidationException.class)
+                .satisfies(
+                        ex -> {
+                            ImportValidationException ive = (ImportValidationException) ex;
+                            assertThat(ive.getCode()).isEqualTo("ASSERT_VALIDATION");
+                            assertThat(ive.getErrors())
+                                    .anySatisfy(
+                                            e ->
+                                                    assertThat(e.path())
+                                                            .isEqualTo("responses[0].bodyRule.asserts"));
+                        });
+    }
+
+    @Test
+    void jsonAssertIgnoresBodyRuleValueIfPresent() {
+        MockConfig.BodyRule rule =
+                new MockConfig.BodyRule(
+                        BodyMatchType.JSON_ASSERT,
+                        "ignored-legacy-value",
+                        null,
+                        List.of(new MockConfig.BodyAssert("$.a", JsonAssertOp.EXISTS, null)));
+
+        assertThatCode(() -> validator.validate(List.of(defaultBranch(rule)))).doesNotThrowAnyException();
+    }
+
+    @Test
+    void nonAssertBranchInvariantsStillThrowIllegalArgumentException() {
+        assertThatThrownBy(() -> validator.validate(List.of()))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("At least one response branch");
+    }
+
+    private static MockConfig.ResponseBranch defaultBranch(MockConfig.BodyRule bodyRule) {
+        return new MockConfig.ResponseBranch(
+                "b1",
+                "main",
+                true,
+                null,
+                true,
+                null,
+                null,
+                bodyRule,
+                200,
+                "application/json",
+                null,
+                null,
+                "{}",
+                null,
+                null,
+                null,
+                null);
+    }
+}
