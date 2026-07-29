@@ -2,9 +2,13 @@
 gsd_state_version: 1.0
 milestone: v2.1
 milestone_name: Matching UX + JSON Body Asserts
+current_phase: 13
+current_phase_name: JSON_ASSERT Engine + Admin API
 status: planning
-last_updated: "2026-07-29T10:20:00.000Z"
+stopped_at: Phase 13 context gathered
+last_updated: "2026-07-29T10:53:10.746Z"
 last_activity: 2026-07-29
+last_activity_desc: v2.1 ROADMAP created (Phases 13–16)
 progress:
   total_phases: 4
   completed_phases: 0
@@ -38,6 +42,7 @@ Progress: [░░░░░░░░░░] 0%
 See PROJECT.md Key Decisions (v1.0 + v2.0 + v2.1 pending). Phase-level D-xx live in archived phase dirs / milestone ROADMAP.
 
 v2.1 roadmap clustering (2026-07-29):
+
 - Phase 13: ASSERT-* engine/API first (op matrix = help source of truth)
 - Phase 14: BODY-* + HELP-* together (UI depends on frozen matrix)
 - Phase 15: QH-* polish (UI-only; no matcher semantic change)
@@ -61,3 +66,9 @@ Items carried from v2.0 close (2026-07-29):
 
 1. `/gsd-discuss-phase 13` — lock Phase 13 context (EQ typing, ProblemDetail pointer shape)
 2. `/gsd-plan-phase 13` — after discuss (or skip-discuss if approved)
+
+## Session
+
+**Last session:** 2026-07-29T10:53:10.468Z
+**Stopped at:** Phase 13 context gathered
+**Resume file:** .planning/phases/13-json-assert-engine-admin-api/13-CONTEXT.md
