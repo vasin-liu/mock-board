@@ -1,14 +1,10 @@
 ---
 gsd_state_version: 1.0
-milestone: —
-milestone_name: —
-current_phase: —
-current_phase_name: —
-status: awaiting_next_milestone
-stopped_at: Milestone v2.0 archived — run /gsd-new-milestone
-last_updated: "2026-07-29T01:35:00Z"
+milestone: v2.1
+milestone_name: Matching UX + JSON Body Asserts
+status: planning
+last_updated: "2026-07-29T07:31:48.495Z"
 last_activity: 2026-07-29
-last_activity_desc: Milestone v2.0 completed and archived (verified_closeout)
 progress:
   total_phases: 0
   completed_phases: 0
@@ -28,10 +24,10 @@ See: .planning/PROJECT.md (updated 2026-07-29)
 
 ## Current Position
 
-Phase: — (v2.0 shipped)
+Phase: Not started (defining requirements)
 Plan: —
-Status: Awaiting next milestone
-Last activity: 2026-07-29 — Milestone v2.0 archived (verified_closeout)
+Status: Defining requirements
+Last activity: 2026-07-29 — Milestone v2.1 started
 
 ## Accumulated Context
 

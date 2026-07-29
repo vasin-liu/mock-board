@@ -14,15 +14,17 @@ mock-board 是一个面向开发团队和 QA 的第三方接口模拟与响应�
 
 Delivered on top of v1.0 MVP: PostgreSQL deploy path, sandboxed JS responses, extended faults, config IMEX, OpenAPI bulk import, and audit polish.
 
-## Next Milestone Goals
+## Current Milestone: v2.1 Matching UX + JSON Body Asserts
 
-Define with `/gsd-new-milestone`. Likely themes from Future Requirements (not committed):
+**Goal:** Make branch matching conditions faster to edit and easier to understand—especially JSON body via path + operator asserts—with in-editor help aligned to engine semantics.
 
-- 有状态 Mock / scenarios（STATE-01）
-- 代理 / 录制回放（PROXY-01）
-- 管理面认证与多租户（AUTH-01）
-- Webhook 主动回调（NOTIF-01）
-- Podman/镜像构建环境修复（carried tech debt）
+**Target features:**
+- `JSON_ASSERT` engine + API (EXISTS / NOT_EXISTS / EMPTY / NOT_EMPTY / EQ / CONTAINS / REGEX; AND across rows)
+- Body path-assert form + legacy `JSON_PATH` compatibility and optional convert to `NOT_EMPTY`
+- Query/Header row polish (quick-add, Chinese summaries)
+- In-editor matching help (collapsible docs + operator tooltips)
+
+**Design / plan:** `docs/superpowers/specs/2026-07-29-matching-ux-json-asserts-design.md`, `docs/superpowers/plans/2026-07-29-matching-ux-json-asserts.md`
 
 ## Requirements
 
@@ -46,7 +48,7 @@ Define with `/gsd-new-milestone`. Likely themes from Future Requirements (not co
 
 ### Active
 
-(Define next milestone requirements via `/gsd-new-milestone`)
+(See `.planning/REQUIREMENTS.md` for v2.1 REQ-IDs)
 
 ### Out of Scope
 
@@ -67,16 +69,7 @@ Define with `/gsd-new-milestone`. Likely themes from Future Requirements (not co
 
 **Architecture:** 双端口隔离（admin / mock），不可变 `RoutingTable` 快照，GraalJS 沙箱脚本 bulkhead，异步故障调度，版本化 IMEX + OpenAPI import → 单次 `RouteRegistry.rebuild`。
 
-**Deferred:** Podman 本地镜像构建（compose stub + gzip）；多 sibling MERGE 产品 UX。
-
-<details>
-<summary>v2.0 milestone framing (archived)</summary>
-
-**Goal:** Take mock-board from MVP to a team-ready platform — scriptable responses, portable configs, production database, richer fault simulation, and OpenAPI-driven onboarding.
-
-**Target features (all shipped):** GraalJS scripting, Import/export, PostgreSQL, Extended faults, OpenAPI import.
-
-</details>
+**Milestone:** v2.1 Matching UX + JSON Body Asserts — planning.
 
 ## Constraints
 
@@ -104,4 +97,4 @@ Define with `/gsd-new-milestone`. Likely themes from Future Requirements (not co
 This document evolves at phase transitions and milestone boundaries.
 
 ---
-*Last updated: 2026-07-29 after v2.0 milestone*
+*Last updated: 2026-07-29 — started milestone v2.1 Matching UX + JSON Body Asserts*
