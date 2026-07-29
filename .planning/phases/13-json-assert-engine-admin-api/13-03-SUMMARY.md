@@ -86,7 +86,7 @@ status: complete
 1. **Task 1: RED — BranchConfigValidatorTest + ASSERT_VALIDATION handler case** - `b87b829` (test)
 2. **Task 2: GREEN — validate JSON_ASSERT via ImportValidationException** - `dee70b0` (feat)
 
-**Plan metadata:** (pending docs commit)
+**Plan metadata:** `c9cab7a` (docs: complete plan)
 
 ## Files Created/Modified
 
