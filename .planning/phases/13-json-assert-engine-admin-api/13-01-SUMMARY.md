@@ -104,7 +104,7 @@ Each task was committed atomically:
 1. **Task 1: RED — BodyRuleJsonAssertSerdeTest** - `df8ed40` (test)
 2. **Task 2: GREEN — JsonAssertOp, JSON_ASSERT, BodyAssert, ctor fallout** - `fe85ad7` (feat)
 
-**Plan metadata:** docs commit below
+**Plan metadata:** `f8af624` (docs: complete plan)
 
 _Note: TDD tasks use test → feat commit pair_
 
