@@ -4,16 +4,16 @@ milestone: v2.1
 milestone_name: Matching UX + JSON Body Asserts
 current_phase: 14
 current_phase_name: Body Assert UI + In-Editor Help
-status: executing
-stopped_at: Phase 14 context gathered
-last_updated: "2026-07-29T15:43:43.408Z"
+status: ready_to_execute
+stopped_at: Phase 14 planned — ready to execute
+last_updated: "2026-07-29T16:50:00.000Z"
 last_activity: 2026-07-29
-last_activity_desc: Phase 13 complete, transitioned to Phase 14
+last_activity_desc: Phase 14 planned (4 plans, checker PASSED)
 progress:
   total_phases: 4
   completed_phases: 1
   total_plans: 4
-  completed_plans: 4
+  completed_plans: 0
   percent: 25
 ---
 
@@ -24,16 +24,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-07-29)
 
 **Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
-**Current focus:** Phase 13 — JSON_ASSERT Engine + Admin API (plan 04 next)
+**Current focus:** Phase 14 — Body Assert UI + In-Editor Help (4 plans ready)
 
 ## Current Position
 
 Phase: 14 of 16 (Body Assert UI + In-Editor Help)
-Plan: Not started
-Status: Executing — wave 2 complete (13-02 + 13-03); next 13-04
-Last activity: 2026-07-29 — Phase 13 complete, transitioned to Phase 14
+Plan: 4 plans ready (14-01…14-04)
+Status: Ready to execute
+Last activity: 2026-07-29 — Phase 14 planned (research + UI-SPEC + checker PASS)
 
-Progress: [███████░░░] 75%
+Progress: [███████░░░] 25% (v2.1 phases: 1/4 complete)
 
 ## Accumulated Context
 
@@ -91,11 +91,11 @@ Items carried from v2.0 close (2026-07-29):
 
 ## Next Actions
 
-1. Execute `/gsd-execute-phase` plan 13-04 — AttributionBuilder + BranchDispatchIT (≥2)
-2. Then `/gsd-verify-work` for Phase 13 gate
+1. `/gsd-execute-phase 14` — Body Assert UI + In-Editor Help (waves 0–3)
+2. Then `/gsd-verify-work` for Phase 14 gate
 
 ## Session
 
-**Last session:** 2026-07-29T15:43:43.364Z
-**Stopped at:** Phase 14 context gathered
-**Resume file:** .planning/phases/14-body-assert-ui-in-editor-help/14-CONTEXT.md
+**Last session:** 2026-07-29T16:50:00.000Z
+**Stopped at:** Phase 14 planned — ready to execute
+**Resume file:** .planning/phases/14-body-assert-ui-in-editor-help/14-01-PLAN.md
