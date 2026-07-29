@@ -7,6 +7,7 @@ import com.mockboard.engine.script.ScriptRenderService;
 import com.mockboard.engine.template.TemplateRenderService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.ObjectMapper;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,10 +26,11 @@ class BranchConfigValidatorTest {
 
     @BeforeEach
     void setUp() {
-        // ObjectMapper injection added in GREEN (Task 2); RED uses current 2-arg ctor.
         validator =
                 new BranchConfigValidator(
-                        mock(TemplateRenderService.class), mock(ScriptRenderService.class));
+                        mock(TemplateRenderService.class),
+                        mock(ScriptRenderService.class),
+                        new ObjectMapper());
     }
 
     @Test

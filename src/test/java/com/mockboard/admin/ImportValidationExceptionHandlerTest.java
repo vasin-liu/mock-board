@@ -59,7 +59,7 @@ class ImportValidationExceptionHandlerTest {
         ImportValidationException ex =
                 new ImportValidationException(
                         "Assert validation failed",
-                        "ASSERT_VALIDATION",
+                        ImportValidationException.CODE_ASSERT_VALIDATION,
                         List.of(
                                 new ImportValidationException.ErrorEntry(
                                         "responses[0].bodyRule.asserts[2].path",

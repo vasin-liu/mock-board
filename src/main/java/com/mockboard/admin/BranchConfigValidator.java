@@ -1,23 +1,35 @@
 package com.mockboard.admin;
 
 import com.mockboard.domain.MockConfig;
+import com.mockboard.engine.matching.BodyMatchType;
+import com.mockboard.engine.matching.JsonAssertOp;
 import com.mockboard.engine.script.ScriptRenderService;
 import com.mockboard.engine.template.TemplateRenderService;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /** Branch invariants enforced on admin save beyond Bean Validation field constraints (D-06, D-22). */
 @Component
 class BranchConfigValidator {
 
+    static final int MAX_ASSERTS = 32;
+    static final int MAX_REGEX_LENGTH = 512;
+
     private final TemplateRenderService templateRenderService;
     private final ScriptRenderService scriptRenderService;
+    private final ObjectMapper objectMapper;
 
     BranchConfigValidator(
-            TemplateRenderService templateRenderService, ScriptRenderService scriptRenderService) {
+            TemplateRenderService templateRenderService,
+            ScriptRenderService scriptRenderService,
+            ObjectMapper objectMapper) {
         this.templateRenderService = templateRenderService;
         this.scriptRenderService = scriptRenderService;
+        this.objectMapper = objectMapper;
     }
 
     void validate(List<MockConfig.ResponseBranch> responses) {
@@ -28,7 +40,9 @@ class BranchConfigValidator {
         if (defaultCount != 1) {
             throw new IllegalArgumentException("Exactly one response branch must have isDefault=true");
         }
-        for (MockConfig.ResponseBranch branch : responses) {
+        List<ImportValidationException.ErrorEntry> assertErrors = new ArrayList<>();
+        for (int i = 0; i < responses.size(); i++) {
+            MockConfig.ResponseBranch branch = responses.get(i);
             if (MockConfig.BodyMode.normalize(branch.bodyMode()) == MockConfig.BodyMode.TEMPLATE
                     && branch.body() != null
                     && !branch.body().isBlank()) {
@@ -40,6 +54,7 @@ class BranchConfigValidator {
                 scriptRenderService.validateCompile(branch.id(), branch.body());
             }
             validateFaultFields(branch);
+            validateJsonAssert(i, branch, assertErrors);
             if (branch.headers() == null) {
                 continue;
             }
@@ -51,6 +66,89 @@ class BranchConfigValidator {
                     throw new IllegalArgumentException("Response header name must not contain CR or LF");
                 }
             }
+        }
+        if (!assertErrors.isEmpty()) {
+            throw new ImportValidationException(
+                    "Assert validation failed",
+                    ImportValidationException.CODE_ASSERT_VALIDATION,
+                    assertErrors);
+        }
+    }
+
+    private void validateJsonAssert(
+            int branchIndex,
+            MockConfig.ResponseBranch branch,
+            List<ImportValidationException.ErrorEntry> errors) {
+        MockConfig.BodyRule bodyRule = branch.bodyRule();
+        if (bodyRule == null || bodyRule.type() != BodyMatchType.JSON_ASSERT) {
+            return;
+        }
+        // BodyRule.value is ignored when type is JSON_ASSERT (discretion / D-02).
+        String assertsPath = "responses[" + branchIndex + "].bodyRule.asserts";
+        List<MockConfig.BodyAssert> asserts = bodyRule.asserts();
+        if (asserts == null || asserts.isEmpty()) {
+            errors.add(
+                    new ImportValidationException.ErrorEntry(
+                            assertsPath, "JSON_ASSERT requires at least one assert"));
+            return;
+        }
+        if (asserts.size() > MAX_ASSERTS) {
+            errors.add(
+                    new ImportValidationException.ErrorEntry(
+                            assertsPath, "JSON_ASSERT allows at most " + MAX_ASSERTS + " asserts"));
+            return;
+        }
+        for (int j = 0; j < asserts.size(); j++) {
+            MockConfig.BodyAssert a = asserts.get(j);
+            String base = assertsPath + "[" + j + "]";
+            if (a == null) {
+                errors.add(new ImportValidationException.ErrorEntry(base, "assert must not be null"));
+                continue;
+            }
+            if (a.path() == null || a.path().isBlank()) {
+                errors.add(
+                        new ImportValidationException.ErrorEntry(
+                                base + ".path", "path must not be blank"));
+            }
+            if (a.op() == null) {
+                errors.add(
+                        new ImportValidationException.ErrorEntry(
+                                base + ".op", "op must not be null"));
+                continue;
+            }
+            validateAssertValue(base, a, errors);
+        }
+    }
+
+    private void validateAssertValue(
+            String base, MockConfig.BodyAssert a, List<ImportValidationException.ErrorEntry> errors) {
+        JsonAssertOp op = a.op();
+        boolean valueRequired =
+                op == JsonAssertOp.EQ || op == JsonAssertOp.CONTAINS || op == JsonAssertOp.REGEX;
+        if (!valueRequired) {
+            return;
+        }
+        String value = a.value();
+        if (value == null || value.isBlank()) {
+            errors.add(
+                    new ImportValidationException.ErrorEntry(
+                            base + ".value", "value is required for " + op.name()));
+            return;
+        }
+        if (op == JsonAssertOp.EQ) {
+            try {
+                objectMapper.readTree(value);
+            } catch (JacksonException ex) {
+                errors.add(
+                        new ImportValidationException.ErrorEntry(
+                                base + ".value", "EQ value must be valid JSON text"));
+            }
+        }
+        if (op == JsonAssertOp.REGEX && value.length() > MAX_REGEX_LENGTH) {
+            errors.add(
+                    new ImportValidationException.ErrorEntry(
+                            base + ".value",
+                            "REGEX pattern must be at most " + MAX_REGEX_LENGTH + " characters"));
         }
     }
 
