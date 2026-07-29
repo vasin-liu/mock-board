@@ -1,6 +1,7 @@
 package com.mockboard.logging;
 
 import com.mockboard.domain.RequestLog;
+import com.mockboard.engine.matching.BodyMatchType;
 import com.mockboard.engine.matching.IndexedEndpoint;
 import com.mockboard.engine.matching.MatchContext;
 import com.mockboard.engine.matching.MatchRequest;
@@ -13,6 +14,7 @@ import com.mockboard.domain.MockConfig;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.Collectors;
 
 /**
  * Server-side match attribution assembly at dispatch time (LOG-02, D-07–D-11, D-14).
@@ -189,6 +191,17 @@ public final class AttributionBuilder {
     private static String summarizeBodyRule(MockConfig.BodyRule bodyRule) {
         if (bodyRule == null) {
             return null;
+        }
+        if (bodyRule.type() == BodyMatchType.JSON_ASSERT) {
+            List<MockConfig.BodyAssert> asserts = bodyRule.asserts();
+            if (asserts == null || asserts.isEmpty()) {
+                return "body json_assert";
+            }
+            String parts =
+                    asserts.stream()
+                            .map(a -> a.path() + " " + a.op().name())
+                            .collect(Collectors.joining(" && "));
+            return "body json_assert " + parts;
         }
         return String.format(
                 Locale.ROOT,
