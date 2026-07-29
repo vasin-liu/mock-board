@@ -5,16 +5,16 @@ milestone_name: Matching UX + JSON Body Asserts
 current_phase: 13
 current_phase_name: JSON_ASSERT Engine + Admin API
 status: executing
-stopped_at: Completed 13-01-PLAN.md
-last_updated: "2026-07-29T13:48:15.640Z"
+stopped_at: Completed 13-03-PLAN.md
+last_updated: "2026-07-29T13:50:00Z"
 last_activity: 2026-07-29
-last_activity_desc: Completed 13-01 JSON_ASSERT domain + serde
+last_activity_desc: "Completed 13-03 admin JSON_ASSERT validation (ASSERT-02)"
 progress:
   total_phases: 4
   completed_phases: 0
   total_plans: 4
   completed_plans: 3
-  percent: 0
+  percent: 75
 ---
 
 # Project State
@@ -24,16 +24,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-07-29)
 
 **Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
-**Current focus:** Phase 13 — JSON_ASSERT Engine + Admin API (plan 02 next)
+**Current focus:** Phase 13 — JSON_ASSERT Engine + Admin API (plan 04 next)
 
 ## Current Position
 
 Phase: 13 of 16 (JSON_ASSERT Engine + Admin API)
 Plan: 4 of 04
-Status: Executing — 13-01 complete
-Last activity: 2026-07-29 — Completed 13-01 JSON_ASSERT domain + serde
+Status: Executing — 13-03 complete
+Last activity: 2026-07-29 — Completed 13-03 JSON_ASSERT admin validation
 
-Progress: [███░░░░░░░] 25%
+Progress: [███████░░░] 75%
 
 ## Accumulated Context
 
@@ -52,6 +52,12 @@ Phase 13-01 execution (2026-07-29):
 
 - BodyMatcher JSON_ASSERT returns false until plan 13-02 (exhaustive-switch placeholder)
 - No Flyway for BodyRule.asserts — additive JSON field only (D-14)
+
+Phase 13-03 execution (2026-07-29):
+
+- JSON_ASSERT save validation reuses ImportValidationException.CODE_ASSERT_VALIDATION (no new exception type)
+- Assert REGEX max length 512; asserts list capped at 32 for DoS hygiene
+- BodyRule.value ignored when type is JSON_ASSERT
 
 ### Deferred Items
 
@@ -72,14 +78,15 @@ Items carried from v2.0 close (2026-07-29):
 | Phase | Plan | Duration | Tasks | Files |
 |-------|------|----------|-------|-------|
 | 13 | 01 | 51min | 2 | 11 |
+| 13 | 03 | 40min | 2 | 4 |
 
 ## Next Actions
 
-1. Execute `/gsd-execute-phase` plan 13-02 — BodyMatcher jsonAssert + op matrix
-2. Then 13-03 validator, 13-04 attribution + IT
+1. Execute `/gsd-execute-phase` plan 13-04 — Attribution summary + BranchDispatchIT
+2. Then `/gsd-verify-work` for Phase 13 gate
 
 ## Session
 
-**Last session:** 2026-07-29T13:48:15.177Z
-**Stopped at:** Completed 13-01-PLAN.md
+**Last session:** 2026-07-29T13:50:00Z
+**Stopped at:** Completed 13-03-PLAN.md
 **Resume file:** None
