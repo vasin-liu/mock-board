@@ -1,6 +1,7 @@
 package com.mockboard.engine.matching;
 
 import com.jayway.jsonpath.JsonPath;
+import com.jayway.jsonpath.JsonPathException;
 import com.jayway.jsonpath.PathNotFoundException;
 import com.mockboard.dispatch.RequestBodyReader.BodySnapshot;
 import com.mockboard.domain.MockConfig;
@@ -8,6 +9,9 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
@@ -41,7 +45,7 @@ public final class BodyMatcher {
             case JSON_EQUAL -> jsonEqual(rule, snapshot, objectMapper);
             case JSON_SUBSET -> jsonSubset(rule, snapshot, objectMapper);
             case JSON_PATH -> jsonPath(rule, snapshot);
-            case JSON_ASSERT -> false; // plan 13-02 implements jsonAssert
+            case JSON_ASSERT -> jsonAssert(rule, snapshot, objectMapper);
             case CONTAINS -> snapshot.decodedText().contains(rule.value());
             case REGEX -> matchesRegex(snapshot.decodedText(), rule.value(), compiledRegex);
         };
@@ -93,6 +97,221 @@ public final class BodyMatcher {
         } catch (PathNotFoundException ex) {
             return false;
         }
+    }
+
+    /**
+     * AND-fold over {@link MockConfig.BodyAssert} rows (D-04..D-09 / ASSERT-01, ASSERT-03).
+     * Soft-miss on empty asserts, non-JSON, bad path, type mismatch, or regex compile failure.
+     */
+    private static boolean jsonAssert(MockConfig.BodyRule rule, BodySnapshot snapshot, ObjectMapper objectMapper) {
+        List<MockConfig.BodyAssert> asserts = rule.asserts();
+        if (asserts == null || asserts.isEmpty()) {
+            return false;
+        }
+        try {
+            // Fail-fast on non-JSON bodies (D-09)
+            objectMapper.readTree(snapshot.decodedText());
+            for (MockConfig.BodyAssert assertRow : asserts) {
+                if (!evalOne(assertRow, snapshot.decodedText(), objectMapper)) {
+                    return false;
+                }
+            }
+            return true;
+        } catch (JacksonException | JsonPathException | IllegalArgumentException ex) {
+            // PatternSyntaxException extends IllegalArgumentException — covered here (T-13-03)
+            return false;
+        }
+    }
+
+    private static boolean evalOne(MockConfig.BodyAssert assertRow, String body, ObjectMapper objectMapper) {
+        JsonAssertOp op = assertRow.op();
+        if (op == null || assertRow.path() == null || assertRow.path().isBlank()) {
+            return false;
+        }
+        return switch (op) {
+            case EXISTS -> evalExists(body, assertRow.path());
+            case NOT_EXISTS -> evalNotExists(body, assertRow.path());
+            case EMPTY -> evalEmpty(body, assertRow.path());
+            case NOT_EMPTY -> evalNotEmpty(body, assertRow.path());
+            case EQ -> evalEq(body, assertRow.path(), assertRow.value(), objectMapper);
+            case CONTAINS -> evalContains(body, assertRow.path(), assertRow.value(), objectMapper);
+            case REGEX -> evalRegex(body, assertRow.path(), assertRow.value());
+        };
+    }
+
+    private static boolean evalExists(String body, String path) {
+        try {
+            Object result = JsonPath.read(body, path);
+            return result != null;
+        } catch (PathNotFoundException ex) {
+            return false;
+        }
+    }
+
+    private static boolean evalNotExists(String body, String path) {
+        try {
+            Object result = JsonPath.read(body, path);
+            return result == null;
+        } catch (PathNotFoundException ex) {
+            return true;
+        }
+    }
+
+    private static boolean evalEmpty(String body, String path) {
+        Object result;
+        try {
+            result = JsonPath.read(body, path);
+        } catch (PathNotFoundException ex) {
+            return false;
+        }
+        if (result instanceof String s) {
+            return s.isEmpty();
+        }
+        if (result instanceof Collection<?> collection) {
+            return collection.isEmpty();
+        }
+        if (result instanceof Map<?, ?> map) {
+            return map.isEmpty();
+        }
+        return false;
+    }
+
+    private static boolean evalNotEmpty(String body, String path) {
+        Object result;
+        try {
+            result = JsonPath.read(body, path);
+        } catch (PathNotFoundException ex) {
+            return false;
+        }
+        if (result == null) {
+            return false;
+        }
+        if (result instanceof String s) {
+            return !s.isEmpty();
+        }
+        if (result instanceof Collection<?> collection) {
+            return !collection.isEmpty();
+        }
+        if (result instanceof Map<?, ?> map) {
+            return !map.isEmpty();
+        }
+        // Number / Boolean non-null → match (D-05)
+        return result instanceof Number || result instanceof Boolean;
+    }
+
+    private static boolean evalEq(String body, String path, String expectedJson, ObjectMapper objectMapper) {
+        if (expectedJson == null) {
+            return false;
+        }
+        Object result;
+        try {
+            result = JsonPath.read(body, path);
+        } catch (PathNotFoundException ex) {
+            return false;
+        }
+        JsonNode expected = objectMapper.readTree(expectedJson);
+        JsonNode actual = toJsonNode(result, objectMapper);
+        return actual.equals(expected);
+    }
+
+    private static JsonNode toJsonNode(Object result, ObjectMapper objectMapper) {
+        if (result instanceof JsonNode node) {
+            return node;
+        }
+        // Bridge Jayway Map/List/scalars to tree equality (A3)
+        try {
+            return objectMapper.valueToTree(result);
+        } catch (IllegalArgumentException ex) {
+            return objectMapper.readTree(objectMapper.writeValueAsString(result));
+        }
+    }
+
+    private static boolean evalContains(String body, String path, String value, ObjectMapper objectMapper) {
+        if (value == null) {
+            return false;
+        }
+        Object result;
+        try {
+            result = JsonPath.read(body, path);
+        } catch (PathNotFoundException ex) {
+            return false;
+        }
+        if (result instanceof String s) {
+            return s.contains(value);
+        }
+        if (result instanceof Collection<?> collection) {
+            return collectionContains(collection, value, objectMapper);
+        }
+        // Object / other types → soft no-match (D-05 / D-09)
+        return false;
+    }
+
+    private static boolean collectionContains(Collection<?> collection, String value, ObjectMapper objectMapper) {
+        Object needle = parseJsonOrString(value, objectMapper);
+        for (Object element : collection) {
+            if (elementEquals(element, needle, objectMapper)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static Object parseJsonOrString(String value, ObjectMapper objectMapper) {
+        try {
+            JsonNode node = objectMapper.readTree(value);
+            if (node.isValueNode()) {
+                if (node.isTextual()) {
+                    return node.stringValue();
+                }
+                if (node.isNumber()) {
+                    return node.numberValue();
+                }
+                if (node.isBoolean()) {
+                    return node.booleanValue();
+                }
+                if (node.isNull()) {
+                    return null;
+                }
+            }
+            return objectMapper.treeToValue(node, Object.class);
+        } catch (JacksonException | IllegalArgumentException ex) {
+            return value;
+        }
+    }
+
+    private static boolean elementEquals(Object element, Object needle, ObjectMapper objectMapper) {
+        if (element == null) {
+            return needle == null;
+        }
+        if (needle == null) {
+            return false;
+        }
+        if (element.equals(needle)) {
+            return true;
+        }
+        // Compare via JsonNode when types differ (e.g. Integer vs Long)
+        try {
+            return toJsonNode(element, objectMapper).equals(toJsonNode(needle, objectMapper));
+        } catch (JacksonException | IllegalArgumentException ex) {
+            return String.valueOf(element).equals(String.valueOf(needle));
+        }
+    }
+
+    private static boolean evalRegex(String body, String path, String patternText) {
+        if (patternText == null) {
+            return false;
+        }
+        Object result;
+        try {
+            result = JsonPath.read(body, path);
+        } catch (PathNotFoundException ex) {
+            return false;
+        }
+        if (result == null) {
+            return false;
+        }
+        Pattern pattern = Pattern.compile(patternText);
+        return pattern.matcher(String.valueOf(result)).find();
     }
 
     private static boolean matchesRegex(String text, String regex, Pattern compiledRegex) {
