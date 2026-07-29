@@ -113,7 +113,7 @@ Each task was committed atomically:
 1. **Task 1: RED — BodyMatcherTest op matrix** - `dcc9c4e` (test)
 2. **Task 2: GREEN — jsonAssert AND fold + soft catch** - `2cc153d` (feat)
 
-**Plan metadata:** (pending docs commit)
+**Plan metadata:** `5f9f374` (docs: complete plan)
 
 _Note: TDD tasks use test → feat commit pair_
 
