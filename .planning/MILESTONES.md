@@ -18,7 +18,7 @@
 
 **Tech debt carried:** Podman local image build (compose stub + missing gzip); multi-sibling MERGE UX
 
-See [RETROSPECTIVE.md](RETROSPECTIVE.md), [milestones/v2.0-ROADMAP.md](milestones/v2.0-ROADMAP.md), [milestones/v2.0-REQUIREMENTS.md](milestones/v2.0-REQUIREMENTS.md).
+See [RETROSPECTIVE.md](RETROSPECTIVE.md), [milestones/v2.0-ROADMAP.md](milestones/v2.0-ROADMAP.md), [milestones/v2.0-REQUIREMENTS.md](milestones/v2.0-REQUIREMENTS.md), [milestones/v2.0-phases/](milestones/v2.0-phases/).
 
 ---
 

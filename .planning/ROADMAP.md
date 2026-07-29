@@ -35,6 +35,8 @@ Full details: [milestones/v1.0-ROADMAP.md](milestones/v1.0-ROADMAP.md)
 
 Full details: [milestones/v2.0-ROADMAP.md](milestones/v2.0-ROADMAP.md) · Requirements: [milestones/v2.0-REQUIREMENTS.md](milestones/v2.0-REQUIREMENTS.md)
 
+Phase artifacts: [milestones/v2.0-phases/](milestones/v2.0-phases/)
+
 </details>
 
 ### Next milestone
