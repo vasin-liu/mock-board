@@ -6,6 +6,7 @@ import com.mockboard.admin.dto.MockEndpointResponse;
 import com.mockboard.admin.dto.UpdateMockEndpointRequest;
 import com.mockboard.domain.MockConfig;
 import com.mockboard.engine.matching.BodyMatchType;
+import com.mockboard.engine.matching.JsonAssertOp;
 import com.mockboard.engine.matching.JsonSemanticMode;
 import com.mockboard.engine.matching.QueryMatchType;
 import org.junit.jupiter.api.Test;
@@ -312,6 +313,209 @@ class BranchDispatchIT {
 
         assertThat(hit.status().value()).isEqualTo(200);
         assertThat(hit.body()).isEqualTo("{\"userId\":\"u99\"}");
+    }
+
+    @Test
+    void jsonAssertExistsAndEqHitsBranch() {
+        String path = "/ja-exists-eq-" + UUID.randomUUID();
+        MockConfig.BodyRule assertRule =
+                new MockConfig.BodyRule(
+                        BodyMatchType.JSON_ASSERT,
+                        null,
+                        null,
+                        List.of(
+                                new MockConfig.BodyAssert("$.user", JsonAssertOp.EXISTS, null),
+                                new MockConfig.BodyAssert("$.id", JsonAssertOp.EQ, "\"u1\"")));
+        MockConfig.ResponseBranch matchBranch =
+                new MockConfig.ResponseBranch(
+                        UUID.randomUUID().toString(),
+                        null,
+                        true,
+                        null,
+                        false,
+                        null,
+                        null,
+                        assertRule,
+                        200,
+                        "text/plain",
+                        null,
+                        MockConfig.BodyMode.STATIC,
+                        "matched-exists-eq",
+                        null,
+                        null,
+                        null,
+                        null);
+        MockConfig.ResponseBranch defaultBranch =
+                new MockConfig.ResponseBranch(
+                        UUID.randomUUID().toString(),
+                        null,
+                        true,
+                        null,
+                        true,
+                        null,
+                        null,
+                        null,
+                        200,
+                        "text/plain",
+                        null,
+                        MockConfig.BodyMode.STATIC,
+                        "default",
+                        null,
+                        null,
+                        null,
+                        null);
+        postEndpointWithBranches("POST", path, List.of(matchBranch, defaultBranch));
+
+        Hit hit =
+                mockClient()
+                        .post()
+                        .uri(path)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .body("{\"user\":{\"name\":\"x\"},\"id\":\"u1\"}")
+                        .exchange((req, res) -> new Hit(res.getStatusCode(), res.bodyTo(String.class)));
+        assertThat(hit.status().value()).isEqualTo(200);
+        assertThat(hit.body()).isEqualTo("matched-exists-eq");
+
+        Hit missEq =
+                mockClient()
+                        .post()
+                        .uri(path)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .body("{\"user\":{\"name\":\"x\"},\"id\":\"u2\"}")
+                        .exchange((req, res) -> new Hit(res.getStatusCode(), res.bodyTo(String.class)));
+        assertThat(missEq.status().value()).isEqualTo(200);
+        assertThat(missEq.body()).isEqualTo("default");
+    }
+
+    @Test
+    void jsonAssertEmptyHitsBranch() {
+        String path = "/ja-empty-" + UUID.randomUUID();
+        MockConfig.BodyRule emptyRule =
+                new MockConfig.BodyRule(
+                        BodyMatchType.JSON_ASSERT,
+                        null,
+                        null,
+                        List.of(new MockConfig.BodyAssert("$.items", JsonAssertOp.EMPTY, null)));
+        MockConfig.ResponseBranch matchBranch =
+                new MockConfig.ResponseBranch(
+                        UUID.randomUUID().toString(),
+                        null,
+                        true,
+                        null,
+                        false,
+                        null,
+                        null,
+                        emptyRule,
+                        200,
+                        "text/plain",
+                        null,
+                        MockConfig.BodyMode.STATIC,
+                        "matched-empty",
+                        null,
+                        null,
+                        null,
+                        null);
+        MockConfig.ResponseBranch defaultBranch =
+                new MockConfig.ResponseBranch(
+                        UUID.randomUUID().toString(),
+                        null,
+                        true,
+                        null,
+                        true,
+                        null,
+                        null,
+                        null,
+                        200,
+                        "text/plain",
+                        null,
+                        MockConfig.BodyMode.STATIC,
+                        "default",
+                        null,
+                        null,
+                        null,
+                        null);
+        postEndpointWithBranches("POST", path, List.of(matchBranch, defaultBranch));
+
+        Hit hit =
+                mockClient()
+                        .post()
+                        .uri(path)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .body("{\"items\":[]}")
+                        .exchange((req, res) -> new Hit(res.getStatusCode(), res.bodyTo(String.class)));
+        assertThat(hit.status().value()).isEqualTo(200);
+        assertThat(hit.body()).isEqualTo("matched-empty");
+
+        Hit miss =
+                mockClient()
+                        .post()
+                        .uri(path)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .body("{\"items\":[1]}")
+                        .exchange((req, res) -> new Hit(res.getStatusCode(), res.bodyTo(String.class)));
+        assertThat(miss.status().value()).isEqualTo(200);
+        assertThat(miss.body()).isEqualTo("default");
+    }
+
+    @Test
+    void jsonAssertMalformedBodySoftMissNo500() {
+        String path = "/ja-soft-" + UUID.randomUUID();
+        MockConfig.BodyRule assertRule =
+                new MockConfig.BodyRule(
+                        BodyMatchType.JSON_ASSERT,
+                        null,
+                        null,
+                        List.of(new MockConfig.BodyAssert("$.id", JsonAssertOp.EXISTS, null)));
+        MockConfig.ResponseBranch matchBranch =
+                new MockConfig.ResponseBranch(
+                        UUID.randomUUID().toString(),
+                        null,
+                        true,
+                        null,
+                        false,
+                        null,
+                        null,
+                        assertRule,
+                        200,
+                        "text/plain",
+                        null,
+                        MockConfig.BodyMode.STATIC,
+                        "matched",
+                        null,
+                        null,
+                        null,
+                        null);
+        MockConfig.ResponseBranch defaultBranch =
+                new MockConfig.ResponseBranch(
+                        UUID.randomUUID().toString(),
+                        null,
+                        true,
+                        null,
+                        true,
+                        null,
+                        null,
+                        null,
+                        200,
+                        "text/plain",
+                        null,
+                        MockConfig.BodyMode.STATIC,
+                        "default",
+                        null,
+                        null,
+                        null,
+                        null);
+        postEndpointWithBranches("POST", path, List.of(matchBranch, defaultBranch));
+
+        Hit softMiss =
+                mockClient()
+                        .post()
+                        .uri(path)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .body("not-json{{{")
+                        .exchange((req, res) -> new Hit(res.getStatusCode(), res.bodyTo(String.class)));
+        assertThat(softMiss.status().value()).isNotEqualTo(500);
+        assertThat(softMiss.status().value()).isEqualTo(200);
+        assertThat(softMiss.body()).isEqualTo("default");
     }
 
     @Test
