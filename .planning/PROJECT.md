@@ -58,6 +58,10 @@ Delivered on top of v1.0 MVP: PostgreSQL deploy path, sandboxed JS responses, ex
 - 直接嵌入 MockServer/WireMock —— 自研引擎保持演进自由
 - 未沙箱脚本 —— 共享服务器等同 RCE 风险
 - 实时多人协同编辑 —— 用持久化 + 导入导出替代
+- Try-match / dry-run 面板 —— v2.1 非目标
+- EndpointDrawer 全量信息架构重做 —— v2.1 仅 MatchingRuleFields 体验
+- 强制 Flyway 改写历史 `JSON_PATH` —— 兼容保留 + 可选 UI 转换
+- Podman 本地镜像构建 / IMEX multi-sibling MERGE UX —— 自 v2.0 结转，非本里程碑
 
 ## Context
 
@@ -69,7 +73,7 @@ Delivered on top of v1.0 MVP: PostgreSQL deploy path, sandboxed JS responses, ex
 
 **Architecture:** 双端口隔离（admin / mock），不可变 `RoutingTable` 快照，GraalJS 沙箱脚本 bulkhead，异步故障调度，版本化 IMEX + OpenAPI import → 单次 `RouteRegistry.rebuild`。
 
-**Milestone:** v2.1 Matching UX + JSON Body Asserts — planning.
+**Milestone:** v2.1 Matching UX + JSON Body Asserts — planning. Source design approved 2026-07-29.
 
 ## Constraints
 
@@ -77,7 +81,7 @@ Delivered on top of v1.0 MVP: PostgreSQL deploy path, sandboxed JS responses, ex
 - **Engine**: 自研 Mock 引擎，借鉴 WireMock/Mockoon
 - **Storage**: H2 本地默认；PostgreSQL 生产可切换（已交付）
 - **Deployment**: 服务器部署 + DB 共享配置
-- **Scope**: REST/HTTP（v1–v2）
+- **Scope**: REST/HTTP（v1–v2）；v2.1 为匹配编辑体验抛光，非新协议面
 
 ## Key Decisions
 
@@ -91,10 +95,27 @@ Delivered on top of v1.0 MVP: PostgreSQL deploy path, sandboxed JS responses, ex
 | GraalJS deny-by-default + 静态扫描 | 共享服务器安全 | ✓ Good — Phase 9 |
 | 扩展故障走 DelayScheduler | 与 Phase 6 一致不阻塞平面 | ✓ Good — Phase 10 |
 | schemaVersion 1 IMEX + OAS 3.x only | 可演进契约；拒绝 Swagger 2 | ✓ Good — Phase 11–12 |
+| v2.1 = structured body asserts + MatchingRuleFields polish | 比整抽屉重做 / try-match 更快交付可读可配 | — Pending |
+| Legacy `JSON_PATH` keep + convert→`NOT_EMPTY` | 无强制迁移；旧配置继续命中 | — Pending |
+| `REGEX` assert = find (partial) | 与常见「包含匹配」预期一致；help 写明 | — Pending |
+| Multi-assert = AND | 与 Query/Header 列表语义一致 | — Pending |
 
 ## Evolution
 
 This document evolves at phase transitions and milestone boundaries.
 
+**After each phase transition** (via `/gsd-transition`):
+1. Requirements invalidated? → Move to Out of Scope with reason
+2. Requirements validated? → Move to Validated with phase reference
+3. New requirements emerged? → Add to Active
+4. Decisions to log? → Add to Key Decisions
+5. "What This Is" still accurate? → Update if drifted
+
+**After each milestone** (via `/gsd-complete-milestone`):
+1. Full review of all sections
+2. Core Value check — still the right priority?
+3. Audit Out of Scope — reasons still valid?
+4. Update Context with current state
+
 ---
-*Last updated: 2026-07-29 — started milestone v2.1 Matching UX + JSON Body Asserts*
+*Last updated: 2026-07-29 — confirmed milestone v2.1 Matching UX + JSON Body Asserts*
