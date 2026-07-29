@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.mockboard.admin.validation.AssertNoDuplicateHeaderLines;
 import com.mockboard.engine.matching.BodyMatchType;
 import com.mockboard.engine.matching.HeaderMatchType;
+import com.mockboard.engine.matching.JsonAssertOp;
 import com.mockboard.engine.matching.JsonSemanticMode;
 import com.mockboard.engine.matching.QueryMatchType;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -257,5 +258,11 @@ public record MockConfig(
     public record BodyRule(
             BodyMatchType type,
             @Size(max = 1_048_576) String value,
-            JsonSemanticMode semanticMode) {}
+            JsonSemanticMode semanticMode,
+            List<BodyAssert> asserts) {}
+
+    /**
+     * Single path assertion for {@link BodyMatchType#JSON_ASSERT} (D-01, D-03).
+     */
+    public record BodyAssert(String path, JsonAssertOp op, String value) {}
 }

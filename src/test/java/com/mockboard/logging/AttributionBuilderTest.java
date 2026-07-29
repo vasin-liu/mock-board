@@ -48,7 +48,7 @@ class AttributionBuilderTest {
         var headerRule = HeaderMatcher.CompiledHeaderRule.from(
                 new MockConfig.HeaderRule("X-Trace", HeaderMatchType.PRESENT, null));
         MockConfig.BodyRule bodyRule =
-                new MockConfig.BodyRule(BodyMatchType.JSON_PATH, "$.active", JsonSemanticMode.EQUAL);
+                new MockConfig.BodyRule(BodyMatchType.JSON_PATH, "$.active", JsonSemanticMode.EQUAL, null);
         IndexedBranch branch =
                 branch("branch-a", false, List.of(queryRule), List.of(headerRule), bodyRule, "pro-body");
         IndexedEndpoint endpoint = endpoint("POST", "/api/items", PathType.EXACT, 0, 5);

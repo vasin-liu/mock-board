@@ -7,6 +7,7 @@ public enum BodyMatchType {
     JSON_EQUAL,
     JSON_SUBSET,
     JSON_PATH,
+    JSON_ASSERT,
     CONTAINS,
     REGEX
 }

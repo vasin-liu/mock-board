@@ -280,7 +280,7 @@ class BranchDispatchIT {
     void templateBodyJsonPathEcho() {
         String path = "/tpl-body-" + UUID.randomUUID();
         MockConfig.BodyRule bodyRule =
-                new MockConfig.BodyRule(BodyMatchType.JSON_PATH, "$.user.id", JsonSemanticMode.EQUAL);
+                new MockConfig.BodyRule(BodyMatchType.JSON_PATH, "$.user.id", JsonSemanticMode.EQUAL, null);
         MockConfig.ResponseBranch branch =
                 new MockConfig.ResponseBranch(
                         UUID.randomUUID().toString(),

@@ -41,6 +41,7 @@ public final class BodyMatcher {
             case JSON_EQUAL -> jsonEqual(rule, snapshot, objectMapper);
             case JSON_SUBSET -> jsonSubset(rule, snapshot, objectMapper);
             case JSON_PATH -> jsonPath(rule, snapshot);
+            case JSON_ASSERT -> false; // plan 13-02 implements jsonAssert
             case CONTAINS -> snapshot.decodedText().contains(rule.value());
             case REGEX -> matchesRegex(snapshot.decodedText(), rule.value(), compiledRegex);
         };
