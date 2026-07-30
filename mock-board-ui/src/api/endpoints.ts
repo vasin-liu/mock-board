@@ -2,7 +2,28 @@ export type PathType = 'EXACT' | 'PARAM' | 'WILDCARD' | 'REGEX'
 
 export type QueryMatchType = 'EXACT' | 'REGEX' | 'PRESENT' | 'ABSENT'
 export type HeaderMatchType = 'EXACT' | 'REGEX' | 'PRESENT' | 'ABSENT'
-export type BodyMatchType = 'JSON_EQUAL' | 'JSON_SUBSET' | 'JSON_PATH' | 'CONTAINS' | 'REGEX'
+export type BodyMatchType =
+  | 'JSON_EQUAL'
+  | 'JSON_SUBSET'
+  | 'JSON_PATH'
+  | 'JSON_ASSERT'
+  | 'CONTAINS'
+  | 'REGEX'
+
+export type JsonAssertOp =
+  | 'EXISTS'
+  | 'NOT_EXISTS'
+  | 'EMPTY'
+  | 'NOT_EMPTY'
+  | 'EQ'
+  | 'CONTAINS'
+  | 'REGEX'
+
+export type BodyAssert = {
+  path: string
+  op: JsonAssertOp
+  value?: string
+}
 
 export type QueryRule = {
   name: string
@@ -20,6 +41,7 @@ export type BodyRule = {
   type: BodyMatchType
   value?: string | null
   semanticMode?: 'EQUAL' | 'SUBSET' | null
+  asserts?: BodyAssert[]
 }
 
 export type ResponseHeader = {
