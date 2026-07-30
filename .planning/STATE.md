@@ -5,15 +5,15 @@ milestone_name: Matching UX + JSON Body Asserts
 current_phase: 16
 current_phase_name: Compatibility + Verification Closeout
 status: executing
-stopped_at: Completed 16-03-PLAN.md
-last_updated: "2026-07-30T08:35:05.475Z"
+stopped_at: Completed 16-01-PLAN.md
+last_updated: "2026-07-30T09:10:02.477Z"
 last_activity: 2026-07-30
-last_activity_desc: Phase 15 complete, transitioned to Phase 16
+last_activity_desc: Completed 16-01-PLAN.md (COMPAT-01 IMEX tests)
 progress:
   total_phases: 4
   completed_phases: 3
   total_plans: 16
-  completed_plans: 14
+  completed_plans: 15
   percent: 75
 ---
 
@@ -29,11 +29,11 @@ See: .planning/PROJECT.md (updated 2026-07-29)
 ## Current Position
 
 Phase: 16 of 16 (Compatibility + Verification Closeout)
-Plan: 3 of 4
-Status: Ready to execute
-Last activity: 2026-07-30 — Phase 15 complete, transitioned to Phase 16
+Plan: 4 of 4
+Status: Ready to execute 16-04
+Last activity: 2026-07-30 — Completed 16-01-PLAN.md (COMPAT-01 IMEX tests)
 
-Progress: [████████░░] 75% (v2.1: phases 13–14 complete; 15 in progress 1/4; 16 pending)
+Progress: [█████████░] 94% (v2.1: phases 13–15 complete; phase 16 wave 1 done 3/4; 16-04 next)
 
 ## Accumulated Context
 
@@ -85,6 +85,8 @@ Phase 13-03 execution (2026-07-29):
 - [Phase 16]: D-09: Fix only update spy mock shape — reuse editEndpointWithAssert; no EndpointDrawer/API redesign — Create vs Update asymmetry; minimal hygiene for COMPAT-02 gate E
 - [Phase 16]: D-04 docs are primary older-runtime COMPAT-01 deliverable; no simulator (D-05)
 - [Phase 16]: Document ignoreUnknown keys on MockConfig vs fail-loud unknown BodyMatchType enums
+- [Phase 16]: Keep CURRENT_SCHEMA_VERSION=1; no production IMEX edits for JSON_ASSERT (D-01)
+- [Phase 16]: Unknown bodyRule.type fail-loud without requiring IMEX_VALIDATION code (D-05)
 
 ### Deferred Items
 
@@ -117,16 +119,18 @@ Items carried from v2.0 close (2026-07-29):
 | Phase 15 P02 | 20min | 2 tasks | 2 files |
 | Phase 15 P03 | 20min | 2 tasks | 2 files |
 | Phase 15 P04 | 9min | 2 tasks | 1 files |
+| Phase 16 P01 | 55min | 2 tasks | 2 files |
 | Phase 16 P03 | 16min | 2 tasks | 2 files |
 | Phase 16 P02 | 13min | 2 tasks | 1 files |
+| Phase 16 P01 | 55min | 2 tasks | 2 files |
 
 ## Next Actions
 
-1. Execute **15-02** (compact RuleListFields + PRESENT/ABSENT value hide/clear)
-2. Then 15-03 → 15-04; Phase 16 COMPAT / IMEX closeout
+1. Execute **16-04** (re-run verify cmds A–E; mark COMPAT-01/02 complete)
+2. Milestone v2.1 closeout after 16-04 green
 
 ## Session
 
-**Last session:** 2026-07-30T08:34:35.855Z
-**Stopped at:** Completed 16-03-PLAN.md
+**Last session:** 2026-07-30T09:10:02.430Z
+**Stopped at:** Completed 16-01-PLAN.md
 **Resume file:** None
