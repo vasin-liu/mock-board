@@ -8,6 +8,8 @@ import {
   MatchingRuleFields,
   bodyRuleToForm,
   buildBodyRule,
+  buildHeaderRules,
+  buildQueryRules,
   needsAssertValueField,
 } from './MatchingRuleFields'
 
@@ -410,5 +412,37 @@ describe('QH-03 under-row Chinese summaries', () => {
       queryRules: [{ name: 'id', type: 'EXACT', value: '42' }],
     })
     expect(await screen.findByText('query.id 精确 = "42"')).toBeInTheDocument()
+  })
+})
+
+describe('D-10 buildQueryRules / buildHeaderRules omit-value (QH)', () => {
+  it('D-10: buildQueryRules omits leftover value for PRESENT/ABSENT; keeps EXACT/REGEX', () => {
+    const rules = buildQueryRules([
+      { name: 'id', type: 'PRESENT', value: 'leftover' },
+      { name: 'gone', type: 'ABSENT', value: 'stale' },
+      { name: 'exact', type: 'EXACT', value: '42' },
+      { name: 're', type: 'REGEX', value: '^a+' },
+    ])
+    expect(rules).toEqual([
+      { name: 'id', type: 'PRESENT', value: undefined },
+      { name: 'gone', type: 'ABSENT', value: undefined },
+      { name: 'exact', type: 'EXACT', value: '42' },
+      { name: 're', type: 'REGEX', value: '^a+' },
+    ])
+  })
+
+  it('D-10: buildHeaderRules omits leftover value for PRESENT/ABSENT; keeps EXACT/REGEX', () => {
+    const rules = buildHeaderRules([
+      { name: 'X-Token', type: 'PRESENT', value: 'leftover' },
+      { name: 'X-Gone', type: 'ABSENT', value: 'stale' },
+      { name: 'Authorization', type: 'EXACT', value: 'Bearer x' },
+      { name: 'Accept', type: 'REGEX', value: 'json' },
+    ])
+    expect(rules).toEqual([
+      { name: 'X-Token', type: 'PRESENT', value: undefined },
+      { name: 'X-Gone', type: 'ABSENT', value: undefined },
+      { name: 'Authorization', type: 'EXACT', value: 'Bearer x' },
+      { name: 'Accept', type: 'REGEX', value: 'json' },
+    ])
   })
 })
