@@ -4,15 +4,15 @@ milestone: v2.1
 milestone_name: Matching UX + JSON Body Asserts
 current_phase: 15
 current_phase_name: Query/Header MatchingRuleFields Polish
-status: executing
-stopped_at: Phase 15 context gathered
-last_updated: "2026-07-30T04:07:03.298Z"
+status: ready_to_execute
+stopped_at: Phase 15 planned — ready to execute
+last_updated: "2026-07-30T04:15:00.000Z"
 last_activity: 2026-07-30
-last_activity_desc: Phase 14 complete, transitioned to Phase 15
+last_activity_desc: Phase 15 planned (4 plans, checker PASSED)
 progress:
   total_phases: 4
   completed_phases: 2
-  total_plans: 8
+  total_plans: 12
   completed_plans: 8
   percent: 50
 ---
@@ -24,16 +24,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-07-29)
 
 **Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
-**Current focus:** Phase 14 — Body Assert UI + In-Editor Help (plan 01 done; 02–04 remaining)
+**Current focus:** Phase 15 — Query/Header MatchingRuleFields Polish (4 plans ready)
 
 ## Current Position
 
 Phase: 15 of 16 (Query/Header MatchingRuleFields Polish)
-Plan: Not started
+Plan: 4 plans (15-01…15-04) — not started
 Status: Ready to execute
-Last activity: 2026-07-30 — Phase 14 complete, transitioned to Phase 15
+Last activity: 2026-07-30 — Phase 15 planned (checker PASSED)
 
-Progress: [██████░░░░] 63% (v2.1 plans: 5/8 complete; phases: 1/4)
+Progress: [██████░░░░] 50% (v2.1: phases 13–14 complete; 15 planned; 16 pending)
 
 ## Accumulated Context
 
@@ -105,11 +105,11 @@ Items carried from v2.0 close (2026-07-29):
 
 ## Next Actions
 
-1. Execute **14-02** — Body tier Segmented + assert Form.List + legacy convert
-2. Continue 14-03 / 14-04, then `/gsd-verify-work` for Phase 14 gate
+1. `/gsd-execute-phase 15` — run plans 15-01 → 15-04 (Query/Header polish)
+2. Then Phase 16 COMPAT / IMEX closeout
 
 ## Session
 
-**Last session:** 2026-07-30T03:04:05.577Z
-**Stopped at:** Phase 15 context gathered
-**Resume file:** .planning/phases/15-query-header-matchingrulefields-polish/15-CONTEXT.md
+**Last session:** 2026-07-30T04:15:00.000Z
+**Stopped at:** Phase 15 planned — ready to execute
+**Resume file:** .planning/phases/15-query-header-matchingrulefields-polish/15-01-PLAN.md
