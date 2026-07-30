@@ -46,6 +46,7 @@ import {
   buildQueryRules,
   MatchingRuleFields,
   type BodyMode,
+  type BodyTier,
 } from './MatchingRuleFields'
 import { ResponseBodyEditor } from './ResponseBodyEditor'
 import { ScriptApiCheatSheet } from './ScriptApiCheatSheet'
@@ -75,8 +76,10 @@ type BranchFormValues = {
   headers?: Array<{ name?: string; value?: string }>
   queryRules?: Array<{ name?: string; type?: QueryMatchType; value?: string }>
   headerRules?: Array<{ name?: string; type?: HeaderMatchType; value?: string }>
+  bodyTier?: BodyTier
   bodyMode?: BodyMode | ''
   bodyValue?: string
+  bodyAsserts?: Array<{ path?: string; op?: import('../api/endpoints').JsonAssertOp; value?: string }>
   responseBodyMode?: ResponseBodyMode
   delayMs?: number | null
   faultMode?: FaultMode | null
@@ -223,7 +226,9 @@ function createDefaultBranch(): BranchFormValues {
     headers: [],
     queryRules: [],
     headerRules: [],
+    bodyTier: '',
     bodyMode: '',
+    bodyAsserts: [],
     responseBodyMode: 'static',
   }
 }
@@ -270,8 +275,10 @@ function branchToForm(branch: ResponseBranch): BranchFormValues {
     headers: branch.headers?.map((h) => ({ name: h.name, value: h.value })) ?? [],
     queryRules: branch.queryRules?.map((r) => ({ ...r })) ?? [],
     headerRules: branch.headerRules?.map((r) => ({ ...r })) ?? [],
+    bodyTier: bodyForm.bodyTier,
     bodyMode: bodyForm.bodyMode,
     bodyValue: bodyForm.bodyValue,
+    bodyAsserts: bodyForm.bodyAsserts ?? [],
     responseBodyMode: branch.bodyMode ?? 'static',
     delayMs: branch.delayMs ?? undefined,
     faultMode: branch.faultMode ?? undefined,
@@ -307,7 +314,12 @@ function buildBranchPayload(branch: BranchFormValues): ResponseBranch {
     isDefault: branch.isDefault,
     queryRules: buildQueryRules(branch.queryRules),
     headerRules: buildHeaderRules(branch.headerRules),
-    bodyRule: buildBodyRule(branch.bodyMode, branch.bodyValue),
+    bodyRule: buildBodyRule(
+      branch.bodyTier,
+      branch.bodyMode,
+      branch.bodyValue,
+      branch.bodyAsserts,
+    ),
     statusCode: branch.statusCode,
     contentType: branch.contentType,
     headers: buildResponseHeaders(branch.headers),

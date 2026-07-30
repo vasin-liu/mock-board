@@ -12,7 +12,8 @@ const OP_VERB: Record<JsonAssertOp, string> = {
 
 const PREVIEW_MAX = 24
 
-function needsAssertValueField(op?: JsonAssertOp): boolean {
+/** True when assert op requires a value field (D-04). */
+export function needsAssertValueField(op?: JsonAssertOp): boolean {
   return op === 'EQ' || op === 'CONTAINS' || op === 'REGEX'
 }
 

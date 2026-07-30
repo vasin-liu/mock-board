@@ -1,6 +1,14 @@
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import { Button, Flex, Form, Input, Select, Tabs, Typography } from 'antd'
-import type { BodyMatchType, HeaderMatchType, QueryMatchType } from '../api/endpoints'
+import type {
+  BodyAssert,
+  BodyMatchType,
+  BodyRule,
+  HeaderMatchType,
+  JsonAssertOp,
+  QueryMatchType,
+} from '../api/endpoints'
+import { needsAssertValueField } from '../matching/matchSummaries'
 
 export type BodyMode =
   | 'JSON_EQUAL'
@@ -9,6 +17,11 @@ export type BodyMode =
   | 'CONTAINS'
   | 'REGEX'
   | 'EMPTY_BODY'
+
+/** Form-only tier — not on the wire (D-01 / D-13). */
+export type BodyTier = '' | 'whole' | 'path_assert'
+
+export { needsAssertValueField }
 
 export const QUERY_TYPE_OPTIONS = [
   { value: 'EXACT', label: '精确值' },
@@ -307,34 +320,71 @@ export function buildHeaderRules(
 }
 
 export function buildBodyRule(
-  mode?: BodyMode | '',
-  value?: string,
-): import('../api/endpoints').BodyRule | undefined {
-  if (!mode) {
+  bodyTier?: BodyTier | null,
+  bodyMode?: BodyMode | '',
+  bodyValue?: string,
+  bodyAsserts?: Array<{ path?: string; op?: JsonAssertOp; value?: string }>,
+): BodyRule | undefined {
+  if (!bodyTier) {
     return undefined
   }
-  if (mode === 'EMPTY_BODY') {
+  if (bodyTier === 'path_assert') {
+    const asserts: BodyAssert[] = (bodyAsserts ?? [])
+      .filter((row) => row.path?.trim())
+      .map((row) => {
+        const op = row.op ?? 'EXISTS'
+        const assert: BodyAssert = { path: row.path!.trim(), op }
+        if (needsAssertValueField(op) && row.value !== undefined) {
+          assert.value = row.value
+        }
+        return assert
+      })
+    return { type: 'JSON_ASSERT', asserts }
+  }
+  // whole tier — never emit JSON_ASSERT
+  if (!bodyMode) {
+    return undefined
+  }
+  if (bodyMode === 'EMPTY_BODY') {
     return { type: 'JSON_EQUAL' as BodyMatchType, value: null, semanticMode: null }
   }
-  const apiType = mode as BodyMatchType
-  if (mode === 'JSON_SUBSET') {
-    return { type: apiType, value, semanticMode: 'SUBSET' }
+  const apiType = bodyMode as BodyMatchType
+  if (bodyMode === 'JSON_SUBSET') {
+    return { type: apiType, value: bodyValue, semanticMode: 'SUBSET' }
   }
-  return { type: apiType, value, semanticMode: null }
+  return { type: apiType, value: bodyValue, semanticMode: null }
 }
 
-export function bodyRuleToForm(bodyRule?: import('../api/endpoints').BodyRule | null): {
+export function bodyRuleToForm(bodyRule?: BodyRule | null): {
+  bodyTier?: BodyTier
   bodyMode?: BodyMode | ''
   bodyValue?: string
+  bodyAsserts?: BodyAssert[]
 } {
   if (!bodyRule) {
-    return { bodyMode: '', bodyValue: undefined }
+    return { bodyTier: '', bodyMode: '', bodyValue: undefined, bodyAsserts: undefined }
+  }
+  if (bodyRule.type === 'JSON_ASSERT') {
+    return {
+      bodyTier: 'path_assert',
+      bodyMode: '',
+      bodyValue: undefined,
+      bodyAsserts: bodyRule.asserts ?? [],
+    }
   }
   if (bodyRule.value === null && bodyRule.type === 'JSON_EQUAL') {
-    return { bodyMode: 'EMPTY_BODY' }
+    return { bodyTier: 'whole', bodyMode: 'EMPTY_BODY' }
   }
   if (bodyRule.semanticMode === 'SUBSET') {
-    return { bodyMode: 'JSON_SUBSET', bodyValue: bodyRule.value ?? undefined }
+    return {
+      bodyTier: 'whole',
+      bodyMode: 'JSON_SUBSET',
+      bodyValue: bodyRule.value ?? undefined,
+    }
   }
-  return { bodyMode: bodyRule.type as BodyMode, bodyValue: bodyRule.value ?? undefined }
+  return {
+    bodyTier: 'whole',
+    bodyMode: bodyRule.type as BodyMode,
+    bodyValue: bodyRule.value ?? undefined,
+  }
 }
