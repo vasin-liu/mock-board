@@ -108,8 +108,8 @@ Items carried from v2.0 close (2026-07-29):
 
 ## Next Actions
 
-1. `/gsd-execute-phase 15` — run plans 15-01 → 15-04 (Query/Header polish)
-2. Then Phase 16 COMPAT / IMEX closeout
+1. Execute **15-02** (compact RuleListFields + PRESENT/ABSENT value hide/clear)
+2. Then 15-03 → 15-04; Phase 16 COMPAT / IMEX closeout
 
 ## Session
 
