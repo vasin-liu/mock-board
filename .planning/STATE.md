@@ -5,16 +5,16 @@ milestone_name: Matching UX + JSON Body Asserts
 current_phase: 15
 current_phase_name: Query/Header MatchingRuleFields Polish
 status: executing
-stopped_at: Completed 15-01-PLAN.md
-last_updated: "2026-07-30T04:33:28.452Z"
+stopped_at: Completed 15-02-PLAN.md
+last_updated: "2026-07-30T04:59:35.663Z"
 last_activity: 2026-07-30
 last_activity_desc: Completed 15-01 (QH-03 matchSummaries helpers + Vitest)
 progress:
   total_phases: 4
   completed_phases: 2
   total_plans: 12
-  completed_plans: 9
-  percent: 75
+  completed_plans: 10
+  percent: 50
 ---
 
 # Project State
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-07-29)
 ## Current Position
 
 Phase: 15 of 16 (Query/Header MatchingRuleFields Polish)
-Plan: 2 of 4
+Plan: 3 of 4
 Status: Ready to execute
 Last activity: 2026-07-30 — Completed 15-01 (QH-03 matchSummaries helpers + Vitest)
 
@@ -76,6 +76,8 @@ Phase 13-03 execution (2026-07-29):
 - [Phase 14]: 14-04: Vitest threads maxWorkers=1 + teardownTimeout (not isolate:false) for host worker stability — isolate:false caused 4 cross-file pollution failures; longer teardown avoids handoff timeout
 - [Phase 15]: Shared summarizeNamedMatchRule(query|header) — one verb map, two thin exports (D-07/D-08) — Mirror Body pattern without reusing Body EQ verb 等于
 - [Phase 15]: Q/H EXACT verb is 精确 (not Body 等于 / Select 精确值) — D-07 locked summary verbs differ from matchingHelp shortLabels
+- [Phase 15]: 15-02: Value placeholder/aria EXACT→期望值 REGEX→正则表达式; required 请输入值 — D-04 client UX; mirror Body required message
+- [Phase 15]: 15-02: Empty-state mentions 快捷添加 before quick-add UI (plan 03) — D-02 copy refresh in 15-02; buttons land in 15-03
 
 ### Deferred Items
 
@@ -105,6 +107,7 @@ Items carried from v2.0 close (2026-07-29):
 | Phase 14 P04 | 35min | 2 tasks | 3 files |
 | Phase 14 P04 | 65min | 2 tasks | 3 files |
 | Phase 15 P01 | 8min | 2 tasks | 2 files |
+| Phase 15 P02 | 20min | 2 tasks | 2 files |
 
 ## Next Actions
 
@@ -113,6 +116,6 @@ Items carried from v2.0 close (2026-07-29):
 
 ## Session
 
-**Last session:** 2026-07-30T04:25:34.848Z
-**Stopped at:** Completed 15-01-PLAN.md
+**Last session:** 2026-07-30T04:59:35.450Z
+**Stopped at:** Completed 15-02-PLAN.md
 **Resume file:** None
