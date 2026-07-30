@@ -1,42 +1,84 @@
-# Requirements: mock-board
+# Requirements: mock-board v2.2 Matching Studio
 
-**Status:** Awaiting next milestone  
-**Core Value:** 打开 UI 就能新建一个接口——设置匹配规则、配置多个响应分支、注入延迟/错误，保存后立刻就能被调通。
+**Defined:** 2026-07-30  
+**Core Value:** 打开 UI 就能新建一个接口——设置匹配规则、配置多个响应分支、注入延迟/错误，保存后立刻就能被调通。  
+**Research:** `.planning/research/SUMMARY.md` (v2.2)
 
-## Active Requirements
+## v2.2 Requirements
 
-_(None — define via `/gsd-new-milestone`)_
+### Drawer IA (STUDIO)
+
+- [ ] **STUDIO-01**: User can scan Matching / Responses / Faults (and branch list) in a reorganized EndpointDrawer without hunting through a single long scroll for primary matching controls
+- [ ] **STUDIO-02**: Matching tab preserves v2.1 MatchingRuleFields behaviors (compact Q/H, body path asserts, help/tooltips, legacy convert) with existing Vitest gates still green
+- [ ] **STUDIO-03**: EndpointDrawer includes a dedicated Try-match area/panel shell integrated into the Matching Studio layout (ready for dry-run wiring)
+
+### Try-match (TRY)
+
+- [ ] **TRY-01**: User can paste a sample request (method, path, query, headers, body as applicable) and run evaluate-only try-match against the endpoint under edit
+- [ ] **TRY-02**: Try-match prefers unsaved drawer draft config when present; otherwise uses last-saved endpoint config
+- [ ] **TRY-03**: Try-match result shows predicted hit branch (or miss/default as applicable) plus attribution vocabulary consistent with call logs
+- [ ] **TRY-04**: User can seed try-match from a recent call-log entry (at least method + path); UI warns when body/query/headers are unavailable for full replay
+- [ ] **TRY-05**: Try-match never sends to the mock plane, never writes call logs, and does not execute fault delays/timeouts as side effects of the dry-run
+
+### OR assert groups (OR)
+
+- [ ] **OR-01**: Engine evaluates `JSON_ASSERT` as OR across assert groups and AND within each group; flat `asserts[]` remains a single AND group
+- [ ] **OR-02**: Admin create/update accepts assert groups, validates each group’s asserts (path/op/value rules as v2.1), and returns ProblemDetail pointers into the failing group/index
+- [ ] **OR-03**: User can edit assert groups in Body MatchingRuleFields (add/remove groups and rows) with Chinese summaries and help copy that states 组内且、组间或
+- [ ] **OR-04**: Call-log attribution summarizes OR groups without implying Query/Header lists became OR
+- [ ] **OR-05**: IMEX round-trips assert groups on schemaVersion 1; documentation states older/unknown shapes must fail loud (not silently strip); automated round-trip coverage exists
 
 ## Future Requirements
 
-Deferred — tracked but not in an active roadmap.
+Deferred beyond v2.2.
 
 ### Matching / editor
 
-- **MATCH-F01**: Request try-match / dry-run panel against live or sample request
-- **MATCH-F02**: Full EndpointDrawer information-architecture redesign
-- **MATCH-F03**: OR across assert groups / richer boolean trees
-- **MATCH-F04**: Multipart / non-JSON body matching expansion beyond current behavior
+- **MATCH-F04**: Multipart / non-JSON body matching expansion
 - **MATCH-F05**: OpenAPI import emits `JSON_ASSERT` drafts from schema
+- **MATCH-F06**: Panel live「真发」to mock plane / WireMock-style Test Requester
+- **MATCH-F07**: Full boolean AST / nested OR-AND beyond group list
+- **MATCH-F08**: Near-miss distance ranking / “why not this branch” deep debug
 
 ### Carried tech debt
 
-- **OPS-F01**: Podman local image build (compose stub + missing gzip) — deferred from v2.0
-- **IMEX-F01**: Multi-sibling MERGE UX — deferred from v2.0
+- **OPS-F01**: Podman local image build
+- **IMEX-F01**: Multi-sibling MERGE UX
+- **TRY-F01**: Optional request snapshot on call logs for one-click full replay (body/query/headers)
 
 ## Out of Scope
 
 | Feature | Reason |
 |---------|--------|
-| WebSocket / 消息队列 / SOAP | Still REST/HTTP-focused |
+| Panel live send to mock plane | Shared-server side effects; locked out of v2.2 |
+| Multipart / non-JSON expansion | MATCH-F04 Future |
+| OAS → JSON_ASSERT drafts | MATCH-F05 Future |
+| Query/Header lists becoming OR | Keep AND; only body assert groups OR |
 | AUTH / PROXY / STATE / NOTIF | Separate product tracks |
-| Embedding WireMock/MockServer | Engine ownership constraint unchanged |
+| Embedding WireMock/MockServer | Engine ownership constraint |
+| New npm/Maven deps for try-match | Research: reuse admin API + Ant Design |
 
 ## Traceability
 
-_(Empty until next milestone requirements are defined)_
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| STUDIO-01 | TBD | Pending |
+| STUDIO-02 | TBD | Pending |
+| STUDIO-03 | TBD | Pending |
+| TRY-01 | TBD | Pending |
+| TRY-02 | TBD | Pending |
+| TRY-03 | TBD | Pending |
+| TRY-04 | TBD | Pending |
+| TRY-05 | TBD | Pending |
+| OR-01 | TBD | Pending |
+| OR-02 | TBD | Pending |
+| OR-03 | TBD | Pending |
+| OR-04 | TBD | Pending |
+| OR-05 | TBD | Pending |
+
+**Coverage:** 13 requirements mapped after roadmap.
 
 Shipped archives: [v1.0](milestones/v1.0-REQUIREMENTS.md) · [v2.0](milestones/v2.0-REQUIREMENTS.md) · [v2.1](milestones/v2.1-REQUIREMENTS.md)
 
 ---
-*Stub after v2.1 archive — 2026-07-30*
+*Requirements drafted: 2026-07-30 — awaiting confirmation*
