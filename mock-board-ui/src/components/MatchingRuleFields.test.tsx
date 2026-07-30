@@ -315,3 +315,62 @@ describe('JSON_PATH convert', () => {
     expect(screen.queryByText('(旧) 路径非空')).not.toBeInTheDocument()
   })
 })
+
+describe('QH-01 compact Query/Header rows', () => {
+  it('QH-01: EXACT row shows 期望值 placeholder and 参数名 (compact)', () => {
+    renderMatching(false, {
+      queryRules: [{ name: 'id', type: 'EXACT', value: '42' }],
+    })
+    expect(screen.getByPlaceholderText('期望值')).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('参数名')).toBeInTheDocument()
+  })
+
+  it('QH-01: PRESENT hides value placeholders', () => {
+    renderMatching(false, {
+      queryRules: [{ name: 'token', type: 'PRESENT' }],
+    })
+    expect(screen.queryByPlaceholderText('期望值')).not.toBeInTheDocument()
+    expect(screen.queryByPlaceholderText('正则表达式')).not.toBeInTheDocument()
+    expect(screen.getByPlaceholderText('参数名')).toBeInTheDocument()
+  })
+
+  it('QH-01: EXACT → PRESENT clears stored value when switching back', async () => {
+    renderMatching(false, {
+      queryRules: [{ name: 'id', type: 'EXACT', value: 'stale-qh-value-99' }],
+    })
+    const user = userEvent.setup()
+    expect(screen.getByDisplayValue('stale-qh-value-99')).toBeInTheDocument()
+
+    const typeSelect = screen.getByRole('combobox')
+    await user.click(typeSelect)
+    await waitFor(() => {
+      expect(
+        document.querySelector('.ant-select-dropdown:not(.ant-select-dropdown-hidden)'),
+      ).toBeTruthy()
+    })
+    let portal = document.querySelector(
+      '.ant-select-dropdown:not(.ant-select-dropdown-hidden)',
+    ) as HTMLElement
+    await user.click(within(portal).getByText('存在'))
+
+    await waitFor(() => {
+      expect(screen.queryByPlaceholderText('期望值')).not.toBeInTheDocument()
+      expect(screen.queryByDisplayValue('stale-qh-value-99')).not.toBeInTheDocument()
+    })
+
+    await user.click(typeSelect)
+    await waitFor(() => {
+      expect(
+        document.querySelector('.ant-select-dropdown:not(.ant-select-dropdown-hidden)'),
+      ).toBeTruthy()
+    })
+    portal = document.querySelector(
+      '.ant-select-dropdown:not(.ant-select-dropdown-hidden)',
+    ) as HTMLElement
+    await user.click(within(portal).getByText('精确值'))
+
+    const valueInput = await screen.findByPlaceholderText('期望值')
+    expect(valueInput).toHaveValue('')
+    expect(screen.queryByDisplayValue('stale-qh-value-99')).not.toBeInTheDocument()
+  })
+})
