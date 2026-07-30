@@ -4,16 +4,16 @@ milestone: v2.1
 milestone_name: Matching UX + JSON Body Asserts
 current_phase: 15
 current_phase_name: Query/Header MatchingRuleFields Polish
-status: ready_to_execute
-stopped_at: Phase 15 planned — ready to execute
-last_updated: "2026-07-30T04:15:00.000Z"
+status: executing
+stopped_at: Completed 15-01-PLAN.md
+last_updated: "2026-07-30T04:28:58.885Z"
 last_activity: 2026-07-30
-last_activity_desc: Phase 15 planned (4 plans, checker PASSED)
+last_activity_desc: Completed 15-01 (QH-03 matchSummaries helpers + Vitest)
 progress:
   total_phases: 4
   completed_phases: 2
   total_plans: 12
-  completed_plans: 8
+  completed_plans: 9
   percent: 50
 ---
 
@@ -24,16 +24,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-07-29)
 
 **Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
-**Current focus:** Phase 15 — Query/Header MatchingRuleFields Polish (4 plans ready)
+**Current focus:** Phase 15 — Query/Header MatchingRuleFields Polish (15-01 done; next 15-02)
 
 ## Current Position
 
 Phase: 15 of 16 (Query/Header MatchingRuleFields Polish)
-Plan: 4 plans (15-01…15-04) — not started
+Plan: 2 of 4
 Status: Ready to execute
-Last activity: 2026-07-30 — Phase 15 planned (checker PASSED)
+Last activity: 2026-07-30 — Completed 15-01 (QH-03 matchSummaries helpers + Vitest)
 
-Progress: [██████░░░░] 50% (v2.1: phases 13–14 complete; 15 planned; 16 pending)
+Progress: [████████░░] 75% (v2.1: phases 13–14 complete; 15 in progress 1/4; 16 pending)
 
 ## Accumulated Context
 
@@ -74,6 +74,8 @@ Phase 13-03 execution (2026-07-29):
 - [Phase 14]: 14-04: path_assert client save guard for empty assert paths; ASSERT_VALIDATION toast-only
 - [Phase 14]: 14-04: Vitest threads maxWorkers=1 isolate=false for host worker stability
 - [Phase 14]: 14-04: Vitest threads maxWorkers=1 + teardownTimeout (not isolate:false) for host worker stability — isolate:false caused 4 cross-file pollution failures; longer teardown avoids handoff timeout
+- [Phase 15]: Shared summarizeNamedMatchRule(query|header) — one verb map, two thin exports (D-07/D-08) — Mirror Body pattern without reusing Body EQ verb 等于
+- [Phase 15]: Q/H EXACT verb is 精确 (not Body 等于 / Select 精确值) — D-07 locked summary verbs differ from matchingHelp shortLabels
 
 ### Deferred Items
 
@@ -102,6 +104,7 @@ Items carried from v2.0 close (2026-07-29):
 | Phase 14 P03 | 31min | 2 tasks | 3 files |
 | Phase 14 P04 | 35min | 2 tasks | 3 files |
 | Phase 14 P04 | 65min | 2 tasks | 3 files |
+| Phase 15 P01 | 8min | 2 tasks | 2 files |
 
 ## Next Actions
 
@@ -110,6 +113,6 @@ Items carried from v2.0 close (2026-07-29):
 
 ## Session
 
-**Last session:** 2026-07-30T04:15:00.000Z
-**Stopped at:** Phase 15 planned — ready to execute
-**Resume file:** .planning/phases/15-query-header-matchingrulefields-polish/15-01-PLAN.md
+**Last session:** 2026-07-30T04:25:34.848Z
+**Stopped at:** Completed 15-01-PLAN.md
+**Resume file:** None
