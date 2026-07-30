@@ -275,7 +275,12 @@ export function BodyRuleFields({
               message="(旧) 路径非空"
               description="当前规则使用旧版 JSONPath 语义：路径解析结果为非 null 且非空字符串/集合/对象时命中。与「存在」「非空」断言含义不同。"
               action={
-                <Button type="primary" disabled={disabled} onClick={convertLegacyJsonPath}>
+                <Button
+                  type="primary"
+                  data-testid="legacy-json-path-convert"
+                  disabled={disabled}
+                  onClick={convertLegacyJsonPath}
+                >
                   转换为路径断言
                 </Button>
               }

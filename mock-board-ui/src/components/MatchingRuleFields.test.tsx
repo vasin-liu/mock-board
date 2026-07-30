@@ -210,10 +210,11 @@ describe('JSON_PATH convert', () => {
     expect(screen.getByText('(旧) 路径非空')).toBeInTheDocument()
     expect(screen.getByDisplayValue('$.legacy.path')).toBeInTheDocument()
     expect(screen.getByTestId('body-tier-segmented')).toBeInTheDocument()
+    expect(screen.getByTestId('legacy-json-path-convert')).toBeInTheDocument()
     // still whole tier — no auto-convert
     expect(screen.queryByText('添加断言')).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: '转换为路径断言' }))
+    await user.click(screen.getByTestId('legacy-json-path-convert'))
     expect(await screen.findByRole('button', { name: /添加断言/ })).toBeInTheDocument()
     expect(screen.getByDisplayValue('$.legacy.path')).toBeInTheDocument()
     expect(await screen.findByText('$.legacy.path 非空')).toBeInTheDocument()
