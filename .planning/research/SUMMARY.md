@@ -1,163 +1,166 @@
 # Project Research Summary
 
 **Project:** mock-board (第三方接口模拟与响应服务)
-**Domain:** Matching UX + JSON body path asserts (milestone **v2.1** on shipped v2.0)
-**Researched:** 2026-07-29
+**Domain:** Matching Studio — EndpointDrawer IA + try-match/dry-run + OR assert groups
+**Milestone:** **v2.2 Matching Studio** (NOT v2.1)
+**Researched:** 2026-07-30
 **Confidence:** HIGH
 
 ## Executive Summary
 
-v2.1 closes the gap between shipped multi-dim matching and everyday “branch on a JSON body field” editing. Competitors (WireMock path+sub-matcher, Mockoon path+op rows) already treat path + operator as table stakes; mock-board still relies on whole-body modes plus a single legacy `JSON_PATH` non-empty check. The milestone adds first-class `JSON_ASSERT` (EXISTS / NOT_EXISTS / EMPTY / NOT_EMPTY / EQ / CONTAINS / REGEX, AND across rows), keeps whole-body modes and legacy `JSON_PATH` executable, and polishes `MatchingRuleFields` (quick-add, Chinese summaries, collapsible help + op tooltips)—without try-match panels or an EndpointDrawer redesign.
+v2.2 turns the shipped EndpointDrawer into a scannable **Matching Studio**: reorganize Matching / Responses / Faults, embed an evaluate-only try-match panel (paste sample or seed from call logs — **no** panel live send to the mock plane), then add **OR across JSON_ASSERT groups** (AND within). This is a subsequent milestone on the locked JDK 21 / Spring Boot 4.1 / React 19 + Ant Design 6 stack — **zero new Maven or npm dependencies**. Dry-run is a first-party admin POST over `MatchRequest` → `RoutingTable.matchContext` → `AttributionBuilder`; OR is an additive `BodyRule.assertGroups` fold in existing `BodyMatcher` + Jayway JsonPath.
 
-**Recommended approach:** zero new Maven/npm dependencies. Reuse Jayway JsonPath 3.0.0 + Jackson 3 tree equality in `BodyMatcher`, extend `BranchConfigValidator` / ProblemDetail for save-time assert validation, and ship UI entirely on Ant Design Form.List / Tooltip / Collapse. Build **engine op matrix first**, then validation/attribution, then Body UI + help, then Query/Header polish, then IMEX/dispatch harden—so help never drifts ahead of tests.
+Experts (WireMock Cloud Test Requester, MockServer `debugMismatch`, Mockoon rules) prove users will not trust matching without feed-sample → hit-branch + why. mock-board’s differentiator is **evaluate-only** dry-run plus attribution-first results and log-seed inside one drawer — safer on shared team servers than live Test Requester. Delivery must stay **W1 Drawer IA → W2 try-match → W3 OR** so try-match has a stable home and OR help/attribution land once, not twice.
 
-**Key risks:** conflating EXISTS / NOT_EMPTY / legacy `JSON_PATH`; assert REGEX accidentally using whole-body `matches()` instead of `find()`; EQ values not stored as JSON text fragments; forced Flyway rewrite of historical rows; IMEX packages with `JSON_ASSERT` silently degrading on older runtimes. Mitigate with a golden `BodyMatcherTest` matrix as source of truth, optional UI convert → `NOT_EMPTY` only, additive `schemaVersion` 1 with loud import failure, and Vitest round-trips for mode switch / legacy load.
+Critical risks: (1) forking the matcher in UI/TS — mitigate with server dry-run + branch-id parity ITs; (2) call logs lack body/query/headers today — honest partial seed + Alert, or optional request snapshot; (3) IA rewrite wiping MatchingRuleFields mappers — relocate modules, keep Vitest gates; (4) OR mis-documented as “lists are OR” or silent IMEX strip — explicit groups, help rewrite, fail-loud/docs with wire change.
 
 ## Key Findings
 
 ### Recommended Stack
 
-See [STACK.md](./STACK.md). v2.1 is a **subsequent milestone on a locked stack**—not greenfield. No new artifacts; extend existing integration points.
+See [STACK.md](./STACK.md). **No new dependencies.** Extend admin API + Ant Design Drawer/Tabs/Collapse/Form.List + existing `fetch` clients. Do **not** add TanStack Query, RHF/Zod, client JsonPath, WireMock, or layout libraries.
 
 **Core technologies:**
-- **Jayway JsonPath 3.0.0** (pinned): evaluate each assert `path` — already powers `JSON_PATH` / template helpers; Jackson 3 providers already configured
-- **Jackson 3 `JsonNode`**: `EQ` tree equality (same model as `JSON_EQUAL`); convert JsonPath Maps/Lists via `valueToTree` when needed
-- **`java.util.regex.Pattern`**: assert `REGEX` = `matcher.find()`; whole-body `REGEX` stays `matches()` — document the split
-- **Bean Validation + ProblemDetail**: extend `BranchConfigValidator` for `asserts[i]` pointers — no new validation framework
-- **Ant Design 6 Form / Select / Tooltip / Collapse**: assert Form.List, help, quick-add — no RHF/Zod or tippy/markdown CMS for this milestone
+- **Spring MVC admin POST (try-match)** — dry-run without mock-port hit — same plane as `/api/logs`, `/api/endpoints`
+- **`MatchRequest` + `RoutingTable.matchContext` + `AttributionBuilder`** — production matcher semantics + shared attribution wire types
+- **Jayway JsonPath 3.0.0 + Jackson 3** — OR groups still use existing `evalOne`; fold only
+- **Ant Design 6.4.x Drawer/Tabs/Collapse/Form.List** — Matching Studio IA + assert-group editors; keep Ant Form
+- **Vitest + Playwright + JUnit/failsafe** — drawer/try-match/OR interactive coverage; no new runners
+
+**Stack constraint:** `RequestLog` stores method/path/attribution only (D-02–D-04). Default v2.2: log seeds method+path; user pastes body/headers/query. Full one-click replay needs optional Flyway snapshot — not required to ship paste try-match.
 
 ### Expected Features
 
-See [FEATURES.md](./FEATURES.md). Scope is MatchingRuleFields + `JSON_ASSERT` only; multi-dim matching, templates, scripts, faults, IMEX, OAS import are already shipped.
+See [FEATURES.md](./FEATURES.md). Aligns with PROJECT.md delivery order and deferred items from the 2026-07-29 matching UX spec.
 
 **Must have (table stakes):**
-- Path + operator body asserts (`JSON_ASSERT`) with AND across rows
-- Type-driven value field (hide when op needs none)
-- Whole-body modes retained + legacy `JSON_PATH` still loads/matches
-- Optional convert `JSON_PATH` → single `NOT_EMPTY` assert
-- Query/Header compact rows, quick-add, Chinese summaries
-- In-editor matching help (collapse + op tooltips) synced to engine tests
-- Save-time validation of asserts; non-JSON body → soft no-match (no 500)
+- Scannable Matching / Responses / Faults + branch list (MATCH-F02)
+- Try-match paste → hit branch + attribution (MATCH-F01)
+- OR across assert groups; AND within (MATCH-F03)
+- Draft-aware dry-run (prefer unsaved form)
+- Preserve v2.1 MatchingRuleFields polish inside Matching tab
 
 **Should have (competitive):**
-- Explicit EXISTS / EMPTY / NOT_EMPTY triad (clearer than WireMock “is present”)
-- `EQ` as JSON text fragment + Jackson tree equality
-- Assert REGEX = find (partial), documented vs whole-body matches
-- Chinese in-product summaries/help; attribution string for `JSON_ASSERT`
-- Additive IMEX (`schemaVersion` 1) without forced rewrite
+- Call-log seed into try-match (no re-send)
+- Evaluate-only dry-run (no mock-plane side effects) — differentiator *and* constraint
+- Attribution-first result panel (reuse call-log vocabulary)
+- One-drawer Matching Studio composition
 
-**Defer (post-v2.1):**
-- Try-match / dry-run panel; full EndpointDrawer IA redesign
-- Forced Flyway rewrite of `JSON_PATH`; JSON Schema body matching
-- OR / invert across asserts; OAS → auto-emit `JSON_ASSERT`
-- Multipart/XML path matching; in-app JSONPath playground
-- AUTH / PROXY / STATE / NOTIF / Podman / IMEX MERGE (other tracks)
+**Defer (out of v2.2 / future):**
+- Panel live “真发” / WireMock-style Test Requester
+- Multipart MATCH-F04; OAS→JSON_ASSERT MATCH-F05
+- Full boolean AST / near-miss distance ranking
+- AUTH / PROXY / STATE / NOTIF in drawer
+- Optional: response preview without faults; “copy curl”; draft-vs-saved toggle polish
 
 ### Architecture Approach
 
-See [ARCHITECTURE.md](./ARCHITECTURE.md). Plug into the existing admin → persist → `RouteRegistry` snapshot → `BranchSelector` ∧ `BodyMatcher` → attribution loop. Additive `BodyMatchType.JSON_ASSERT` + `asserts[]` on `MockConfig.BodyRule`; no Flyway data rewrite; no dual-port / RoutingTable redesign.
+See [ARCHITECTURE.md](./ARCHITECTURE.md). Control-plane dry-run never enters `MockDispatchFilter`. Extract shared `EndpointIndexer` so draft try-match cannot drift from `RouteRegistry.rebuild`. OR = ∃ group ∀ assert `evalOne`; flat `asserts[]` remains single AND group (schemaVersion 1 additive).
 
 **Major components:**
-1. **`JsonAssertOp` + `BodyAssert` + `BodyMatcher.jsonAssert`** — evaluate path+op AND fold; legacy `jsonPath` untouched
-2. **`BranchConfigValidator` + ProblemDetail** — fail loud on save (empty asserts, blank path, EQ JSON, regex length)
-3. **`AttributionBuilder`** — human-readable assert chain in call logs
-4. **`MatchingRuleFields` + `matchingHelp.ts` / `matchSummaries.ts`** — assert Form.List, mode switch, Q/H polish, help
-5. **IMEX passthrough** — additive fields on schemaVersion 1; OAS does not emit asserts
+1. **EndpointDrawer + TryMatchPanel** — Matching Studio IA; paste/log-seed UI; consume try-match API
+2. **TryMatchController / TryMatchService** — build `MatchRequest`; live or ephemeral draft table; return attribution (no log write, no faults/scripts)
+3. **BodyMatcher + MockConfig.BodyRule.assertGroups** — OR-of-AND; validator caps; AttributionBuilder OR summaries
+4. **RequestLog (optional)** — snapshot fields only if product insists on full log replay
+
+**Suggested phases (from research):** 17 Drawer IA → 18 Try-match → 19 OR → 20 optional E2E closeout. Map 1:1 to waves **W1 / W2 / W3**.
 
 ### Critical Pitfalls
 
-See [PITFALLS.md](./PITFALLS.md). Top risks for roadmap/execution:
+See [PITFALLS.md](./PITFALLS.md).
 
-1. **EXISTS ≠ NOT_EMPTY ≠ legacy JSON_PATH** — keep three semantics; convert → `NOT_EMPTY` only; golden matrix for `""`/`[]`/`{}`/null/missing
-2. **Assert REGEX = find, not matches** — do not copy-paste whole-body `matchesRegex`; help must say 部分匹配
-3. **EQ value is JSON text fragment** — validate `readTree` at save; UI placeholders (`"u1"`, `42`); never auto-quote in engine
-4. **No forced Flyway rewrite; IMEX must fail loud** — keep `JSON_PATH` executable; older runtimes must not silently strip body rules
-5. **UI mappers / mode switch wipe state; help drifts from engine** — Vitest round-trips; `BodyMatcherTest` gates help review; empty `asserts[]` rejected
+1. **Try-match forks live matcher** — always server `matchContext`; parity IT dry-run branch id ≡ mock dispatch; never client JsonPath eval
+2. **Drawer IA regresses MatchingRuleFields** — relocate, don’t rewrite mappers; keep existing Vitest suites green before new IA tests
+3. **OR collides with “lists are AND”** — explicit `assertGroups`; Q/H stay AND; help = 组内且、组间或
+4. **IMEX silent strip of OR** — document/fail-loud; round-trip IT + `imex-compatibility.md` same phase as wire
+5. **Dry-run side effects / incomplete log “replay”** — match-only path, no call-log write; warn on truncated/missing body; label 试匹配（不发真实请求）
 
 ## Implications for Roadmap
 
-Research continues after **v2.0 Phase 12 / 12.1 / 12.2**. Suggest **Phases 13–16** aligned to architecture build order and PITFALLS waves W1–W4 (may map 1:1 or as waves inside fewer phases).
+Based on research, suggested phase structure for **v2.2 Matching Studio** (continue from Phase 17):
 
-### Phase 13: JSON_ASSERT Domain + Engine + Validation
-**Rationale:** Engine tests are the semantic source of truth; UI/help must not ship first (ARCHITECTURE anti-pattern 3; PITFALLS W1).
-**Delivers:** `JsonAssertOp`, `BodyAssert`, `BodyMatchType.JSON_ASSERT`, `BodyRule.asserts` serde (legacy `asserts == null`), `BodyMatcher` AND eval + full op matrix, `BranchConfigValidator` + ProblemDetail `asserts[i]`, attribution summary, ctor/switch fallout green.
-**Addresses:** FEATURES P1 engine + API validation; legacy keep (no rewrite).
-**Avoids:** EXISTS/EMPTY/REGEX/EQ encoding pitfalls; forced migration; runtime 500 on bad path.
-**Uses:** JsonPath 3.0 + Jackson 3 only (STACK — no new deps).
+### Wave W1 / Phase 17: Matching Studio Drawer IA
+**Rationale:** Try-match needs a stable mount; stuffing panel into today’s per-branch scroll worsens density. Locked delivery order starts here.
+**Delivers:** EndpointDrawer reorg — Matching / Responses / Faults sections (tabs); scannable branch list; Try-match **shell** (stub or “即将推出”); endpoint identity header intact
+**Addresses:** MATCH-F02; FEATURES P1 Drawer IA; preserves v2.1 MatchingRuleFields
+**Avoids:** Pitfall 2 (mapper wipe) — compose around same Form; regression gate on existing drawer/rule tests
+**Uses:** Ant Design Tabs/Collapse/Drawer only — no new deps
 
-### Phase 14: Body Assert UI + In-Editor Help
-**Rationale:** Depends on frozen op matrix so tooltips/examples match `BodyMatcherTest`.
-**Delivers:** Body mode switch, assert Form.List (path/op/value visibility), `matchingHelp.ts` + Collapse/tooltips, legacy `JSON_PATH` presentation + convert→`NOT_EMPTY`, EndpointDrawer mappers, Vitest for load/convert/mode switch/help keys.
-**Addresses:** FEATURES P1 Body form + help + convert.
-**Avoids:** Help/engine drift; mapper wipe; EQ bare-string UX.
-**Implements:** MatchingRuleFields Body surface + help modules (ARCHITECTURE).
+### Wave W2 / Phase 18: Try-match / dry-run
+**Rationale:** Verify loop is table stakes; must prove AND semantics + attribution before OR changes strings/UI.
+**Delivers:** Admin try-match API + service; paste sample; log seed (method/path ± snapshot decision); draft-first (+ optional live/endpoint scopes); panel wired with hit/miss + attribution; Vitest + MockMvc/IT parity
+**Addresses:** MATCH-F01; call-log replay differentiator; draft awareness; no live send
+**Avoids:** Pitfalls 1, 5–8 (fork, side effects, log honesty, draft vs saved)
+**Uses:** `MatchRequest` / `RoutingTable.matchContext` / `AttributionBuilder`; extract `EndpointIndexer`; extend `api/tryMatch.ts` + `logs.ts`
+**Implements:** Pattern 1 (admin dry-run), Pattern 4 (log seed ≠ live send)
 
-### Phase 15: Query/Header MatchingRuleFields Polish
-**Rationale:** Same editor; UI-only; do not change Query/Header matcher semantics (PITFALLS W3).
-**Delivers:** Compact rows, quick-add (exact/present/regex), hide value for PRESENT/ABSENT, Chinese row summaries, AND restated in help.
-**Addresses:** FEATURES P1 Q/H polish.
-**Avoids:** PRESENT/ABSENT value-field regression; summary lying about type.
+### Wave W3 / Phase 19: OR assert groups
+**Rationale:** Engine + help + attribution + UI must land together; try-match already validates hit narrative so OR summaries extend one panel.
+**Delivers:** `BodyMatcher` OR-of-AND; `assertGroups` wire + validator; AttributionBuilder group narrative; MatchingRuleFields group editor; matchingHelp/summaries; IMEX additive round-trip + docs
+**Addresses:** MATCH-F03; FEATURES P1 OR groups
+**Avoids:** Pitfalls 3, 4, 5, 9–11 (AND mental model, IMEX strip, attribution lies, empty groups, help drift, AST creep)
+**Uses:** Existing JsonPath `evalOne`; Form.List of groups; no schemaVersion bump if additive + documented
 
-### Phase 16: Dispatch IT + IMEX Harden + Closeout
-**Rationale:** Prove config-is-live on mock port; protect team IMEX across versions.
-**Delivers:** ≥2 `BranchDispatchIT` cases (e.g. EXISTS+EQ, EMPTY); IMEX same-build round-trip with asserts; docs note for older-runtime clear failure; OpenAPI still does not emit `JSON_ASSERT`; full suite green.
-**Addresses:** FEATURES P2 attribution/IMEX smoke; automated-testing gate.
-**Avoids:** Silent IMEX drop; incomplete switch fallout on live dispatch.
+### Phase 20 (optional closeout): Matching Studio verification
+**Rationale:** Playwright journey + REQUIREMENTS/docs traceability after 17–19.
+**Delivers:** E2E: configure OR → paste try-match → save → mock hit; IMEX compat checks; docs
 
 ### Phase Ordering Rationale
 
-- **Engine → validation → attribution → UI → Q/H polish → IT/IMEX** matches ARCHITECTURE suggested build order and PITFALLS wave ownership (W1→W4).
-- Grouping Body UI with help (Phase 14) before Q/H polish (Phase 15) keeps the highest-value body gap closed first while sharing `matchSummaries` / help patterns.
-- Compatibility (no Flyway rewrite, additive schemaVersion 1) is a cross-cutting constraint from Phase 13 through 16—not a separate “migration phase.”
-- Defer try-match / drawer redesign / OR / JSON Schema so phases stay inside MatchingRuleFields + `JSON_ASSERT`.
+- **W1 → W2 → W3** matches PROJECT.md and FEATURES dependency graph: IA home → dry-run API → OR enhances attribution.
+- Reversing W2/W3 forces a second try-match attribution rewrite; reversing W1/W2 mounts try-match into an unstable shell.
+- Architecture patterns (indexer extract, match-only dry-run, OR-of-AND not AST) prevent the dual-plane and dual-logic failure modes competitors hit with live Test Requester.
 
 ### Research Flags
 
-Phases likely needing deeper research during planning:
-- **Phase 13:** EQ path-result typing (Map/List vs JsonNode) — confirm `valueToTree` vs dual `readTree` in first implementation spike if matrix reveals quirks
-- **Phase 13/16:** Exact ProblemDetail pointer shape for nested `responses[n].bodyRule.asserts[i]` vs IMEX-style `errors[]` — align with existing GlobalExceptionHandler patterns
+Phases likely needing deeper research / discuss during planning:
+- **W2 / Phase 18:** Exact path (`/api/endpoints/try-match` vs alternatives); whether request snapshot Flyway is **must** or partial seed + `warnings[]` is enough; draft-only vs “would lose to higher-priority sibling”
+- **W3 / Phase 19:** Max groups / total assert caps; Jackson unknown-property policy for older servers stripping `assertGroups`; IMEX fail-loud vs docs-only
 
-Phases with standard patterns (skip research-phase):
-- **Phase 14–15:** Ant Design Form.List / Tooltip / Collapse already used in-app; Vitest+RTL established
-- **Phase 16:** Existing `BranchDispatchIT` / failsafe harness; no Testcontainers change for assert logic
+Phases with standard patterns (skip heavy research-phase):
+- **W1 / Phase 17:** Ant Design Drawer/Tabs IA — in-repo patterns; protect MatchingRuleFields contracts
+- **Phase 20:** Playwright journey — established project E2E pattern
 
 ## Confidence Assessment
 
 | Area | Confidence | Notes |
 |------|------------|-------|
-| Stack | HIGH | Locked in-repo; design/plan explicitly “no new deps”; JsonPath 3.0.0 latest GA |
-| Features | HIGH | Competitor table + approved design non-goals; clear P1/P2/defer |
-| Architecture | HIGH | Grounded in shipped BodyMatcher / MatchingRuleFields / IMEX paths |
-| Pitfalls | HIGH | Operator matrix + REGEX/EQ/IMEX risks mapped to W1–W4 |
+| Stack | HIGH | In-repo `pom.xml` / `package.json` + zero-new-deps verdict; call-log gap confirmed in `RequestLog` |
+| Features | HIGH | PROJECT.md locks + competitor contrast (WireMock/Mockoon/MockServer/Postman) |
+| Architecture | HIGH | Grounded in shipped `RoutingTable` / `BodyMatcher` / `AttributionBuilder` / dual-plane |
+| Pitfalls | HIGH | Maps to W1–W3; carries v2.1 mapper/IMEX/help lessons |
 
 **Overall confidence:** HIGH
 
 ### Gaps to Address
 
-- **ProblemDetail field-pointer convention** for nested asserts: decide during Phase 13 planning against current exception handler / IMEX error shape.
-- **Optional REGEX Pattern cache** at high QPS: length cap at save is enough for v2.1; cache only if profiling shows cost (STACK/PITFALLS performance).
-- **First-visit help auto-expand:** nice-to-have only; collapsed-by-default is the ship bar.
-- **Assert-index on miss attribution:** best-effort P2; summary string is the minimum.
+- **Log replay completeness:** Decide in discuss/plan W2 — partial seed (default stack) vs Flyway request snapshot
+- **Try-match URL + scopes:** Finalize contract sketch from ARCHITECTURE.md
+- **OR group limits:** Cap values (e.g. 8 groups / 32 asserts total) in W3 plan
+- **IMEX older-server drop risk:** Confirm deserializer policy; choose fail-loud vs documented silent-drop
+- **Draft vs multi-endpoint scoring:** Defer sibling-priority overlay unless discuss demands it
 
 ## Sources
 
 ### Primary (HIGH confidence)
-- `docs/superpowers/specs/2026-07-29-matching-ux-json-asserts-design.md` — op matrix, legacy policy, REGEX=find, EQ encoding, IMEX additive
-- `docs/superpowers/plans/2026-07-29-matching-ux-json-asserts.md` — delivery order, no new deps
-- `.planning/PROJECT.md` — v2.1 goals, out-of-scope, key decisions
-- In-repo: `BodyMatcher`, `BodyMatchType`, `MockConfig.BodyRule`, `BranchConfigValidator`, `AttributionBuilder`, `MatchingRuleFields.tsx`, `pom.xml` (`json-path:3.0.0`), `mock-board-ui/package.json`
-- Research slot docs: [STACK.md](./STACK.md), [FEATURES.md](./FEATURES.md), [ARCHITECTURE.md](./ARCHITECTURE.md), [PITFALLS.md](./PITFALLS.md) (2026-07-29)
+- In-repo: `EndpointDrawer`, `MatchingRuleFields`, `BodyMatcher`, `RoutingTable`, `RouteRegistry`, `AttributionBuilder`, `RequestLog`, `api/logs.ts`, `package.json`, `pom.xml`
+- `.planning/PROJECT.md` — v2.2 Matching Studio goals, delivery order, out-of-scope
+- `.planning/research/STACK.md`, `FEATURES.md`, `ARCHITECTURE.md`, `PITFALLS.md` (this milestone)
+- `docs/imex-compatibility.md` — schemaVersion 1 additive; nested ignoreUnknown hazard
+- Prior v2.1 research / Phase 13–16 closeout — AND asserts, help=engine tests, COMPAT fail-loud
 
 ### Secondary (MEDIUM confidence)
-- [WireMock Request Matching](https://wiremock.org/docs/request-matching/) — equalToJson, matchesJsonPath + sub-matchers
-- [WireMock Cloud — Matching JSON](https://docs.wiremock.io/request-matching/json) — expression + “is present”
-- [Mockoon — Dynamic rules](https://mockoon.com/docs/latest/route-responses/dynamic-rules/) — path+op, OR|AND, empty array / schema
-- Jayway JsonPath 3.0.0 / Jackson 3 provider docs — Maven Central / README
+- WireMock request matching / near-misses / Cloud Test Requester — dry-run inspiration; do not embed; live-send contrast
+- Mockoon dynamic rules (OR\|AND) — group OR inspiration; do not flip Q/H to OR
+- MockServer `debugMismatch` — evaluate-without-serve pattern closest to mock-board try-match
+- Postman mock matching + call log — separate inspect vs dry-run; log-seed differentiator
 
 ### Tertiary (LOW confidence)
-- Mixed-version IMEX failure UX copy — document during Phase 16; exact user-facing string TBD
+- Community WireMock OR bodyPatterns threads — pattern contrast only
+- Optional Monaco for paste body — MEDIUM stack note; TextArea first
 
 ---
-*Research completed: 2026-07-29*
+*Research completed: 2026-07-30*
+*Milestone: v2.2 Matching Studio*
 *Ready for roadmap: yes*
-*Replaces stale 2026-06-19 greenfield SUMMARY — focus is v2.1 Matching UX + JSON Body Asserts only*
+*Waves: W1 Drawer IA → W2 Try-match → W3 OR assert groups*

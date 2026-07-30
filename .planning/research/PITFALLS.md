@@ -1,337 +1,335 @@
 # Pitfalls Research
 
-**Domain:** Matching UX + JSON body asserts on a live mock engine (v2.1 additive change to shipped v2.0)
-**Researched:** 2026-07-29
-**Confidence:** HIGH (grounded in approved design + current `BodyMatcher` / `MatchingRuleFields` / IMEX schemaVersion 1)
+**Domain:** Matching Studio — EndpointDrawer IA + try-match/dry-run + JSON_ASSERT OR groups (v2.2 on shipped v2.1)
+**Researched:** 2026-07-30
+**Confidence:** HIGH (grounded in shipped `BodyMatcher` / `BranchSelector` / `AttributionBuilder` / EndpointDrawer + IMEX schemaVersion 1 contract; competitor OR patterns cross-checked)
 
-> **Milestone scope only:** v2.1 Matching UX + JSON Body Asserts. Not a rehash of v1/v2 greenfield pitfalls (port isolation, GraalJS sandbox, virtual-thread pinning, etc.).
+> **Milestone scope only:** v2.2 Matching Studio. Not a rehash of v2.1 op-matrix pitfalls (EXISTS≠NOT_EMPTY, assert REGEX=find, EQ JSON fragments) except where OR/try-match reopens them.
 >
-> **Delivery waves (prevention owners):**
-> **W1** Engine + API (`JSON_ASSERT`, validation, `BodyMatcherTest`) · **W2** Body assert UI + help/tooltips · **W3** Query/Header polish · **W4** Legacy `JSON_PATH` + IMEX smoke
+> **Delivery waves (prevention owners — align roadmap phases to these):**
+> **W1** EndpointDrawer Matching Studio IA · **W2** Try-match / dry-run (paste + log replay) · **W3** OR assert groups (engine → validation/attribution/IMEX → UI)
 
 ## Critical Pitfalls
 
-### Pitfall 1: Collapsing EXISTS / NOT_EMPTY / legacy JSON_PATH into one mental model
+### Pitfall 1: Try-match / dry-run forks the live matcher
 
 **What goes wrong:**
-Implementers (or help copy) treat “path has a value” as one operator. Users then convert legacy `JSON_PATH` to `EXISTS`, or document them as equivalent. Configs that previously failed on `""` / `[]` / `{}` suddenly match (or the reverse), silently changing which branch wins on a shared server.
+Admin “试匹配” reimplements branch selection in the UI (or a parallel admin service) instead of calling the same `BranchSelector` + `BodyMatcher` (+ path/query/header) path used on the mock plane. Paste samples “hit branch B” in the drawer while live traffic hits branch A — or the reverse. Trust in Matching Studio collapses; users stop using try-match and file “matching broken” bugs that are actually dual-logic drift.
 
 **Why it happens:**
-Today’s `BodyMatcher.jsonPath` is already a **non-empty** check (null / missing / empty string / empty collection / empty map → miss; scalars → hit). Design adds both `EXISTS` (empty containers still exist) and `NOT_EMPTY` (closest to legacy). The names invite synonym thinking; optional convert defaults to `NOT_EMPTY`, not `EXISTS`.
+Drawer has unsaved Form state; wiring a full `MatchRequest` + registry snapshot feels heavy, so the frontend evaluates asserts with a JS JsonPath lib, or a “simplified” dry-run skips default-branch fallback, soft-miss, or priority/`BRANCH_ORDER`. Log replay may omit body encoding / header case / query multi-value that live matching uses.
 
 **How to avoid:**
-- Keep three distinct semantics in engine + help matrix; never alias operators.
-- Convert button → single `NOT_EMPTY` row only; help must say convert is “closest”, not “identical to EXISTS”.
-- Golden tests: `$.x` on `{"x":""}`, `{"x":[]}`, `{"x":{}}`, `{"x":null}`, missing — for `JSON_PATH`, `EXISTS`, `NOT_EMPTY`, `EMPTY`, `NOT_EXISTS`.
+- Single source of truth: dry-run API (or in-process admin call) builds `MatchRequest` and runs **the same** `RoutingTable`/`BranchSelector`/`BodyMatcher` code as dispatch — no client-side semantic eval.
+- Contract: dry-run accepts either **saved endpoint id** or **draft config payload** (unsaved Form); both go through the same matchers.
+- Golden parity tests: same fixture request → live mock response branch id ≡ dry-run winner; include default-branch fallback, soft-miss body, empty asserts rejection path.
+- Explicitly out of scope: panel “真发” to mock port (PROJECT.md) — avoid inventing a second transport that diverges.
 
 **Warning signs:**
-Help tooltip reuses the same sentence for EXISTS and NOT_EMPTY; convert UI copy says “等价”; PR changes `jsonPath` while adding asserts; missing matrix rows for `[]`/`{}`/`""`.
+Frontend package adds `jsonpath-plus` / custom assert eval; dry-run DTO lacks fields that `MatchRequest` has; PR description says “approximate match for UX”; try-match and call-log attribution disagree on the same payload; tests only assert UI rendering, not branch id parity.
 
-**Phase to address:** **W1** (engine matrix) + **W2** (help/convert copy) + **W4** (convert UX).
+**Phase to address:** **W2** (design + API in same phase as panel). Spike/contract before UI polish. Do **not** ship drawer chrome that promises “命中预览” without this path.
 
 ---
 
-### Pitfall 2: EMPTY / NOT_EMPTY undefined for null, missing, and scalars
+### Pitfall 2: EndpointDrawer IA rewrite regresses MatchingRuleFields contracts
 
 **What goes wrong:**
-`EMPTY` accidentally treats missing path or JSON `null` as empty (or as not empty). `NOT_EMPTY` rejects non-null scalars (`42`, `true`) that design says count as not-empty. Branches flicker between hit/miss depending on JsonPath “null vs absent” quirks.
+Near-full drawer redesign moves Matching / Responses / Faults around and accidentally drops: JSON_ASSERT Form.List round-trip, legacy `JSON_PATH` load + convert→`NOT_EMPTY`, Query/Header quick-add/summaries, help Collapse keyed to `BodyMatcherTest`, fault mode fields, script/template cheat sheets, or create vs edit load paths. Save payloads silently change shape; Vitest green only on the new shell.
 
 **Why it happens:**
-Jayway can return `null` for both missing and explicit null depending on config; empty string vs empty array vs empty object are three JVM types. Developers copy “isEmpty()” without a type switch, or reuse the legacy `jsonPath` method for new ops.
+`EndpointDrawer.tsx` is large and owns mappers (`bodyRuleToForm` / `buildBodyRule`). IA work tempts a “clean rewrite” of form model. MatchingRuleFields was v2.1’s hard-won surface; treating it as disposable markup invites mapper wipe (already flagged in v2.1 pitfalls).
 
 **How to avoid:**
-- Spec table as code: EMPTY = path exists ∧ (empty `List` | empty `Map` | empty `String`); missing/null → not EMPTY; NOT_EMPTY = exists ∧ non-empty coll/map/string **or** Number/Boolean.
-- Do **not** call through legacy `jsonPath()` for new ops — separate evaluators.
-- Document EMPTY as `[]` / `{}` / `""` only in help; negative examples for `null` and missing.
+- Treat MatchingRuleFields + matchingHelp + matchSummaries as **stable modules** — relocate in layout, do not rewrite wire mappers unless OR forces a controlled extension.
+- Keep EndpointDrawer regression suite as gate: existing `EndpointDrawer.test.tsx` / `MatchingRuleFields.test.tsx` cases must stay green before new IA tests.
+- Incremental IA: compose sections (Matching / Responses / Faults / Try-match slot) around the same Form instance; avoid dual form state.
+- UI-SPEC sign-off for visual layout; **automated** tests for every interactive path (save, load JSON_ASSERT, convert, mode switch).
 
 **Warning signs:**
-One helper method shared by JSON_PATH and EMPTY; tests omit `null` vs absent; JsonPath configured with `DEFAULT_PATH_LEAF_TO_NULL` without documenting effect on NOT_EXISTS.
+PR deletes or “simplifies” `buildBodyRule`; snapshot tests replace behavioral Vitest; “temporary” duplicate form fields for new layout; help Collapse omitted “until later”; create-mode path untested after move.
 
-**Phase to address:** **W1**.
+**Phase to address:** **W1** (IA first, with regression gate). Try-match panel mounts into a slot reserved in W1 but must not require matcher fork.
 
 ---
 
-### Pitfall 3: REGEX assert uses `matches()` (or help says “全匹配”)
+### Pitfall 3: OR groups collide with “lists are AND” mental model
 
 **What goes wrong:**
-Assert `REGEX` is implemented with `Pattern.matcher(...).matches()` (full string), while design requires **find** (partial). Patterns that “worked in the editor help examples” fail at runtime — or worse, whole-body `BodyMatchType.REGEX` (today: `matches()`) and assert REGEX diverge without documentation, so users apply the wrong mental model across tabs.
+Users (and implementers) treat OR like Query/Header rule lists. Help still says “多条断言为且” while groups OR. Flat `asserts[]` gets reinterpreted as OR, or OR is applied **across** Query/Header/Body dimensions. Configs that used to require all asserts suddenly match if any assert passes — wrong branch wins on shared servers. Conversely, nesting is so deep users cannot tell group boundaries.
 
 **Why it happens:**
-Existing `BodyMatcher.matchesRegex` already uses **full** `matches()` for whole-body REGEX. Copy-paste into assert evaluation is the default. Frontend Query/Header REGEX may also differ. Help authors write “正则匹配” without saying find vs matches.
+v2.1 locked **multi-assert = AND** (aligned with Query/Header). WireMock/Mockoon expose OR, but at different layers (WireMock `or` combiner on matchers; Mockoon OR|AND **within a response’s rules**, responses themselves OR’d by order). mock-board’s MATCH-F03 is **OR across assert groups; AND inside group** — easy to mis-document as “assert list is now OR”.
 
 **How to avoid:**
-- Assert REGEX: `Pattern.compile(value).matcher(String.valueOf(result)).find()` only.
-- Help + tooltip: explicit “部分匹配（find），非整串 matches”; contrast with whole-body body REGEX if it remains full-match.
-- Unit test: pattern `\\d+` against `"id=42"` → assert REGEX hit; full-anchored-only patterns documented as needing `^...$` if full match desired.
+- Wire shape: explicit groups, e.g. `assertGroups: [ { asserts: [...] }, ... ]` with semantics `(G0) OR (G1) OR …` and AND inside each group — **do not** overload flat `asserts[]` to mean OR.
+- Migration: existing single flat `asserts[]` ≡ one AND group (backward compatible); empty groups rejected at validate.
+- Help/tooltips: rewrite v2.1 “多条为且” to “组内且、组间或”; Chinese summaries show `||` between groups and `&&` within.
+- Do **not** add OR to Query/Header lists in this milestone (scope creep + confusion).
+- Golden tests: two groups each with two asserts; only one group fully satisfied → hit; partial across groups → miss.
 
 **Warning signs:**
-Assert path reuses `matchesRegex`; help says “完全匹配”; no test where substring matches but whole string would not.
+UI toggle “OR mode” flips entire list without group chrome; help file still only says 且; summaries join with `&&` only; validator accepts mixed flat+groups ambiguously; designers ask for arbitrary boolean trees (MATCH-F03 is groups, not full AST).
 
-**Phase to address:** **W1** + **W2** (help must not drift from engine).
+**Phase to address:** **W3** engine + help in lockstep; W1 may reserve visual space but must not invent OR UX before semantics freeze.
 
 ---
 
-### Pitfall 4: EQ value encoding — bare strings vs JSON fragments
+### Pitfall 4: IMEX / schemaVersion silent strip of OR shape
 
 **What goes wrong:**
-UI stores `u1` instead of `"u1"`; engine JSON-parses expected value and fails (or silently no-matches). Numbers become strings (`"42"` vs `42`); objects typed without braces never equal path results. Users blame “matching broken” after save-time accepted the row.
+OR groups land as nested JSON. Older runtimes (or ignoreUnknown nested paths) **drop** unknown keys and keep a partial `asserts[]`, so import “succeeds” with AND-only semantics — configs look fine, live matching differs from authoring machine. Or schemaVersion stays 1 without fail-loud rules for the new shape, contradicting COMPAT-01 lessons.
 
 **Why it happens:**
-Wire contract: EQ `value` is a **JSON text fragment** compared via Jackson tree equality. Form inputs default to plain text. CONTAINS/REGEX use plain strings — easy to mix encoding rules in one `value` field.
+`docs/imex-compatibility.md`: package stays schemaVersion 1 for additive `JSON_ASSERT`; `MockConfig` uses `ignoreUnknown = true` for nested keys — **unknown property keys may be ignored**. New group container field is exactly the kind of nested key an older runtime would strip while still accepting `type: JSON_ASSERT` + legacy `asserts[]`.
 
 **How to avoid:**
-- Save validation: for EQ, attempt `objectMapper.readTree(value)`; invalid JSON → ProblemDetail on `asserts[i].value`.
-- UI: placeholder examples (`"u1"`, `42`, `true`, `{"a":1}`); summary shows encoded form; optional “string” quick-fill that wraps quotes.
-- Do not auto-quote on the engine side — that hides errors and breaks intentional number/bool/object EQ.
+- Prefer additive field with **fail-loud** on older runtimes that cannot evaluate groups: either (a) bump guidance that unknown group field + non-empty groups must reject import when engine lacks OR, or (b) encode groups in a way old enums/validators cannot accept silently (document like JSON_ASSERT enum fail-loud).
+- Round-trip IT: export with multi-group OR → import → identical groups; sibling legacy flat `asserts[]` still round-trips.
+- Document operator contract in `docs/imex-compatibility.md` **in the same phase** as the wire change (not a docs-only follow-up).
+- Never “upgrade on import” by flattening groups to AND without preview.
 
 **Warning signs:**
-Vitest fixtures use bare `u1` and still expect hit; no validator test for invalid EQ JSON; placeholder says “期望值” with no encoding hint.
+PR adds `assertGroups` with only happy-path serde tests; no “old runtime” / unknown-field story; import soft-success logs; COMPAT tests only cover flat asserts.
 
-**Phase to address:** **W1** (validation) + **W2** (form UX).
+**Phase to address:** **W3** (wire + IMEX + docs together). Not W1/W2.
 
 ---
 
-### Pitfall 5: Help / tooltip drift from engine (and from Query/Header)
+### Pitfall 5: Attribution / try-match explainability lies about which OR group won
 
 **What goes wrong:**
-In-editor「匹配规则说明」and operator tooltips describe semantics that tests do not enforce. Ship looks polished; production mismatches train users to distrust the product. Dual sources (`matchingHelp.ts` prose vs `BodyMatcher` / `BodyMatcherTest`) diverge after the first follow-up PR.
+`AttributionBuilder` today joins asserts with ` && `. After OR, logs and try-match panels still print a flat AND chain, or mark “body matched” without saying **which group** succeeded. Users cannot debug; support diffs try-match vs call log narratives.
 
 **Why it happens:**
-Help is written once from the design doc, then engine edge cases are fixed in Java only. No checklist ties UI operator enums to `JsonAssertOp`. Query PRESENT/ABSENT vs body EXISTS/NOT_EXISTS invite parallel wrong copy.
+Attribution was built for AND-only `JSON_ASSERT`. Short-circuit OR evaluation forgets to record the winning group index; UI shows only final branch name.
 
 **How to avoid:**
-- Treat `BodyMatcherTest` op matrix as **source of truth**; help review is a W2 exit criterion against that matrix.
-- Single module `matchingHelp.ts`; operator keys mirror Java enum names; add a lightweight Vitest (or comment checklist in plan) that every `JsonAssertOp` has help text.
-- Prefer short positive + negative example per op over long prose.
+- Extend attribution: e.g. `body json_assert (g0: a && b) || (g1: c && d) → matched g1` (or Chinese equivalent); on miss, show first failing assert **per group** or “all groups failed”.
+- Try-match panel consumes the **same** attribution payload as call logs (reuse builder), not a hand-written React string.
+- Tests in `AttributionBuilderTest` + dry-run IT for multi-group win/lose.
 
 **Warning signs:**
-Help mentions operators not in enum; enum value without tooltip; engine fix PR with no help/test update.
+Attribution still only `joining(" && ")`; try-match invents its own “原因” copy; soft-miss and OR-miss share one generic message.
 
-**Phase to address:** **W2** (primary) — recheck whenever **W1** matrix changes.
+**Phase to address:** **W3** with engine; **W2** try-match must display attribution for current AND semantics and leave a clear extension point for groups.
 
 ---
 
-### Pitfall 6: Forced migration or rewrite of historical JSON_PATH
+### Pitfall 6: Dry-run performance and side effects on the live plane
 
 **What goes wrong:**
-A Flyway job or save-hook rewrites all `JSON_PATH` → `JSON_ASSERT`/`NOT_EMPTY`. Mixed-version deploys, exported packages, or rollback leave some nodes unable to load; attribution/logs change overnight; teams lose the ability to keep exact legacy behavior if convert was lossy relative to custom expectations.
+Each keystroke or “试匹配” click rebuilds the full `RoutingTable`, runs fault delay/timeout schedulers, executes GraalJS/Handlebars response generation, or writes call logs. Admin UI feels stuck; shared server CPU spikes; false call-log noise pollutes debugging.
 
 **Why it happens:**
-“Clean up the enum” feels tidy after adding asserts. IMEX round-trips look simpler with one body type. Design explicitly forbids mandatory rewrite.
+Reuse of dispatch pipeline without a **match-only** / dry-run flag. Log replay triggers the same async fault path as live traffic. Unbounded body paste (multi-MB) into JsonPath evaluation.
 
 **How to avoid:**
-- No Flyway data rewrite for body rules in v2.1.
-- Persistence: old rows keep `type=JSON_PATH`; engine path unchanged.
-- Optional UI convert only; leave DB untouched until user saves.
-- Serde tests: legacy JSON without `asserts` still loads (`asserts == null`).
+- Dry-run = match + attribution (+ optional status/headers preview) — **no** DelayScheduler, connection_reset, malformed emission, script/template render unless explicitly requested later (out of scope for “真发”).
+- Do not persist call-log rows for dry-run (or mark `source=dry_run` and filter in UI by default).
+- Cap request body size for try-match; reuse existing body size limits where possible.
+- Debounce UI; match against draft in-memory without global registry rebuild when only one endpoint draft is under test.
 
 **Warning signs:**
-Migration scripts touching `body_rule` / config JSON; admin update auto-converts on GET; “cleanup” PR removing `JSON_PATH` from enum.
+Dry-run endpoint calls the public mock dispatcher; call log count increases during drawer editing; timeouts fire in try-match; no body size validation on paste.
 
-**Phase to address:** **W1** (keep enum + evaluator) + **W4** (convert is opt-in only).
+**Phase to address:** **W2**.
 
 ---
 
-### Pitfall 7: IMEX / older runtimes silently drop or mis-parse JSON_ASSERT
+## Moderate Pitfalls
+
+### Pitfall 7: Log replay reconstructs a different request than the one that was logged
 
 **What goes wrong:**
-Export from a v2.1 node includes `type: JSON_ASSERT`. Older v2.0 runtime imports with schemaVersion still `1`, Jackson fails enum deserialization mid-import, or unknown fields are ignored and branches lose body rules — mocks “import OK” but never match. Conversely, new code rejects valid legacy packages.
-
-**Why it happens:**
-Design keeps **additive** schemaVersion 1 (no bump). Without explicit unknown-type handling, failure modes are opaque. OpenAPI import path may construct `BodyRule` with a new arity and break call sites.
+Call log stores truncated body, redacted headers, or normalized path; replay into try-match misses the branch that originally hit. Users believe matching regressed.
 
 **How to avoid:**
-- Document: packages with `JSON_ASSERT` require a runtime that understands it; import must **fail clearly** (ProblemDetail), not strip body rules.
-- Do not bump schemaVersion solely for asserts; do not invent a second package format.
-- W4 IMEX smoke: export endpoint with asserts → import on same build; note older-runtime failure expectation in docs/help.
-- Grep all `new BodyRule(` / OpenAPI mappers after arity change; keep OpenAPI drafts **not** emitting `JSON_ASSERT` this milestone.
+- Document what log fields are authoritative for replay; disable replay or warn when `requestBodyTruncated` / missing headers.
+- Prefer storing enough of method/path/query/headers/body for Stage-2 replay, or deep-link “open in try-match” only when complete.
 
 **Warning signs:**
-Import success with null body rules; enum `valueOf` without friendly error; failing OpenAPI/IMEX tests “fixed” by dropping asserts field.
+Replay button always enabled; truncated flag ignored; try-match prefill drops Content-Type.
 
-**Phase to address:** **W1** (wire shape) + **W4** (IMEX smoke + docs).
+**Phase to address:** **W2**.
 
 ---
 
-### Pitfall 8: UI mode switch / form mappers destroy legacy or assert state
+### Pitfall 8: Unsaved draft vs saved registry mismatch (false confidence)
 
 **What goes wrong:**
-Switching Body mode between whole-body and path-asserts clears `asserts` or overwrites `value`; loading `JSON_PATH` shows blank mode or falls through to JSON_EQUAL; save emits `JSON_ASSERT` with empty `asserts[]` (always miss) or dual fields that the engine ignores inconsistently.
-
-**Why it happens:**
-Today `BodyMode` / `BODY_MODE_OPTIONS` are flat selects tied to a single `value` string. Adding Form.List asserts is a second shape; EndpointDrawer load/save mappers are easy to half-update. Empty assert list may pass UI but fail or vacuously miss in engine.
+Try-match runs against last-saved config while the form shows edited asserts — or the reverse. User saves expecting the previewed behavior and gets another.
 
 **How to avoid:**
-- Validate ≥1 assert on save for `JSON_ASSERT`.
-- Load: preserve `JSON_PATH` as legacy presentation (summary + convert), do not coerce to another mode on read.
-- Mode switch: confirm discard or keep previous payload in memory until save; Vitest covers load legacy, convert, switch to whole-body, switch back.
-- `bodyRuleToForm` / `buildBodyRule` round-trip tests for both shapes.
+- Default dry-run target = **current Form draft**; label clearly 「未保存草稿」vs「已保存」.
+- After save, invalidate and re-run against registry snapshot.
+- Dirty-state banner when preview is stale.
 
 **Warning signs:**
-Save payload missing `asserts` or with `type`/`value` from previous mode; drawer test only covers happy path create; empty Form.List allowed.
+No dirty indicator; API only accepts endpoint id; tests never cover draft payload path.
 
-**Phase to address:** **W2** + **W4**.
+**Phase to address:** **W2** (UX + API); **W1** reserves copy/placement for the banner.
 
 ---
 
-### Pitfall 9: Exhaustive switch / call-site fallout when adding JSON_ASSERT
+### Pitfall 9: Empty OR groups / single-assert groups / default branch interaction
 
 **What goes wrong:**
-Adding `JSON_ASSERT` to `BodyMatchType` breaks every `switch` / `new BodyRule(...)` (attribution, validators, OpenAPI, IMEX, tests). Incomplete switches compile if not exhaustive, then NPE or default “no match” at runtime on the mock plane — hard to spot until a branch with asserts is hit.
-
-**Why it happens:**
-Current `BodyRule` is a 3-field record; plan adds `asserts` as 4th arg. Many constructors and switches exist across admin + engine + logging from v1/v2.
+Empty group treated as true (vacuous OR) or false inconsistently; all groups empty soft-misses vs validate-at-save diverge; OR miss falls through to default branch in live traffic but try-match says “no match” (or vice versa).
 
 **How to avoid:**
-- Fail compilation on non-exhaustive switches (prefer switch expressions).
-- Task order: domain serde test → matcher → validator → attribution → UI (as in plan); run broader `*Test` after ctor change, not only BodyMatcherTest.
-- Attribution must summarize asserts (logs otherwise look like “body ?”).
+- Save-time: reject empty `assertGroups` and empty inner `asserts` (extend `BranchConfigValidator`).
+- Runtime soft-miss aligned with v2.1 empty-asserts behavior.
+- Try-match must show default-branch fallback explicitly when Stage-2 selects `isDefault`.
 
 **Warning signs:**
-`default -> false` added to silence compiler; green unit tests but red IT; AttributionBuilder ignores new type.
+Validator allows `assertGroups: [{}]`; try-match hides default wins.
 
-**Phase to address:** **W1** (throughout) — verify in **W4**/full suite.
+**Phase to address:** **W3** (+ W2 default-branch display).
 
 ---
 
-### Pitfall 10: Query/Header polish regresses PRESENT/ABSENT value handling
+### Pitfall 10: Full boolean AST creep
 
 **What goes wrong:**
-Quick-add and compact rows reintroduce visible value fields for PRESENT/ABSENT, or strip values incorrectly so EXACT rows save empty. Chinese summaries lie (`精确` when type is REGEX). Users create rules that never match; “faster editing” increases misconfiguration rate.
-
-**Why it happens:**
-Existing `needsValueField` logic is easy to bypass when redesigning Flex rows. Summaries computed from stale form state; quick-add sets type but not cleared value.
+Milestone expands from “OR across groups” to nested AND/OR/NOT trees, Mockoon-style rule OR across query+body, or WireMock-style arbitrary combinators — blowing schema, UI, and attribution.
 
 **How to avoid:**
-- Keep `needsValueField`; Vitest: PRESENT hides value; quick-add exact/present/regex; summary strings stable.
-- Restate AND semantics in Query/Header help (same as assert AND).
-- Don’t change match engine semantics in W3 — UI-only.
+- Freeze MATCH-F03 as **one level**: groups OR, rows AND. No NOT-groups, no cross-dimension OR in v2.2.
+- Defer richer trees explicitly in roadmap.
 
 **Warning signs:**
-E2E/manual: present rule still requires value; summary mismatches Select label; helper text still English-only dense paragraphs with no per-row summary.
+UI adds “add nested group”; schema needs recursive `MatchExpr`.
+
+**Phase to address:** Scope lock at milestone plan; enforce in **W3**.
+
+---
+
+## Minor Pitfalls
+
+### Pitfall 11: Help/engine drift on OR (repeat of v2.1 HELP lesson)
+
+**What goes wrong:**
+`matchingHelp.ts` documents OR before `BodyMatcherTest` matrix exists, or tooltips still say 且 only.
+
+**How to avoid:**
+- Same rule as Phase 13→14: engine tests freeze semantics; help keys gated by tests.
 
 **Phase to address:** **W3**.
 
 ---
 
-## Technical Debt Patterns
+### Pitfall 12: Performance theater — evaluating all groups after win
 
-Shortcuts that seem reasonable but create long-term problems when bolting asserts onto a live engine.
+**What goes wrong:**
+OR short-circuit skipped “for better diagnostics,” evaluating every assert on huge bodies; drawer paste of large JSON feels frozen.
+
+**How to avoid:**
+- Short-circuit on first winning group for match boolean; optionally compute extra diagnostics only when attribution requested / miss path.
+
+**Phase to address:** **W3** (+ W2 body size caps).
+
+---
+
+## Technical Debt Patterns
 
 | Shortcut | Immediate Benefit | Long-term Cost | When Acceptable |
 |----------|-------------------|----------------|-----------------|
-| Reuse `jsonPath()` for NOT_EMPTY | Less code | EXISTS/EMPTY cannot diverge cleanly; legacy bugs infect new ops | Never — share primitives, not the legacy method |
-| Auto-quote EQ strings in engine | Fewer user errors | Hides invalid JSON; breaks intentional non-string EQ | UI helper only, never silent engine rewrite |
-| Bump schemaVersion for JSON_ASSERT | Clear IMEX gate | Forces dual package support; breaks “additive v1” promise | Only if older runtimes cannot fail loudly otherwise — prefer clear import error on unknown enum |
-| Delete `JSON_PATH` after convert UI ships | Smaller enum | Breaks unread DBs, exports, rollback | Never in v2.1 |
-| Help copy only (no engine tests) | Fast “docs done” | Undetectable semantic drift | Never — matrix tests gate help |
-| Skip assert-index attribution | Faster W1 | Un-debuggable multi-assert misses | Best-effort OK; summary string minimum required |
-| Emit JSON_ASSERT from OpenAPI import | “smarter” drafts | Wrong guesses; out of milestone scope | Never in v2.1 |
+| Client-side JsonPath “preview” | Fast UI demo | Permanent semantic fork vs Java engine | **Never** for hit/miss; client may syntax-highlight only |
+| Overload flat `asserts[]` as OR | No schema change | Breaks all AND configs; IMEX nightmare | **Never** |
+| Dry-run via full mock dispatch | Reuse code | Faults, logs, latency, dual-port confusion | **Never** for v2.2 try-match |
+| Drawer rewrite from scratch | Cleaner JSX | Mapper/regression loss | Only if MatchingRuleFields extracted unchanged |
+| Flatten OR→AND on old import | “Compatible” | Silent behavior change | **Never** — fail loud or dual-write with preview |
+| Attribution string-only in React | Ships UI faster | Log vs panel diverge | **Never** — share builder DTO |
 
 ## Integration Gotchas
 
-Internal integrations (admin API, IMEX, OpenAPI, JsonPath/Jackson) — not third-party SaaS.
-
 | Integration | Common Mistake | Correct Approach |
 |-------------|----------------|------------------|
-| Admin save API | Generic 400 without `asserts[i]` pointer | RFC 7807 ProblemDetail with index/field |
-| IMEX schemaVersion 1 | Silent ignore of unknown `BodyMatchType` | Fail import with explicit “runtime does not support JSON_ASSERT” |
-| OpenAPI → endpoint draft | Invent path asserts from schema | Leave body rules as today; no JSON_ASSERT emission |
-| Jayway JsonPath | Default config differs from tests | Pin config; test null vs missing explicitly |
-| Jackson 3 tree EQ | Compare stringified JSON with different key order | Parse both sides to `JsonNode` / tree equality |
-| Call-log attribution | Only log `type=JSON_ASSERT` | Include path+op summary (`$.items EMPTY && …`) |
-| UI `endpoints.ts` types | Optional asserts omitted in mappers | Round-trip create/read in Vitest + IT |
-| Older mock-board nodes | Share export freely across versions | Document version skew; fail clear on import |
+| Live `BranchSelector` / `BodyMatcher` | Reimplement in TS | Admin dry-run calls same Java match path |
+| Call logs → try-match | Blind replay of truncated events | Gate on completeness; warn on truncate |
+| IMEX schemaVersion 1 | Assume ignoreUnknown is safe for groups | Fail-loud / document; round-trip IT |
+| `AttributionBuilder` | Keep AND-only join | Group-aware narrative shared with try-match |
+| RouteRegistry snapshot | Rebuild global table per keystroke | Draft-local match or scoped rebuild |
+| Mockoon/WireMock mental models | Copy their OR scope blindly | OR **only** across JSON_ASSERT groups; Q/H stay AND |
 
 ## Performance Traps
 
-Relevant at team-shared mock traffic, not hyperscale.
-
 | Trap | Symptoms | Prevention | When It Breaks |
 |------|----------|------------|----------------|
-| Recompiling REGEX per assert per request | CPU spikes on hot branches | Cache `Pattern` like whole-body REGEX path where feasible; cap pattern length (e.g. 512) at save | Dozens of REGEX asserts × high QPS |
-| Unbounded assert lists | Slow AND evaluation; huge configs | Validate max asserts per rule (reasonable cap) | Pathological UI paste / import |
-| JsonPath on huge bodies every assert | Latency cliffs | Same as existing JSON_* ; avoid re-parse body per assert — parse once per request | Multi-MB JSON × many asserts |
-| Help markdown fetched remotely | Editor jank | Keep `matchingHelp.ts` local static | N/A if inlined |
+| Dry-run runs scripts/faults | Multi-second try-match; scheduler noise | Match-only dry-run | Dozens of concurrent editors |
+| No body size cap on paste | UI freeze; JsonPath CPU | Cap + reject with ProblemDetail | Multi-MB pastes |
+| Full registry rebuild per preview | Admin latency spikes | Draft endpoint match in isolation | Large route counts (100s+) |
+| Evaluate all OR groups always | Latency × group count | Short-circuit on win | Many groups × heavy EQ/REGEX |
 
 ## Security Mistakes
 
-Domain-specific to user-authored match patterns on a shared server.
-
 | Mistake | Risk | Prevention |
 |---------|------|------------|
-| Unbounded / complex REGEX (assert or body) | ReDoS stalls mock plane virtual threads | Max length; prefer find on bounded stringify; timeout not required if length-capped for v2.1 |
-| Trusting JsonPath from import without validation | Pathological paths / unexpected document reads | Save-time path non-blank + runtime no-match on error (no 500) |
-| Error messages echoing full body | Log/PII leakage in admin ProblemDetail | Point to assert index/op; don’t dump request body in validation errors |
-| Treating match scripts as future extension in same evaluator | Accidental code exec surface | Keep asserts declarative only (ops enum) — no expression language in v2.1 |
+| Dry-run executes GraalJS “to show body” | Script side effects / resource abuse on shared server | No script render in try-match v2.2 |
+| Unbounded regex in assert via paste preview | ReDoS on admin thread | Keep save-time regex limits; apply on dry-run too |
+| Try-match accepts arbitrary SSRF “fetch URL to test” | Outbound abuse | Paste/log only — no remote fetch |
 
 ## UX Pitfalls
 
 | Pitfall | User Impact | Better Approach |
 |---------|-------------|-----------------|
-| Labeling legacy as plain “JSONPath” without “(旧) 路径非空” | Users think it supports EQ/EXISTS | Read-only summary + convert CTA + help contrast |
-| Hiding value field inconsistently for ops | Invalid saves or mystery misses | Type-driven visibility; clear required rules |
-| Summaries in English while UI is Chinese | Glanceability fails | Stable Chinese summaries per design |
-| Help expanded by default every visit | Noise; users ignore it | Collapsed by default; tooltips on ops |
-| No positive/negative examples in tooltips | Wrong op chosen (EXISTS vs NOT_EMPTY) | One hit + one miss example each |
-| Quick-add without AND reminder | Users expect OR across rows | Help line: 多条规则同时满足（AND） |
-| Convert without preview of new row | Surprise semantic shift | Show resulting `NOT_EMPTY` summary before/after convert |
+| OR toggle without visible groups | “Why did this match?” | Group cards with 组内且 / 组间或 labels |
+| Try-match looks like “发送” | Users think they hit mock port | Copy: 「试匹配（不发真实请求）」; no send icon that implies live |
+| Preview vs dirty form unclear | Save surprise | Explicit 草稿 / 已保存 target |
+| Attribution wall of English ops | QA can’t scan | Chinese summaries + winning group highlight |
+| IA buries Matching under Responses | Core value path slower | Matching Studio: matching + try-match above the fold |
 
 ## "Looks Done But Isn't" Checklist
 
-- [ ] **Op matrix:** EXISTS / NOT_EXISTS / EMPTY / NOT_EMPTY / EQ / CONTAINS / REGEX covered for null, missing, `""`, `[]`, `{}`, scalars — verify `BodyMatcherTest`
-- [ ] **Legacy JSON_PATH:** Evaluator byte-for-byte same behavior — verify pre-existing JSON_PATH tests still pass unchanged
-- [ ] **REGEX find:** Substring hit without full-string match — verify assert tests + help wording
-- [ ] **EQ encoding:** Invalid JSON fragment rejected at save; valid `"str"` / number / object — verify validator + UI placeholder
-- [ ] **Empty asserts:** `JSON_ASSERT` with 0 rows rejected — verify admin validation
-- [ ] **Serde:** Legacy body JSON without `asserts` deserializes — verify `BodyRuleJsonAssertSerdeTest`
-- [ ] **Convert:** UI convert → one `NOT_EMPTY`; DB unchanged until save — verify Vitest + no Flyway rewrite
-- [ ] **Help sync:** Every `JsonAssertOp` has tooltip; EXISTS ≠ NOT_EMPTY ≠ JSON_PATH — verify `matchingHelp.ts` review vs matrix
-- [ ] **Query/Header:** PRESENT hides value; quick-add; Chinese summary — verify Vitest
-- [ ] **IMEX:** Export/import with asserts on same build; unknown type fails loudly on older mental model — verify W4 smoke + docs note
-- [ ] **Attribution:** Logs show path+op — verify `AttributionBuilderTest`
-- [ ] **IT:** ≥2 dispatch cases (e.g. EXISTS+EQ, EMPTY) on mock port — verify `BranchDispatchIT`
-- [ ] **Non-JSON body:** Assert branch misses, no 500 — verify matcher test
-- [ ] **OpenAPI:** Still does not emit `JSON_ASSERT` — verify mapper unchanged for body asserts
-- [ ] **Ctor fallout:** All `BodyRule` call sites compile and tests green — verify full relevant suite after arity change
+- [ ] **Try-match parity:** Same fixture → dry-run branch id ≡ live mock branch id (incl. default fallback)
+- [ ] **Draft dry-run:** Unsaved Form payload path works and is labeled
+- [ ] **Log replay:** Truncated/incomplete logs warn or disable replay
+- [ ] **No side effects:** Dry-run does not write call logs / fire faults / run scripts
+- [ ] **Drawer regressions:** Prior EndpointDrawer + MatchingRuleFields Vitest suites still green
+- [ ] **OR wire:** Flat legacy `asserts[]` ≡ one AND group; multi-group round-trips IMEX
+- [ ] **OR help:** matchingHelp no longer claims “多条仅为且” without 组间或
+- [ ] **Attribution:** Winning group index/path visible in logs **and** try-match
+- [ ] **Validation:** Empty groups rejected with `asserts`/`assertGroups` ProblemDetail pointers
+- [ ] **Q/H unchanged:** Query/Header lists remain AND; no accidental OR bleed
+- [ ] **IMEX docs:** `docs/imex-compatibility.md` updated in same change as wire
+- [ ] **Out of scope held:** No panel 真发; no multipart; no full boolean AST
 
 ## Recovery Strategies
 
 | Pitfall | Recovery Cost | Recovery Steps |
 |---------|---------------|----------------|
-| Wrong EXISTS/NOT_EMPTY semantics shipped | HIGH | Fix engine + matrix; broadcast to team; offer UI convert guidance; do **not** auto-migrate DB |
-| REGEX find vs matches bug | MEDIUM | One-line evaluator fix + regression test + help correction |
-| EQ encoding confusion | LOW–MEDIUM | Improve validation messages + placeholders; fix bad configs via UI edit |
-| Help drift | LOW | Align `matchingHelp.ts` to matrix; add Vitest key coverage |
-| IMEX broken on mixed versions | MEDIUM | Clearer import errors; document runtime requirement; re-export after upgrade |
-| Forced migration already run | HIGH | Restore from IMEX backup / DB snapshot; reintroduce `JSON_PATH` support; apologize to shared env |
-| Form mapper wiping rules | MEDIUM | Fix mappers; users re-save from export history if available |
-| Switch fallout / NPE on mock plane | MEDIUM | Patch exhaustive switches; hotfix; add IT for assert dispatch |
+| Dual matcher logic shipped | HIGH | Delete client eval; route all previews through Java dry-run; add parity IT |
+| Drawer mapper wipe | MEDIUM | Restore MatchingRuleFields mappers from v2.1; re-run Vitest; avoid second rewrite |
+| Silent IMEX strip of groups | HIGH | Fail-loud import; notify operators; re-export from authoring runtime; document |
+| Wrong OR default (list=OR) | HIGH | Migrate data back to grouped AND; feature-flag OR; communicate breaking change |
+| Attribution lie | LOW–MEDIUM | Fix builder; backfill not required; fix try-match to consume DTO |
+| Dry-run side effects | MEDIUM | Add dry-run flag; purge dry_run logs; disable fault path |
 
 ## Pitfall-to-Phase Mapping
 
 | Pitfall | Prevention Phase | Verification |
 |---------|------------------|--------------|
-| EXISTS vs NOT_EMPTY vs JSON_PATH conflation | W1 + W2 + W4 | Matrix tests + convert copy review |
-| EMPTY/NOT_EMPTY null/missing/scalar bugs | W1 | `BodyMatcherTest` edge rows |
-| REGEX find vs matches | W1 + W2 | Assert find test + help string |
-| EQ JSON fragment encoding | W1 + W2 | Validator + UI placeholder/Vitest |
-| Help/engine drift | W2 (recheck after W1) | Help keys ⊇ enum; manual matrix diff |
-| Forced JSON_PATH migration | W1 + W4 | No Flyway data rewrite; serde legacy load |
-| IMEX / older runtime | W1 + W4 | Clear import failure; same-build round-trip |
-| UI mode switch / mapper loss | W2 + W4 | Vitest load/convert/switch; empty asserts rejected |
-| Enum/switch/ctor fallout | W1 → full suite W4 | Exhaustive switches; green IT |
-| Query/Header polish regression | W3 | Vitest quick-add + PRESENT + summaries |
+| Drawer IA regressions | **W1** | Existing EndpointDrawer/MatchingRuleFields tests + UI-SPEC |
+| Try-match ≠ live matcher | **W2** | Parity IT: dry-run vs mock dispatch branch id |
+| Log replay / draft confusion / perf side effects | **W2** | Truncation warnings; no call-log on dry-run; match-only path |
+| OR semantics vs AND lists | **W3** | BodyMatcherTest group matrix + help key tests |
+| IMEX OR compatibility | **W3** | Round-trip IT + imex-compatibility.md + fail-loud story |
+| Attribution for OR | **W3** (display hook in **W2**) | AttributionBuilderTest + try-match consumes same DTO |
+| Boolean AST creep | Milestone scope lock | REQUIREMENTS / CONTEXT out-of-scope checklist |
+
+**Suggested roadmap order (unchanged from PROJECT.md):** W1 Drawer IA → W2 Try-match → W3 OR asserts. Reversing W2/W3 makes try-match attribution for OR a second rewrite; reversing W1/W2 forces mounting try-match into an unstable shell.
 
 ## Sources
 
-- `docs/superpowers/specs/2026-07-29-matching-ux-json-asserts-design.md` — operator matrix, legacy policy, IMEX additive schemaVersion 1, REGEX=find, EQ encoding
-- `docs/superpowers/plans/2026-07-29-matching-ux-json-asserts.md` — delivery tasks / file map
-- `.planning/PROJECT.md` — v2.1 goals, out-of-scope (no forced migration, no try-match)
-- Current `BodyMatcher.jsonPath` / whole-body `matches()` REGEX — baseline legacy semantics and copy-paste hazard
-- Current `MatchingRuleFields.tsx` — single-value body modes; PRESENT/ABSENT `needsValueField` pattern
-- Jayway JsonPath null-vs-missing and Jackson tree equality — common integration footguns when adding path asserts to existing JSON_* matchers
+- `.planning/PROJECT.md` — v2.2 Matching Studio goals, delivery order, out-of-scope (no 真发 / multipart)
+- `docs/imex-compatibility.md` — schemaVersion 1 additive; fail-loud unknown body types; nested ignoreUnknown hazard
+- Shipped code: `BodyMatcher.jsonAssert` (AND-fold), `BranchSelector`, `AttributionBuilder.summarizeBodyRule`, `EndpointDrawer` / `MatchingRuleFields`
+- WireMock Request Matching — Logical AND/OR combinators (explicit `or` / `and`; bodyPatterns default AND) — [wiremock.org/docs/request-matching](https://wiremock.org/docs/request-matching/) (confidence: LOW per classify-confidence; used as pattern contrast only)
+- Mockoon dynamic rules — OR\|AND within response rules; responses ordered — [mockoon.com/docs/latest/route-responses/dynamic-rules](https://mockoon.com/docs/latest/route-responses/dynamic-rules/) (confidence: LOW; UX caution)
+- StackOverflow / WireMock OR bodyPatterns — operators must be explicit or AND is assumed (community pattern)
+- Prior v2.1 `.planning/research/PITFALLS.md` — help/engine drift, mapper wipe, IMEX silent strip lessons carried forward
 
 ---
-*Pitfalls research for: mock-board v2.1 Matching UX + JSON Body Asserts*
-*Researched: 2026-07-29*
+*Pitfalls research for: mock-board Matching Studio (v2.2)*
+*Researched: 2026-07-30*

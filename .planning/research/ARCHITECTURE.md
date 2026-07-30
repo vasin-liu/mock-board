@@ -1,247 +1,317 @@
 # Architecture Research
 
-**Domain:** mock-board v2.1 — JSON_ASSERT body matching + MatchingRuleFields UX polish (integration into existing dual-plane mock engine)
-**Researched:** 2026-07-29
-**Confidence:** HIGH (grounded in shipped v2.0 code paths + approved design/plan)
+**Domain:** mock-board v2.2 — Matching Studio (EndpointDrawer IA + try-match + OR assert groups)
+**Researched:** 2026-07-30
+**Confidence:** HIGH (grounded in shipped v2.1 code paths + PROJECT.md v2.2 locks)
 
-> Milestone-scoped research. Full-system v1/v2 architecture remains as shipped; this document answers only: how `JSON_ASSERT` and matching UX polish plug into the existing admin → persist → RoutingTable → BodyMatcher → attribution loop.
+> Milestone-scoped research. Full-system dual-plane architecture remains as shipped; this document answers: how **try-match** and **OR assert groups** integrate with `RoutingTable` / `BodyMatcher` / admin API / `EndpointDrawer` / call logs — new vs modified components — and a phase build order starting at **Phase 17**.
 
 ## Standard Architecture
 
-### System Overview (v2.1 delta highlighted)
+### System Overview (v2.2 delta)
 
 ```
-┌──────────────────────────────────────────────────────────────────────┐
-│  Admin SPA — EndpointDrawer → MatchingRuleFields                     │
-│    Query/Header rows (polish) │ Body mode │ NEW: assert Form.List    │
-│    NEW: matchingHelp.ts + matchSummaries.ts                          │
-└───────────────┬──────────────────────────────────────────────────────┘
-                │ PUT/POST /api/endpoints  BodyRule { type, value?, asserts? }
-                ▼
-┌──────────────────────────────── CONTROL PLANE ───────────────────────┐
-│  Admin API  →  BranchConfigValidator (+ JSON_ASSERT rules)           │
-│             →  ProblemDetail (asserts[i] pointer)                    │
-│             →  JPA config JSON (BodyRule additive; no Flyway rewrite)│
-│             →  RouteRegistry.rebuild → immutable RoutingTable        │
-└───────────────┬──────────────────────────────────────────────────────┘
-                │ IndexedBranch.bodyRule (unchanged holder)
-                ▼
-┌──────────────────────────────── MOCK PLANE ──────────────────────────┐
-│  BranchSelector: QueryMatcher ∧ HeaderMatcher ∧ BodyMatcher          │
-│  BodyMatcher: existing JSON_* / CONTAINS / REGEX                     │
-│               + NEW JSON_ASSERT → Jayway JsonPath, AND across rows   │
-│               + legacy JSON_PATH unchanged                           │
-│  AttributionBuilder: NEW summarizeBodyRule for assert list           │
-└──────────────────────────────────────────────────────────────────────┘
+┌───────────────────────── Admin SPA (Matching Studio) ─────────────────────────┐
+│  EndpointDrawer (IA: Matching | Responses | Faults | Try-match)               │
+│    MatchingRuleFields  →  assert rows  →  later: assert OR groups             │
+│    TryMatchPanel       →  paste sample  |  seed from last call log            │
+└───────────┬───────────────────────────────┬───────────────────────────────────┘
+            │ PUT/POST /api/endpoints       │ POST /api/.../try-match (NEW)
+            │ (persist + rebuild)           │ (no mock-plane hit, no log write)
+            ▼                               ▼
+┌──────────────── CONTROL PLANE ────────────────────────────────────────────────┐
+│  BranchConfigValidator (+ OR group limits)                                    │
+│  TryMatchService (NEW) → MatchRequest from paste/log seed                     │
+│       ├─ live: RouteRegistry.current().matchContext(...)                      │
+│       └─ draft: ephemeral IndexedEndpoint from drawer config (unsaved OK)     │
+│  AttributionBuilder (reuse + OR-aware body summary)                           │
+│  RequestLogService (+ optional replay snapshot GET)                           │
+└───────────┬───────────────────────────────────────────────────────────────────┘
+            │ RouteRegistry.rebuild → immutable RoutingTable
+            ▼
+┌──────────────── MOCK PLANE (unchanged entry) ─────────────────────────────────┐
+│  MockDispatchFilter → MatchRequest → RoutingTable.matchContext                │
+│  BranchSelector: Query ∧ Header ∧ BodyMatcher                                 │
+│  BodyMatcher.JSON_ASSERT: AND within group; OR across groups (NEW)            │
+│  AttributionBuilder → RequestLogWriter (still no live try-match events)       │
+└───────────────────────────────────────────────────────────────────────────────┘
 ```
 
-Unchanged planes: dual-port admin/mock, snapshot publish via `AtomicReference`, response render (static/template/script), fault scheduler, IMEX `schemaVersion` 1 (additive fields only).
+**Locked product constraints (PROJECT.md):**
+- Delivery order: Drawer IA → try-match → OR engine/UI
+- Try-match = paste / log replay only — **no** panel “真发” to mock plane
+- OR groups only (MATCH-F03); no nested boolean trees; multipart stays Future
+
+### Critical seam: call logs lack replay payload today
+
+`RequestLog` / `CallLogEvent` store **method + normalizedPath + sizes + attribution**, explicitly **not** request body, query, or headers (Phase 7 D-02–D-04). Attribution alone cannot rebuild a `MatchRequest` for body/query/header rules.
+
+**Recommendation (opinionated):** treat log “replay” as two layers:
+
+1. **Minimum (Phase 18a):** seed method + path from `GET /api/logs`; UI warns that query/header/body must be pasted — still valuable for path/method scoring.
+2. **Complete (Phase 18 preferred):** add additive **request snapshot** columns (or JSON blob) on `request_log` — truncated body text + query map + selected headers — sized like existing body truncation. Revise logging privacy assumption for team LAN; keep Authorization/Cookie redaction if expanded.
+
+Without (2), “回放最近一条调用日志” cannot honestly exercise `JSON_ASSERT` / Query / Header.
 
 ### Component Responsibilities
 
-| Component | Responsibility | v2.1 change |
+| Component | Responsibility | v2.2 change |
 |-----------|----------------|-------------|
-| `BodyMatchType` | Body rule discriminant | **Modify** — add `JSON_ASSERT` |
-| `JsonAssertOp` | Assert operator enum | **New** |
-| `MockConfig.BodyAssert` | `{path, op, value?}` row | **New** |
-| `MockConfig.BodyRule` | Wire/persist body condition | **Modify** — add `List<BodyAssert> asserts` (4th field); legacy 3-field JSON still deserializes |
-| `BodyMatcher` | Evaluate body dimension | **Modify** — `case JSON_ASSERT`; keep `jsonPath` semantics |
-| `BranchSelector` / `IndexedBranch` | Stage-2 branch pick; hold compiled rules | **Unchanged** (opaque `BodyRule`) |
-| `RouteRegistry` | Build snapshot from config | **Minimal** — ctor sites pass `asserts`; no new compile unless assert REGEX precompile is deferred to runtime |
-| `BranchConfigValidator` | Save-time branch invariants | **Modify** — validate assert list / op / value |
-| `GlobalExceptionHandler` | RFC 7807 ProblemDetail | **Modify or reuse** — surface `asserts[i]` paths (mirror IMEX `errors[]` pattern) |
-| `AttributionBuilder` | Call-log match summaries | **Modify** — `summarizeBodyRule` for assert AND chain |
-| `MatchingRuleFields` | Query/Header/Body editor | **Modify** — assert rows, quick-add, summaries, help Collapse |
-| `matchingHelp.ts` / `matchSummaries.ts` | In-editor copy + Chinese row summaries | **New** |
-| `endpoints.ts` + `EndpointDrawer` | TS types + load/save mappers | **Modify** — `buildBodyRule` / `bodyRuleToForm` accept asserts |
-| IMEX / OpenAPI | Package import-export; OAS drafts | **Passthrough** — no schemaVersion bump; OAS does not emit `JSON_ASSERT` |
+| `EndpointDrawer` | Endpoint create/edit IA | **Modify** — Matching Studio layout (sections/tabs); host Try-match panel shell in Phase 17 |
+| `MatchingRuleFields` | Query/Header/Body editors | **Modify** later (Phase 19) — OR group UI; Phase 17 only layout/hosting tweaks |
+| `TryMatchPanel` | Paste / log-seed UI + result display | **New** (UI) |
+| `tryMatch.ts` / admin API client | Call dry-run endpoint | **New** (UI) |
+| `TryMatchController` + DTOs | Admin dry-run HTTP contract | **New** |
+| `TryMatchService` | Build `MatchRequest`; run match; return attribution | **New** |
+| `EndpointIndexer` (extract from `RouteRegistry`) | Config → `IndexedEndpoint` | **New or extract** — shared by rebuild + draft try-match |
+| `RoutingTable` / `BranchSelector` | Two-stage match | **Unchanged** call sites; consume richer body rules |
+| `BodyMatcher` | Body dimension | **Modify** (Phase 19) — OR-of-AND groups |
+| `MockConfig.BodyRule` | Persist body condition | **Modify** — additive `assertGroups` (or equivalent) |
+| `BranchConfigValidator` | Save-time invariants | **Modify** — group limits / non-empty groups |
+| `AttributionBuilder` | Call-log + try-match summaries | **Modify** — OR-aware `summarizeBodyRule` |
+| `RequestLog` / writer / API | Call history | **Modify** if full replay — snapshot fields + DTO |
+| `MockDispatchFilter` | Live mock dispatch | **Unchanged** — try-match never enters here |
+| IMEX / OpenAPI | Package + OAS | **Passthrough** Phase 17–18; Phase 19 additive fields, no `schemaVersion` bump if fail-loud unknown keys already handled; OAS still no JSON_ASSERT drafts |
 
 ## Recommended Project Structure
 
 ```
 src/main/java/com/mockboard/
-├── domain/MockConfig.java              # BodyRule + NEW BodyAssert
-├── engine/matching/
-│   ├── BodyMatchType.java              # + JSON_ASSERT
-│   ├── JsonAssertOp.java               # NEW
-│   ├── BodyMatcher.java                # + jsonAssert(...)
-│   ├── BranchSelector.java             # unchanged call site
-│   └── QueryMatcher.java / HeaderMatcher.java  # unchanged semantics
 ├── admin/
-│   ├── BranchConfigValidator.java      # + assert validation
-│   └── GlobalExceptionHandler.java     # ProblemDetail field paths
-├── engine/routing/RouteRegistry.java   # BodyRule rebuild (minimal)
-└── logging/AttributionBuilder.java     # assert summary string
+│   ├── TryMatchController.java          # NEW — POST try-match
+│   ├── TryMatchService.java             # NEW
+│   ├── dto/TryMatchRequest.java         # NEW — method/path/query/headers/body + optional draft
+│   ├── dto/TryMatchResponse.java        # NEW — hit/miss + AttributionPayload + branch meta
+│   ├── BranchConfigValidator.java       # MOD — OR groups
+│   ├── RequestLogController.java        # MOD — optional GET by id / replay DTO
+│   └── RequestLogService.java           # MOD — map snapshot fields
+├── domain/
+│   ├── MockConfig.java                  # MOD — BodyRule.assertGroups
+│   └── RequestLog.java                  # MOD — optional request snapshot
+├── engine/
+│   ├── matching/BodyMatcher.java        # MOD — OR across groups
+│   ├── matching/MatchRequest.java       # reuse as-is
+│   ├── routing/RouteRegistry.java       # EXTRACT indexer helper
+│   └── routing/RoutingTable.java        # reuse matchContext
+└── logging/AttributionBuilder.java      # MOD — OR summary
 
 mock-board-ui/src/
-├── api/endpoints.ts                    # BodyMatchType + BodyAssert
-├── matching/
-│   ├── matchingHelp.ts                 # NEW — ops/docs/tooltips
-│   └── matchSummaries.ts               # NEW — Chinese row summaries
-└── components/
-    ├── MatchingRuleFields.tsx          # assert Form.List + Q/H polish
-    └── EndpointDrawer.tsx              # wire load/save asserts
+├── components/
+│   ├── EndpointDrawer.tsx               # MOD — Matching Studio IA
+│   ├── TryMatchPanel.tsx                # NEW
+│   └── MatchingRuleFields.tsx           # MOD Phase 19 — groups
+├── api/
+│   ├── endpoints.ts                     # MOD — assertGroups types
+│   ├── tryMatch.ts                      # NEW
+│   └── logs.ts                          # MOD — replay fields
+└── matching/
+    ├── matchingHelp.ts                  # MOD Phase 19 — OR semantics
+    └── matchSummaries.ts                # MOD — group summaries
 ```
 
 ### Structure Rationale
 
-- **Engine types stay in `engine.matching`:** `JsonAssertOp` lives next to `BodyMatchType` / matchers so the op matrix and tests share one package.
-- **Wire shape stays on `MockConfig`:** Admin API, JPA JSON column, IMEX, and `IndexedBranch` already speak `MockConfig.BodyRule` — extending the record avoids a parallel DTO layer.
-- **UI help as a sibling module:** `matchingHelp.ts` keeps copy out of JSX and makes “help ↔ `BodyMatcherTest` matrix” reviewable; not a shared Java/TS codegen boundary in v2.1.
+- **Admin try-match, not mock-plane:** keeps dual-port isolation; no side effects on `request_log`; no fault/delay/script execution required for “which branch hits?”
+- **Extract indexer:** draft try-match must compile the same path/query/header/body rules as `RouteRegistry.rebuild` without persisting — duplication here will drift.
+- **Reuse `AttributionBuilder`:** one narrative for live logs and dry-run results; OR groups update one summarizer.
 
 ## Architectural Patterns
 
-### Pattern 1: Additive body-rule discriminant (no migration)
+### Pattern 1: Admin dry-run over shared `matchContext`
 
-**What:** New `BodyMatchType.JSON_ASSERT` with optional `asserts[]`; legacy `JSON_PATH` rows keep executing `BodyMatcher.jsonPath` (non-empty path result).
-**When to use:** Evolving match expressiveness without Flyway rewrite of historical configs.
-**Trade-offs:** Two path-oriented modes coexist until users convert; UI must present legacy clearly. Avoids risky data migration.
+**What:** `POST` admin API builds `MatchRequest` + optional draft `MockConfig`, runs `RoutingTable.matchContext` (live table) or ephemeral single-endpoint table, returns structured result + `AttributionPayload`. Does **not** render template/script, schedule faults, or enqueue logs.
 
-**Example (wire):**
-```json
+**When to use:** Matching Studio try-match (MATCH-F01); any future “evaluate this request” tooling.
+
+**Trade-offs:**
+- Pros: identical stage-1/stage-2 semantics as production; safe on shared servers; works with unsaved drafts.
+- Cons: response body preview is out of scope unless a later “preview render” mode is added; draft path needs indexer extraction.
+
+**Example contract (sketch):**
+
+```http
+POST /api/endpoints/try-match
 {
-  "type": "JSON_ASSERT",
-  "asserts": [
-    { "path": "$.items", "op": "EMPTY" },
-    { "path": "$.user.id", "op": "EQ", "value": "\"u1\"" }
-  ]
+  "sample": {
+    "method": "POST",
+    "path": "/pay/notify",
+    "query": { "channel": ["wx"] },
+    "headers": { "content-type": "application/json" },
+    "body": "{\"status\":\"FAIL\"}"
+  },
+  "scope": "draft",
+  "draft": { "method": "POST", "path": "/pay/notify", "priority": 5, "config": { "responses": [ ... ] } }
 }
 ```
 
-### Pattern 2: AND across homogeneous rule lists
+```json
+{
+  "matched": true,
+  "endpointId": "...",
+  "branchId": "fail",
+  "defaultBranch": false,
+  "attribution": { "...": "AttributionPayload" },
+  "warnings": ["log_seed_missing_body"]
+}
+```
 
-**What:** Query/Header already AND all rows; `JSON_ASSERT` AND-evaluates assert rows the same way. Empty assert list → save-time reject (not runtime “always true”).
-**When to use:** Multi-condition body intent without inventing OR groups (out of scope).
-**Trade-offs:** Simple mental model; cannot express OR without multiple branches (existing product pattern).
+**Scopes:**
+- `live` — match against `RouteRegistry.current()` (all enabled endpoints); useful from logs page later.
+- `draft` — match **only** the drawer’s unsaved endpoint (ignore other routes for branch selection clarity); still use real `BranchSelector` / `BodyMatcher`.
+- `endpoint` — optional: live table but constrain candidates to one saved `endpointId` (edit mode after save).
 
-### Pattern 3: Engine tests as semantic source of truth
+Prefer **draft-first** inside EndpointDrawer so editors see branch hits before Save.
 
-**What:** `BodyMatcherTest` operator matrix (null / missing / `[]` / `{}` / `""` / scalars) defines behavior; UI `matchingHelp.ts` documents it; Vitest checks help presence, not engine truth.
-**When to use:** Any UI copy that risks drifting from matchers.
-**Trade-offs:** Manual sync checklist; no codegen in v2.1.
+### Pattern 2: OR-of-AND assert groups (additive, not boolean AST)
 
-### Pattern 4: Fail soft at runtime, fail loud at save
+**What:** Extend `JSON_ASSERT` evaluation from flat AND-fold to:
 
-**What:** Non-JSON body, bad JsonPath, ambiguous CONTAINS → branch miss (no 500). Invalid asserts on admin save → ProblemDetail with `asserts[i]` pointer.
-**When to use:** Shared mock plane must never crash callers; config errors belong on control plane.
-**Trade-offs:** Misconfigured asserts look like “default branch hit” unless attribution/help guides the user.
+```
+match ⇔ ∃ group ∈ groups: ∀ assert ∈ group: evalOne(assert)
+```
+
+Keep `evalOne` / op matrix frozen from Phase 13. No NOT-of-group, no nested OR/AND trees in v2.2.
+
+**Wire model (recommended):**
+
+```java
+// BodyRule — additive field; schemaVersion stays 1
+record BodyRule(
+    BodyMatchType type,
+    String value,
+    JsonSemanticMode semanticMode,
+    List<BodyAssert> asserts,           // legacy = single AND group
+    List<List<BodyAssert>> assertGroups // NEW; when non-empty, wins over asserts
+) {}
+```
+
+**Engine rule:**
+1. If `assertGroups != null && !assertGroups.isEmpty()` → OR across groups (skip empty groups as soft-miss for that group).
+2. Else if `asserts` present → current AND-fold (v2.1 compat).
+3. Empty / null → soft miss (unchanged).
+
+**Validator:**
+- Cap total asserts across all groups (reuse `MAX_ASSERTS = 32` or raise slightly, e.g. 32 total / 8 groups).
+- Each non-empty group validated with same per-assert rules as today.
+- Reject `assertGroups` with zero non-empty groups when type is `JSON_ASSERT`.
+
+**UI:** MatchingRuleFields gains “添加 OR 组”; within each group keep existing AND row editor. Summaries: `组1: a && b  或  组2: c`.
+
+**Attribution:** `body json_assert (path op && ...) || (path op && ...)`.
+
+**IMEX:** additive field; old runtimes that fail-loud on unknown body types already exist — unknown *fields* on BodyRule are typically ignored by Jackson unless FAIL_ON_UNKNOWN; confirm deserializer: if unknown properties ignored, **document** that older servers silently drop OR groups (same class of risk as any additive field). Prefer keep `schemaVersion` 1 + docs note (mirror COMPAT pattern); optional fail-loud only if project chooses stricter IMEX later.
+
+### Pattern 3: Drawer IA without blocking on engine
+
+**What:** Phase 17 restructures EndpointDrawer into scannable Matching / Responses / Faults sections and mounts an empty or stub Try-match panel (layout + copy only). Wire APIs in Phase 18; OR in Phase 19.
+
+**When:** Locked delivery order — IA first so try-match has a stable home and MatchingRuleFields is not mid-move when OR UI lands.
+
+**Trade-offs:** Stub panel temporarily non-functional — acceptable if labeled; avoids thrashing drawer layout twice.
+
+### Pattern 4: Log seed → sample form (not live send)
+
+**What:** User picks recent log row → UI fills TryMatch sample fields from available data → user clicks “试匹配” → admin dry-run. Never `fetch(mockPort + path)`.
+
+**Why:** PROJECT out-of-scope “真发”; dual-plane CORS/cookies/faults would confuse “match only” debugging.
 
 ## Data Flow
 
-### Request Flow (unchanged skeleton; body eval extended)
+### Try-match (paste)
 
 ```
-Mock HTTP request
+User pastes method/path/query/headers/body in TryMatchPanel
     ↓
-Dispatch → MatchRequest + BodySnapshot
+POST /api/endpoints/try-match { sample, scope:draft, draft: formConfig }
     ↓
-RoutingTable → endpoint match → BranchSelector
+TryMatchService → BodySnapshot from sample.body
     ↓
-QueryMatcher ∧ HeaderMatcher ∧ BodyMatcher
-    ↓                              ↓
-                         JSON_ASSERT: ∀ assert
-                           JsonPath.read(path) → op(result, value?)
+EndpointIndexer.toIndexed(draft) → ephemeral RoutingTable(List.of(ep), emptyFallback)
     ↓
-Winner branch → render → faults → response
+matchContext → BranchSelector → BodyMatcher
     ↓
-AttributionBuilder (matchedBodyRule summary includes assert chain)
+AttributionBuilder.build(context, matchRequest)
+    ↓
+TryMatchResponse → panel highlights winning branchId (no DB write)
 ```
 
-### Config save flow (v2.1)
+### Try-match (log seed)
 
 ```
-MatchingRuleFields (asserts Form.List)
-    ↓ buildBodyRule(mode, value, asserts?)
-Admin API BodyRule JSON
-    ↓ BranchConfigValidator (path/op/value rules)
-Persist endpoint config JSON (JPA)
-    ↓ RouteRegistry.rebuild
-IndexedBranch.bodyRule → live on next request (no restart)
+GET /api/logs?endpointId=&size=1  (or GET /api/logs/{id})
+    ↓
+Map method/path [+ snapshot if present] into sample form
+    ↓
+(same dry-run path as paste)
+```
+
+### Live dispatch (unchanged)
+
+```
+Mock plane request → MatchRequest → RoutingTable → Attribution → RequestLogWriter
+```
+
+### OR assert save path
+
+```
+MatchingRuleFields assertGroups → buildBodyRule → PUT endpoint
+    ↓
+BranchConfigValidator → JPA JSON → RouteRegistry.rebuild
+    ↓
+BodyMatcher.jsonAssert uses groups on next mock/try-match call
 ```
 
 ### Key Data Flows
 
-1. **Path-assert configure → live hit:** UI `JSON_ASSERT` → validated save → snapshot rebuild → `BodyMatcher` AND-eval → branch status/body.
-2. **Legacy load + optional convert:** Stored `JSON_PATH` loads into form as legacy mode; convert button rewrites form to one `NOT_EMPTY` assert → next save persists `JSON_ASSERT` (engine never auto-migrates).
-3. **IMEX round-trip:** `schemaVersion` 1 package may carry `asserts`; older runtimes that lack the enum fail deserialize/import clearly — document, do not bump version.
-4. **Attribution:** Logs show human-readable `body json_assert $.items EMPTY && $.id EQ` for debugging misses/hits.
-
-## New vs Modified (explicit)
-
-### New components / files
-
-| Artifact | Role |
-|----------|------|
-| `JsonAssertOp` | EXISTS / NOT_EXISTS / EMPTY / NOT_EMPTY / EQ / CONTAINS / REGEX |
-| `MockConfig.BodyAssert` | Assert row record |
-| `matchingHelp.ts` | Collapsible docs + operator tooltips |
-| `matchSummaries.ts` | Chinese per-row summaries (Q/H/Body) |
-| `BodyRuleJsonAssertSerdeTest` | Jackson round-trip + legacy null asserts |
-| Assert UI inside `BodyRuleFields` | Form.List path/op/value |
-| Dispatch IT cases | ≥2 JSON_ASSERT hit/miss paths |
-
-### Modified components / files
-
-| Artifact | Change |
-|----------|--------|
-| `BodyMatchType` | Add `JSON_ASSERT` |
-| `MockConfig.BodyRule` | Add `asserts`; update all `new BodyRule(...)` call sites |
-| `BodyMatcher` | Implement `jsonAssert`; leave `jsonPath` untouched |
-| `BodyMatcherTest` | Full op matrix |
-| `BranchConfigValidator` | Assert list validation |
-| `AttributionBuilder` | Assert-aware summary |
-| `GlobalExceptionHandler` / validation exception | Pointer/index for `asserts[i]` (reuse IMEX-style `errors[]` if needed) |
-| `endpoints.ts` | Types + optional `asserts` |
-| `MatchingRuleFields.tsx` | Mode, asserts, Q/H polish, help Collapse |
-| `EndpointDrawer.tsx` | Pass asserts through mappers |
-| OpenAPI/IMEX tests | Ctor fallout only; no schemaVersion bump |
-
-### Explicitly untouched
-
-- Dual-port connectors, `RoutingTable` publish mechanics
-- `QueryMatcher` / `HeaderMatcher` evaluation logic (UI-only polish)
-- Forced Flyway rewrite of historical `JSON_PATH`
-- EndpointDrawer information architecture / try-match panel
-- OpenAPI importer emitting `JSON_ASSERT`
+1. **Draft dry-run:** form state → admin API → ephemeral index → attribution (no persist).
+2. **Live dry-run:** sample → current RoutingTable (multi-endpoint scoring) → attribution.
+3. **OR persist:** assertGroups → validator → snapshot → BodyMatcher + AttributionBuilder + call logs thereafter.
+4. **Log seed:** request_log → sample fields → dry-run (completeness depends on snapshot enrichment).
 
 ## Scaling Considerations
 
 | Scale | Architecture Adjustments |
 |-------|--------------------------|
-| Team shared mock (typical) | Current design fine; assert lists small (≤ tens of rows) |
-| Very large assert lists | Prefer branching over huge AND lists; optional save-time max length later |
-| High RPS mock traffic | JsonPath per assert is the cost center — keep AND short-circuit; avoid pre-parsing whole body twice beyond existing snapshot |
+| Team LAN / dozens of endpoints | Current in-memory RoutingTable + admin dry-run is fine; try-match is O(endpoints) like live match |
+| Large body pastes | Cap sample body size (align with BodyRule 1MB / RequestBodyReader limits); reject oversized with ProblemDetail |
+| High log volume + snapshots | Truncate body (existing truncation flags); retention limit already on writer; snapshot increases row size — keep bound |
 
 ### Scaling Priorities
 
-1. **First bottleneck:** Per-request Jayway evaluation × assert count — short-circuit on first false; reuse `BodySnapshot.decodedText()`.
-2. **Second bottleneck:** Help/UI complexity — keep help module data-driven; do not grow EndpointDrawer scope.
+1. **First bottleneck:** Draft indexer correctness vs live rebuild (semantic drift) — extract shared code early in Phase 18.
+2. **Second bottleneck:** Log snapshot storage growth — truncate + retention; do not store response bodies.
 
 ## Anti-Patterns
 
-### Anti-Pattern 1: Flyway rewrite of `JSON_PATH` → `JSON_ASSERT`
+### Anti-Pattern 1: Try-match via mock-plane HTTP
 
-**What people do:** Migrate all rows to `NOT_EMPTY` in DB.
-**Why it's wrong:** Spec forbids forced rewrite; `EXISTS` ≠ legacy non-empty; silent semantic drift.
-**Do this instead:** Keep `JSON_PATH` in engine; optional UI convert only.
+**What people do:** Panel `fetch`es `http://localhost:mockPort/...` “to be realistic.”
+**Why it's wrong:** Triggers faults/delays/scripts; pollutes call logs; CORS/dual-port pain; contradicts “no 真发.”
+**Do this instead:** Admin `try-match` over `matchContext` only.
 
-### Anti-Pattern 2: UI-only asserts without engine discriminant
+### Anti-Pattern 2: Client-side reimplementation of matchers
 
-**What people do:** Encode asserts as special JSONPath strings or templates.
-**Why it's wrong:** Opaque, unvalidatable, breaks IMEX clarity.
-**Do this instead:** First-class `JSON_ASSERT` + `asserts[]` on `BodyRule`.
+**What people do:** Port JsonPath/assert logic to TypeScript for instant feedback.
+**Why it's wrong:** Op matrix / soft-miss / REGEX-find semantics will drift from `BodyMatcherTest`.
+**Do this instead:** Always server dry-run; debounce UI calls.
 
-### Anti-Pattern 3: Building UI before engine op matrix
+### Anti-Pattern 3: Full boolean expression AST for MATCH-F03
 
-**What people do:** Ship form + help, then discover REGEX/EMPTY edge cases.
-**Why it's wrong:** Help and tooltips must match `BodyMatcherTest`; rework thrash.
-**Do this instead:** Domain → BodyMatcher + tests → validation → attribution → UI.
+**What people do:** Nest AND/OR/NOT trees in config JSON.
+**Why it's wrong:** Validator/UI/IMEX/attribution explode; out of v2.2 scope.
+**Do this instead:** OR across groups, AND within; freeze Phase 13 ops.
 
-### Anti-Pattern 4: Runtime 500 on bad JsonPath
+### Anti-Pattern 4: Claiming “log replay” without request snapshot
 
-**What people do:** Throw from matcher into dispatch.
-**Why it's wrong:** Breaks mock plane stability; callers expect miss or default branch.
-**Do this instead:** Catch → no-match; validate paths at save where feasible.
+**What people do:** Seed only method/path and call it replay.
+**Why it's wrong:** Body/query/header rules silently “match” with empty dimensions or confuse users.
+**Do this instead:** Either add snapshot fields or explicit UI warnings + partial-seed labels (`warnings[]`).
+
+### Anti-Pattern 5: OR engine before Drawer IA / try-match
+
+**What people do:** Ship BodyMatcher OR first because “backend is ready.”
+**Why it's wrong:** Violates locked delivery order; OR UI needs Matching Studio layout; try-match should validate AND before introducing OR attribution strings.
+**Do this instead:** Phases 17 → 18 → 19 as below.
 
 ## Integration Points
 
@@ -249,44 +319,63 @@ IndexedBranch.bodyRule → live on next request (no restart)
 
 | Boundary | Communication | Notes |
 |----------|---------------|-------|
-| MatchingRuleFields ↔ admin API | `BodyRule` JSON | Additive `asserts`; whole-body modes keep `value` |
-| Admin API ↔ validator | `BranchConfigValidator` | Reject empty asserts, blank path, missing value for EQ/CONTAINS/REGEX; regex ≤ 512 |
-| Validator ↔ client | ProblemDetail | Prefer path `responses[n].bodyRule.asserts[i].…` or `errors[]` like IMEX |
-| Persist ↔ RouteRegistry | Config JSON → `IndexedBranch` | No new snapshot type; rebuild already refreshes body rules |
-| BranchSelector ↔ BodyMatcher | Direct static call | Single new switch arm; Query/Header unchanged |
-| BodyMatcher ↔ Jayway JsonPath | Library | Already used by `JSON_PATH`; assert ops share `JsonPath.read` |
-| BodyMatcher ↔ AttributionBuilder | Summary string only | Best-effort assert index on miss is optional, not a blocker |
-| IMEX ↔ BodyRule | schemaVersion 1 additive | Document older runtime failure; no version bump |
-| Help module ↔ engine | Human sync | Checklist against `BodyMatcherTest` matrix |
+| TryMatchService ↔ RoutingTable | Direct Java call | Prefer package-visible indexer helper |
+| TryMatchService ↔ AttributionBuilder | Static reuse | Same payload shape as logs |
+| EndpointDrawer ↔ TryMatchPanel | Props: draft config, endpointId, open | Panel reads form values; does not own save |
+| TryMatchPanel ↔ RequestLog API | List/filter by endpointId | Seed only; dry-run separate |
+| BodyMatcher ↔ BranchConfigValidator | Shared limits / empty rules | Keep MAX_ASSERTS in sync |
+| IMEX ↔ BodyRule.assertGroups | Additive JSON | Document older-server drop risk |
 
 ### External Services
 
 | Service | Integration Pattern | Notes |
 |---------|---------------------|-------|
-| Jayway JsonPath | In-process in `BodyMatcher` | Path syntax errors → no-match |
-| Jackson 3 | EQ tree equality; wire serde | `EQ` value = JSON text fragment |
-| Ant Design Form.List | Assert / Q/H rows | Value field hidden when op needs none |
+| None new | — | Jayway JsonPath / Jackson already in BodyMatcher |
 
-## Suggested Build Order
+## Suggested Build Order (Phases from 17)
 
-Dependency-aware waves (engine before UI):
+Locked product order: **Drawer IA → try-match → OR**. Map to roadmap phases:
 
-1. **Domain + serde** — `JsonAssertOp`, `BodyAssert`, `BodyMatchType.JSON_ASSERT`, `BodyRule.asserts`, fix all constructors, Jackson round-trip + legacy `asserts == null`.
-2. **Engine** — `BodyMatcher` `JSON_ASSERT` evaluation + full `BodyMatcherTest` op matrix; legacy `JSON_PATH` regression.
-3. **Admin validation** — `BranchConfigValidator` + ProblemDetail / field pointers for `asserts[i]`.
-4. **Attribution** — `AttributionBuilder.summarizeBodyRule` assert summary.
-5. **Frontend types/mappers** — `endpoints.ts`, `buildBodyRule` / `bodyRuleToForm` (+ asserts), `matchSummaries.ts`.
-6. **Body UI + help** — assert Form.List, mode switch, `matchingHelp.ts`, legacy `JSON_PATH` presentation + convert→`NOT_EMPTY`, EndpointDrawer wire-up + Vitest.
-7. **Query/Header polish** — compact rows, quick-add, Chinese summaries, value hide for PRESENT/ABSENT.
-8. **Integration harden** — `BranchDispatchIT` (≥2 JSON_ASSERT cases), IMEX/OpenAPI ctor fallout only, green suite.
+| Phase | Name | Goal | New | Modified | Depends on |
+|-------|------|------|-----|----------|------------|
+| **17** | Matching Studio Drawer IA | Reorganize EndpointDrawer into scannable Matching / Responses / Faults; mount Try-match **shell** (disabled or “即将推出”); no engine/API contracts required | `TryMatchPanel` stub | `EndpointDrawer`, possibly section split components | — |
+| **18** | Try-match / dry-run | Admin try-match API + service; paste sample; log seed; draft + live/endpoint scopes; panel wired; Vitest + MockMvc/IT | `TryMatchController/Service/DTOs`, client `tryMatch.ts`, real `TryMatchPanel` | Extract `EndpointIndexer` from `RouteRegistry`; optional `RequestLog` snapshot + API; `AttributionBuilder` only if response needs extra fields | Phase 17 layout |
+| **19** | OR assert groups | Engine OR-of-AND; validator; attribution string; MatchingRuleFields groups UI; help/summaries; IMEX round-trip IT | — | `BodyMatcher`, `MockConfig.BodyRule`, `BranchConfigValidator`, `AttributionBuilder`, `MatchingRuleFields`, `matchingHelp` / `matchSummaries`, endpoints types | Phase 18 (try-match proves group hits in panel) |
+| **20** *(optional closeout)* | Matching Studio verification | Playwright journey: edit asserts → try-match → save → mock hit; OR IMEX compat; docs | E2E specs | Docs / REQUIREMENTS traceability | 17–19 |
+
+**Within-phase sequencing tips:**
+
+- **17:** Split drawer sections first; keep `MatchingRuleFields` API stable; stub panel props only.
+- **18:** (1) extract indexer + unit-test parity with rebuild, (2) try-match API against live table, (3) draft scope, (4) log seed + snapshot decision, (5) wire UI + highlight `branchId`.
+- **19:** (1) BodyMatcher + BodyMatcherTest matrix for OR, (2) validator, (3) attribution, (4) UI groups, (5) try-match panel shows OR summary without API shape change.
+
+**Do not** start Phase 19 engine work in parallel with 17 if it forces MatchingRuleFields form-model churn during IA moves — OR form model (`assertGroups`) should land after the drawer’s Matching section is stable.
+
+## Confidence Assessment
+
+| Area | Confidence | Notes |
+|------|------------|-------|
+| Try-match over `matchContext` | HIGH | `RoutingTable.matchContext` + `MatchRequest` already exist |
+| No mock-plane send | HIGH | PROJECT lock + dual-port design |
+| Log replay gap | HIGH | `RequestLog` source confirms no body/query/headers |
+| OR-of-AND additive model | HIGH | Fits current flat `asserts` AND-fold; mirrors WireMock/Mockoon “group” mental model without AST |
+| Draft indexer extraction | MEDIUM-HIGH | `RouteRegistry.toIndexedEndpoint` is private today — extract is mechanical but must preserve skip rules (no responses / all disabled) |
+| schemaVersion stay 1 | MEDIUM | Consistent with v2.1 additive approach; confirm Jackson unknown-property policy for older servers |
+
+## Gaps / Decisions for Discuss-Phase
+
+- Exact try-match path: `/api/endpoints/try-match` vs `/api/match/try` vs nested `/{id}/try-match`.
+- Whether Phase 18 **must** ship request snapshot Flyway or accept partial seed + warnings.
+- Max OR groups / per-group assert caps.
+- Whether draft try-match should score against **only** the draft endpoint or also show “would lose to higher-priority sibling” (needs live table + draft overlay — richer; defer unless discuss asks).
 
 ## Sources
 
-- `docs/superpowers/specs/2026-07-29-matching-ux-json-asserts-design.md`
-- `docs/superpowers/plans/2026-07-29-matching-ux-json-asserts.md`
-- Code: `BodyMatcher`, `BodyMatchType`, `MockConfig.BodyRule`, `BranchSelector`, `RouteRegistry`, `BranchConfigValidator`, `AttributionBuilder`, `GlobalExceptionHandler`, `MatchingRuleFields.tsx`, `endpoints.ts`
-- `.planning/PROJECT.md` — v2.1 milestone scope and decisions
+- Shipped code: `BodyMatcher`, `BranchSelector`, `RoutingTable`, `RouteRegistry`, `AttributionBuilder`, `BranchConfigValidator`, `RequestLog` / `CallLogEvent`, `MockDispatchFilter`, `EndpointDrawer`, `MatchingRuleFields`
+- `.planning/PROJECT.md` — v2.2 Matching Studio goals, delivery order, out-of-scope
+- `.planning/STATE.md` — phases continue from 17; locks for try-match / OR
+- Prior `.planning/research/ARCHITECTURE.md` (v2.1 JSON_ASSERT) — superseded for milestone scope by this file
 
 ---
-*Architecture research for: mock-board v2.1 JSON_ASSERT + MatchingRuleFields integration*
-*Researched: 2026-07-29*
+*Architecture research for: mock-board v2.2 Matching Studio*
+*Researched: 2026-07-30*
