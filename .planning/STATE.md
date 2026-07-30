@@ -5,8 +5,8 @@ milestone_name: Matching UX + JSON Body Asserts
 current_phase: 16
 current_phase_name: Compatibility + Verification Closeout
 status: executing
-stopped_at: Completed 16-02-PLAN.md
-last_updated: "2026-07-30T08:28:33.693Z"
+stopped_at: Completed 16-03-PLAN.md
+last_updated: "2026-07-30T08:35:05.475Z"
 last_activity: 2026-07-30
 last_activity_desc: Phase 15 complete, transitioned to Phase 16
 progress:
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-07-29)
 ## Current Position
 
 Phase: 16 of 16 (Compatibility + Verification Closeout)
-Plan: Not started
+Plan: 3 of 4
 Status: Ready to execute
 Last activity: 2026-07-30 — Phase 15 complete, transitioned to Phase 16
 
@@ -83,6 +83,8 @@ Phase 13-03 execution (2026-07-29):
 - [Phase 15]: 15-04: Lock D-10 omit-value via Vitest only — no buildQueryRules/buildHeaderRules production changes — D-10 / Pitfall 5 — tests lock contract without mapper cleanup
 - [Phase 15]: 15-04: Prefer filtered MatchingRuleFields + matchSummaries suites over full npm test — Host worker stability; plan verify scope
 - [Phase 16]: D-09: Fix only update spy mock shape — reuse editEndpointWithAssert; no EndpointDrawer/API redesign — Create vs Update asymmetry; minimal hygiene for COMPAT-02 gate E
+- [Phase 16]: D-04 docs are primary older-runtime COMPAT-01 deliverable; no simulator (D-05)
+- [Phase 16]: Document ignoreUnknown keys on MockConfig vs fail-loud unknown BodyMatchType enums
 
 ### Deferred Items
 
@@ -125,6 +127,6 @@ Items carried from v2.0 close (2026-07-29):
 
 ## Session
 
-**Last session:** 2026-07-30T08:28:33.391Z
-**Stopped at:** Completed 16-02-PLAN.md
+**Last session:** 2026-07-30T08:34:35.855Z
+**Stopped at:** Completed 16-03-PLAN.md
 **Resume file:** None
