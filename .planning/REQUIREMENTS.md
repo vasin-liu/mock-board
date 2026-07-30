@@ -18,7 +18,7 @@ Requirements for this milestone. Each maps to roadmap phases (starting at Phase 
 ### Body UI (BODY)
 
 - [ ] **BODY-01**: User can choose Whole body vs Path asserts and edit assert rows (path, op, value field shown only when op needs it)
-- [ ] **BODY-02**: User sees a stable Chinese human-readable summary per assert row
+- [x] **BODY-02**: User sees a stable Chinese human-readable summary per assert row
 - [ ] **BODY-03**: User can optionally convert a loaded legacy `JSON_PATH` rule into `JSON_ASSERT` with a single `NOT_EMPTY` row
 
 ### Query / Header UX (QH)
@@ -30,7 +30,7 @@ Requirements for this milestone. Each maps to roadmap phases (starting at Phase 
 ### In-editor help (HELP)
 
 - [ ] **HELP-01**: User can expand/collapse「匹配规则说明」on Query / Header / Body tabs (collapsed by default)
-- [ ] **HELP-02**: User sees per-operator (and Query/Header type) tooltips with definition + one positive and one negative example; help copy stays aligned with the `BodyMatcherTest` op matrix
+- [x] **HELP-02**: User sees per-operator (and Query/Header type) tooltips with definition + one positive and one negative example; help copy stays aligned with the `BodyMatcherTest` op matrix
 
 ### Compatibility & verification (COMPAT)
 
@@ -77,13 +77,13 @@ Which phases cover which requirements. Updated during roadmap creation.
 | ASSERT-03 | Phase 13 | Complete |
 | ASSERT-04 | Phase 13 | Complete |
 | BODY-01 | Phase 14 | Pending |
-| BODY-02 | Phase 14 | Pending |
+| BODY-02 | Phase 14 | Complete |
 | BODY-03 | Phase 14 | Pending |
 | QH-01 | Phase 15 | Pending |
 | QH-02 | Phase 15 | Pending |
 | QH-03 | Phase 15 | Pending |
 | HELP-01 | Phase 14 | Pending |
-| HELP-02 | Phase 14 | Pending |
+| HELP-02 | Phase 14 | Complete |
 | COMPAT-01 | Phase 16 | Pending |
 | COMPAT-02 | Phase 16 | Pending |
 
