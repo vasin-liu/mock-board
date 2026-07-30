@@ -1,4 +1,4 @@
-import type { JsonAssertOp } from '../api/endpoints'
+import type { HeaderMatchType, JsonAssertOp, QueryMatchType } from '../api/endpoints'
 
 const OP_VERB: Record<JsonAssertOp, string> = {
   EXISTS: '存在',
@@ -8,6 +8,15 @@ const OP_VERB: Record<JsonAssertOp, string> = {
   EQ: '等于',
   CONTAINS: '包含',
   REGEX: '正则',
+}
+
+/** Locked D-07 Q/H summary verbs — separate from matchingHelp shortLabels (精确 ≠ 精确值). */
+type NamedMatchType = QueryMatchType | HeaderMatchType
+
+type NamedMatchRow = {
+  name?: string
+  type?: NamedMatchType
+  value?: string
 }
 
 const PREVIEW_MAX = 24
@@ -47,4 +56,42 @@ export function summarizeBodyAssert(row: {
     return `${path} ${verb} ${preview}`
   }
   return `${path} ${verb}`
+}
+
+/**
+ * Chinese Query/Header per-row summary (QH-03 / D-07).
+ * Blank name → （请填写名称）; EXACT uses 精确 (not Body 等于 / Select 精确值);
+ * REGEX bare truncated pattern; PRESENT/ABSENT verb only.
+ */
+function summarizeNamedMatchRule(scope: 'query' | 'header', row: NamedMatchRow): string {
+  if (!row.name?.trim()) {
+    return '（请填写名称）'
+  }
+  const prefix = `${scope}.${row.name.trim()}`
+  const type = row.type ?? 'EXACT'
+  switch (type) {
+    case 'PRESENT':
+      return `${prefix} 存在`
+    case 'ABSENT':
+      return `${prefix} 不存在`
+    case 'REGEX':
+      return row.value
+        ? `${prefix} 正则 ${truncatePreview(row.value)}`
+        : `${prefix} 正则`
+    case 'EXACT':
+    default:
+      return row.value
+        ? `${prefix} 精确 = "${truncatePreview(row.value)}"`
+        : `${prefix} 精确`
+  }
+}
+
+/** Query rule summary: `query.{name} {verb}[…]` (QH-03 / D-07). */
+export function summarizeQueryRule(row: NamedMatchRow): string {
+  return summarizeNamedMatchRule('query', row)
+}
+
+/** Header rule summary: `header.{name} {verb}[…]` (QH-03 / D-07). */
+export function summarizeHeaderRule(row: NamedMatchRow): string {
+  return summarizeNamedMatchRule('header', row)
 }
