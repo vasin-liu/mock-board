@@ -43,8 +43,8 @@ created: 2026-07-30
 |---------|------|------|--------|----------|-------------------|--------|
 | 17-01-T1 | 17-01 | Task 1 | STUDIO-01 | Sticky identity strip + live method/path (D-03) | `cd mock-board-ui; npx tsc -p tsconfig.app.json --noEmit` | ⬜ pending |
 | 17-01-T2 | 17-01 | Task 2 | STUDIO-01 | Studio Tabs chrome + branch rail + reset to 匹配 (D-01, D-02) | `cd mock-board-ui; npx tsc -p tsconfig.app.json --noEmit` | ⬜ pending |
-| 17-02-T1 | 17-02 | Task 1 | STUDIO-02 | Matching tab compose MatchingRuleFields only (D-04, D-06) | `cd mock-board-ui; npx vitest run --maxWorkers=1 --pool=threads src/components/MatchingRuleFields.test.tsx` | ⬜ pending |
-| 17-02-T2 | 17-02 | Task 2 | STUDIO-02 | Responses/Faults ownership + Alert reword + 响应 reminder (D-04, D-05) | `cd mock-board-ui; npx tsc -p tsconfig.app.json --noEmit` | ⬜ pending |
+| 17-02-T1 | 17-02 | Task 1 | STUDIO-02 | Matching tab compose MatchingRuleFields only (D-04, D-06) | `cd mock-board-ui; npx vitest run --maxWorkers=1 --pool=threads src/components/MatchingRuleFields.test.tsx` | ✅ pass |
+| 17-02-T2 | 17-02 | Task 2 | STUDIO-02 | Responses/Faults ownership + Alert reword + 响应 reminder (D-04, D-05) | `cd mock-board-ui; npx tsc -p tsconfig.app.json --noEmit` | ✅ pass |
 | 17-03-T1 | 17-03 | Task 1 | STUDIO-03 | Create TryMatchPanel once + wire 试匹配 (D-08, D-09) | `cd mock-board-ui; npx vitest run --maxWorkers=1 --pool=threads src/components/TryMatchPanel.test.tsx` | ⬜ pending |
 | 17-03-T2 | 17-03 | Task 2 | STUDIO-01 | openStudioTab + migrate delay/fault/script suites (D-10) | `cd mock-board-ui; npx vitest run --maxWorkers=1 --pool=threads src/components/EndpointDrawer.test.tsx` | ⬜ pending |
 | 17-03-T3 | 17-03 | Task 3 | STUDIO-01, STUDIO-02, STUDIO-03 | D-10 STUDIO describe + MatchingRuleFields gate | `cd mock-board-ui; npx vitest run --maxWorkers=1 --pool=threads src/components/EndpointDrawer.test.tsx src/components/MatchingRuleFields.test.tsx src/components/TryMatchPanel.test.tsx` | ⬜ pending |

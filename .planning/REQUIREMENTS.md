@@ -9,7 +9,7 @@
 ### Drawer IA (STUDIO)
 
 - [x] **STUDIO-01**: User can scan Matching / Responses / Faults (and branch list) in a reorganized EndpointDrawer without hunting through a single long scroll for primary matching controls
-- [ ] **STUDIO-02**: Matching tab preserves v2.1 MatchingRuleFields behaviors (compact Q/H, body path asserts, help/tooltips, legacy convert) with existing Vitest gates still green
+- [x] **STUDIO-02**: Matching tab preserves v2.1 MatchingRuleFields behaviors (compact Q/H, body path asserts, help/tooltips, legacy convert) with existing Vitest gates still green
 - [ ] **STUDIO-03**: EndpointDrawer includes a dedicated Try-match area/panel shell integrated into the Matching Studio layout (ready for dry-run wiring)
 
 ### Try-match (TRY)
@@ -63,7 +63,7 @@ Deferred beyond v2.2.
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | STUDIO-01 | Phase 17 | Complete |
-| STUDIO-02 | Phase 17 | Pending |
+| STUDIO-02 | Phase 17 | Complete |
 | STUDIO-03 | Phase 17 | Pending |
 | TRY-01 | Phase 18 | Pending |
 | TRY-02 | Phase 18 | Pending |

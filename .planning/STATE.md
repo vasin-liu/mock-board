@@ -5,16 +5,16 @@ milestone_name: Matching Studio
 current_phase: 17
 current_phase_name: matching-studio-drawer-ia
 status: executing
-stopped_at: Completed 17-01-PLAN.md
-last_updated: "2026-07-30T15:53:09.660Z"
+stopped_at: Completed 17-02-PLAN.md
+last_updated: "2026-07-30T16:08:29.117Z"
 last_activity: 2026-07-30
 last_activity_desc: Phase 17 execution started
 progress:
   total_phases: 3
   completed_phases: 0
   total_plans: 3
-  completed_plans: 1
-  percent: 0
+  completed_plans: 2
+  percent: 67
 ---
 
 # Project State
@@ -29,11 +29,11 @@ See: .planning/PROJECT.md (updated 2026-07-30)
 ## Current Position
 
 Phase: 17 (matching-studio-drawer-ia) — EXECUTING
-Plan: 2 of 3
+Plan: 3 of 3
 Status: Ready to execute
-Last activity: 2026-07-30 — Phase 17 execution started
+Last activity: 2026-07-30 — Completed 17-02 field ownership split
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [███████░░░] 67%
 
 ## Accumulated Context
 
@@ -59,7 +59,8 @@ Phase 17 plan locks (2026-07-30):
 - Prefer in-place Tabs children — no Response/Fault section extracts / mapper moves
 - Wave order: Tabs chrome (01) → field split (02) → TryMatchPanel + D-10 Vitest (03)
 - [Phase 17]: Sticky method/path Form.Items in identity strip (single registration) — D-03 / Pitfall 5 — avoid duplicate Form.Item names
-- [Phase 17]: Field trees temporarily under 匹配; TryMatch Empty stub only — Plan 02 owns split; plan 03 owns TryMatchPanel
+- [Phase 17]: Field ownership split complete (17-02) — MatchingRuleFields under 匹配; Responses/Faults owned; TryMatch Empty stub until plan 03
+- [Phase 17]: In-place Tabs children for Matching/Responses/Faults; FAULT_ALERT references 响应 tab + muted reminder on 响应 — D-04/D-05 LOCKED research — no Response/Fault section modules; Alert continuity after split
 
 ### Deferred Items
 
@@ -80,13 +81,13 @@ Phase 17 plan locks (2026-07-30):
 
 ## Next Actions
 
-1. `/gsd-execute-phase 17` (Matching Studio Drawer IA — 3 plans)
+1. Execute **17-03** (TryMatchPanel shell + EndpointDrawer.test D-10 Vitest)
 2. Then Phase 18 Try-match → Phase 19 OR assert groups
 
 ## Session
 
-**Last session:** 2026-07-30T15:53:09.634Z
-**Stopped at:** Completed 17-01-PLAN.md
+**Last session:** 2026-07-30T16:08:25.883Z
+**Stopped at:** Completed 17-02-PLAN.md
 **Resume file:** None
 
 ## Performance Metrics
@@ -94,3 +95,4 @@ Phase 17 plan locks (2026-07-30):
 | Phase | Plan | Duration | Notes |
 |-------|------|----------|-------|
 | Phase 17 P01 | 12min | 2 tasks | 2 files |
+| Phase 17 P02 | 10 min | 2 tasks | 1 files |

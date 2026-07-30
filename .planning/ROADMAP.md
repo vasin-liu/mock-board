@@ -75,11 +75,11 @@ Phase artifacts: [milestones/v2.1-phases/](milestones/v2.1-phases/)
   3. User sees a dedicated Try-match area/panel shell integrated into the Matching Studio layout (dry-run wiring may still be pending)
   4. Endpoint identity (method/path) remains visible while editing across the reorganized sections
 
-**Plans**: 1/3 plans executed
+**Plans**: 2/3 plans executed
 Plans:
 
 - [x] 17-01-PLAN.md — Tabs chrome + sticky method/path + branch rail (STUDIO-01)
-- [ ] 17-02-PLAN.md — Split Matching/Responses/Faults; MatchingRuleFields compose (STUDIO-02)
+- [x] 17-02-PLAN.md — Split Matching/Responses/Faults; MatchingRuleFields compose (STUDIO-02)
 - [ ] 17-03-PLAN.md — Try-match panel shell + Vitest gates (STUDIO-03 + D-10)
 
 **UI hint**: yes
@@ -132,7 +132,7 @@ Plans:
 | 14. Body Assert UI + In-Editor Help | v2.1 | 4/4 | Complete | 2026-07-30 |
 | 15. Query/Header MatchingRuleFields Polish | v2.1 | 4/4 | Complete | 2026-07-30 |
 | 16. Compatibility + Verification Closeout | v2.1 | 4/4 | Complete | 2026-07-30 |
-| 17. Matching Studio Drawer IA | v2.2 | 1/3 | In Progress|  |
+| 17. Matching Studio Drawer IA | v2.2 | 2/3 | In Progress|  |
 | 18. Try-match / dry-run | v2.2 | 0/? | Not started | - |
 | 19. OR assert groups | v2.2 | 0/? | Not started | - |
 
