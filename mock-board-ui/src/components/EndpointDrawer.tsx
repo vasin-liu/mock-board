@@ -511,6 +511,13 @@ export function EndpointDrawer({
         message.error('存在完全相同的 Header 行')
         return
       }
+      if (branch.bodyTier === 'path_assert') {
+        const hasValidAssert = (branch.bodyAsserts ?? []).some((row) => row.path?.trim())
+        if (!hasValidAssert) {
+          message.error('路径断言模式下至少添加一条有效断言（路径不能为空）')
+          return
+        }
+      }
       if (branch.statusCode === 204 && branch.body?.trim()) {
         message.warning('状态码 204 通常不包含响应体')
       }
