@@ -96,7 +96,7 @@ Sticky identity strip + Ant Design Matching Studio Tabs chrome inside EndpointDr
 
 1. **Task 1 + Task 2: Sticky identity + studio Tabs chrome** - `6fb15c7` (feat)
 
-**Plan metadata:** (pending docs commit)
+**Plan metadata:** `5ed5674` (docs: complete plan)
 
 ## Files Created/Modified
 
