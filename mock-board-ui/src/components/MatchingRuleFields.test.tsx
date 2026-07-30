@@ -374,3 +374,41 @@ describe('QH-01 compact Query/Header rows', () => {
     expect(screen.queryByDisplayValue('stale-qh-value-99')).not.toBeInTheDocument()
   })
 })
+
+describe('QH-02 quick-add presets', () => {
+  it('QH-02: queryRules-quick-exact inserts EXACT row with 精确值 and 期望值', async () => {
+    renderMatching()
+    const user = userEvent.setup()
+    await user.click(screen.getByTestId('queryRules-quick-exact'))
+    expect(await screen.findByPlaceholderText('期望值')).toBeInTheDocument()
+    expect(screen.getByText('精确值')).toBeInTheDocument()
+  })
+
+  it('QH-02: queryRules-quick-present hides value; summary contains 存在', async () => {
+    renderMatching()
+    const user = userEvent.setup()
+    await user.click(screen.getByTestId('queryRules-quick-present'))
+    expect(screen.queryByPlaceholderText('期望值')).not.toBeInTheDocument()
+    expect(screen.queryByPlaceholderText('正则表达式')).not.toBeInTheDocument()
+    await user.type(screen.getByPlaceholderText('参数名'), 'token')
+    expect(await screen.findByText('query.token 存在')).toBeInTheDocument()
+  })
+
+  it('QH-02: headerRules-quick-exact on Header tab', async () => {
+    renderMatching()
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('tab', { name: 'Header' }))
+    expect(screen.getByTestId('headerRules-quick-exact')).toBeInTheDocument()
+    await user.click(screen.getByTestId('headerRules-quick-exact'))
+    expect(await screen.findByPlaceholderText('期望值')).toBeInTheDocument()
+  })
+})
+
+describe('QH-03 under-row Chinese summaries', () => {
+  it('QH-03: locked EXACT summary query.id 精确 = "42"', async () => {
+    renderMatching(false, {
+      queryRules: [{ name: 'id', type: 'EXACT', value: '42' }],
+    })
+    expect(await screen.findByText('query.id 精确 = "42"')).toBeInTheDocument()
+  })
+})
