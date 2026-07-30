@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { summarizeBodyAssert, truncatePreview } from './matchSummaries'
+import {
+  summarizeBodyAssert,
+  summarizeHeaderRule,
+  summarizeQueryRule,
+  truncatePreview,
+} from './matchSummaries'
 
 describe('summarizeBodyAssert (BODY-02 / D-06 / D-07)', () => {
   it('returns blank-path placeholder', () => {
@@ -49,6 +54,62 @@ describe('summarizeBodyAssert (BODY-02 / D-06 / D-07)', () => {
     expect(truncatePreview(long)).toBe('abcdefghijklmnopqrstuvwx…')
     expect(summarizeBodyAssert({ path: '$.x', op: 'EQ', value: long })).toBe(
       '$.x 等于 "abcdefghijklmnopqrstuvwx…"',
+    )
+  })
+})
+
+describe('summarizeQueryRule / summarizeHeaderRule (QH-03)', () => {
+  it('emits locked EXACT exemplar query.id 精确 = "42"', () => {
+    expect(summarizeQueryRule({ name: 'id', type: 'EXACT', value: '42' })).toBe(
+      'query.id 精确 = "42"',
+    )
+  })
+
+  it('emits header PRESENT with 存在 verb', () => {
+    expect(summarizeHeaderRule({ name: 'Authorization', type: 'PRESENT' })).toBe(
+      'header.Authorization 存在',
+    )
+  })
+
+  it('appends REGEX bare truncated pattern', () => {
+    expect(summarizeQueryRule({ name: 'q', type: 'REGEX', value: '^A' })).toBe(
+      'query.q 正则 ^A',
+    )
+  })
+
+  it('returns blank-name placeholder without throwing', () => {
+    expect(summarizeQueryRule({ name: '', type: 'EXACT' })).toBe('（请填写名称）')
+    expect(summarizeQueryRule({ name: '   ', type: 'REGEX' })).toBe('（请填写名称）')
+    expect(summarizeHeaderRule({ type: 'PRESENT' })).toBe('（请填写名称）')
+  })
+
+  it('emits ABSENT verb 不存在', () => {
+    expect(summarizeQueryRule({ name: 'debug', type: 'ABSENT' })).toBe(
+      'query.debug 不存在',
+    )
+  })
+
+  it('omits equals and quotes for empty-value EXACT/REGEX', () => {
+    expect(summarizeQueryRule({ name: 'x', type: 'EXACT', value: '' })).toBe(
+      'query.x 精确',
+    )
+    expect(summarizeQueryRule({ name: 'x', type: 'EXACT' })).toBe('query.x 精确')
+    expect(summarizeQueryRule({ name: 'q', type: 'REGEX', value: '' })).toBe(
+      'query.q 正则',
+    )
+  })
+
+  it('truncates long EXACT value previews at 24 chars', () => {
+    const long = 'abcdefghijklmnopqrstuvwxyz'
+    expect(truncatePreview(long)).toBe('abcdefghijklmnopqrstuvwx…')
+    expect(summarizeQueryRule({ name: 'id', type: 'EXACT', value: long })).toBe(
+      'query.id 精确 = "abcdefghijklmnopqrstuvwx…"',
+    )
+  })
+
+  it('defaults missing type to EXACT', () => {
+    expect(summarizeHeaderRule({ name: 'X-Req', value: '1' })).toBe(
+      'header.X-Req 精确 = "1"',
     )
   })
 })
