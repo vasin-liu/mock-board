@@ -139,15 +139,18 @@ function RuleListFields({
               <Typography.Text type="secondary">{emptyText}</Typography.Text>
             ) : null}
             {fields.map((field) => (
-              <Flex key={field.key} gap={12} align="start" style={{ marginBottom: 12 }}>
+              <Flex key={field.key} gap={12} align="center" style={{ marginBottom: 12 }}>
                 <Form.Item
                   {...field}
                   name={[field.name, 'name']}
-                  label={nameLabel}
                   rules={[{ required: true, message: `请输入${nameLabel}` }]}
                   style={{ flex: 1, marginBottom: 0 }}
                 >
-                  <Input placeholder={nameLabel} disabled={disabled} />
+                  <Input
+                    placeholder={nameLabel}
+                    aria-label={nameLabel}
+                    disabled={disabled}
+                  />
                 </Form.Item>
                 <Form.Item
                   noStyle
@@ -157,20 +160,21 @@ function RuleListFields({
                     return prevRow?.type !== curRow?.type
                   }}
                 >
-                  {({ getFieldValue }) => {
+                  {({ getFieldValue, setFieldValue }) => {
                     const type = getFieldValue([...listName, field.name, 'type']) as
                       | QueryMatchType
                       | undefined
+                    const valuePlaceholder = type === 'REGEX' ? '正则表达式' : '期望值'
                     return (
                       <>
                         <Form.Item
                           {...field}
                           name={[field.name, 'type']}
-                          label="匹配方式"
                           initialValue="EXACT"
                           style={{ width: 140, marginBottom: 0 }}
                         >
                           <Select
+                            placeholder="匹配方式"
                             options={
                               listKey === 'headerRules'
                                 ? HEADER_TYPE_OPTIONS
@@ -178,18 +182,27 @@ function RuleListFields({
                             }
                             optionRender={helpOptionRender}
                             disabled={disabled}
+                            onChange={(nextType: QueryMatchType | HeaderMatchType) => {
+                              if (!needsValueField(nextType)) {
+                                setFieldValue(
+                                  [...listName, field.name, 'value'],
+                                  undefined,
+                                )
+                              }
+                            }}
                           />
                         </Form.Item>
                         {needsValueField(type) ? (
                           <Form.Item
                             {...field}
                             name={[field.name, 'value']}
-                            label="值"
+                            rules={[{ required: true, message: '请输入值' }]}
                             style={{ flex: 1, marginBottom: 0 }}
                           >
                             <Input
                               disabled={disabled}
-                              placeholder={type === 'REGEX' ? '正则表达式' : '期望值'}
+                              placeholder={valuePlaceholder}
+                              aria-label={valuePlaceholder}
                             />
                           </Form.Item>
                         ) : null}
@@ -204,7 +217,6 @@ function RuleListFields({
                   aria-label="删除条件"
                   disabled={disabled}
                   onClick={() => remove(field.name)}
-                  style={{ marginTop: 30 }}
                 />
               </Flex>
             ))}
@@ -231,7 +243,7 @@ export function QueryRuleList(props: Omit<RuleListProps, 'listKey' | 'nameLabel'
       listKey="queryRules"
       nameLabel="参数名"
       helperText="已添加的条件之间为「且」关系；未配置 Query 条件时不按 Query 过滤"
-      emptyText="未添加 Query 条件 — 点击「添加条件」"
+      emptyText="未添加 Query 条件 — 使用上方快捷添加或「添加条件」"
     />
   )
 }
@@ -243,7 +255,7 @@ export function HeaderRuleList(props: Omit<RuleListProps, 'listKey' | 'nameLabel
       listKey="headerRules"
       nameLabel="Header 名"
       helperText="已添加的条件之间为「且」关系；Header 名匹配不区分大小写"
-      emptyText="未添加 Header 条件 — 点击「添加条件」"
+      emptyText="未添加 Header 条件 — 使用上方快捷添加或「添加条件」"
     />
   )
 }
