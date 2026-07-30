@@ -16,7 +16,9 @@ Delivered on top of v1.0 MVP: PostgreSQL deploy path, sandboxed JS responses, ex
 
 **Phase 13 complete (2026-07-29):** `JSON_ASSERT` engine + admin API — 7-op AND-fold, soft miss, ASSERT_VALIDATION ProblemDetail, attribution; legacy `JSON_PATH` unchanged.
 
-**Phase 14 complete (2026-07-30):** Body assert UI + in-editor help — Whole vs Path Segmented, assert rows + Chinese summaries, optional JSON_PATH→NOT_EMPTY convert, per-tab「匹配规则说明」+ op tooltips. Next: Phase 15 Query/Header MatchingRuleFields Polish.
+**Phase 14 complete (2026-07-30):** Body assert UI + in-editor help — Whole vs Path Segmented, assert rows + Chinese summaries, optional JSON_PATH→NOT_EMPTY convert, per-tab「匹配规则说明」+ op tooltips.
+
+**Phase 15 complete (2026-07-30):** Query/Header MatchingRuleFields polish — compact rows, PRESENT/ABSENT hide/clear, quick-add 精确/存在/正则, Chinese summaries. Next: Phase 16 Compatibility + Verification Closeout.
 
 ## Current Milestone: v2.1 Matching UX + JSON Body Asserts
 
