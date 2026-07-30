@@ -124,7 +124,10 @@ const MALFORMED_PRESET_OPTIONS: Array<{ value: MalformedPreset; label: string }>
 ]
 
 const FAULT_ALERT_MESSAGE =
-  '当前已启用扩展故障：保存后 Mock 面不会写出下方的状态码、Header 与 Body（字段仍可编辑，切回「无」后生效）。'
+  '当前已启用扩展故障：保存后 Mock 面不会写出「响应」页签中的状态码、Header 与 Body（字段仍可编辑，切回「无」后生效）。'
+
+const FAULT_RESPONSE_REMINDER =
+  '当前已启用扩展故障：Mock 面不会写出本页签的状态码、Header 与 Body（字段仍可编辑；请到「故障」页签清除后生效）。'
 
 const FAULT_TAG_LABEL: Record<FaultMode, string> = {
   timeout: '超时',
@@ -1050,6 +1053,15 @@ export function EndpointDrawer({
                   <Input placeholder="可选" />
                 </Form.Item>
 
+                {(() => {
+                  const faultMode =
+                    (watchedResponses?.[branchIndex]?.faultMode ?? branch.faultMode) || undefined
+                  const timeoutStyle =
+                    watchedResponses?.[branchIndex]?.timeoutStyle ?? branch.timeoutStyle
+                  const malformedPreset =
+                    watchedResponses?.[branchIndex]?.malformedPreset ?? branch.malformedPreset
+                  const helpId = `fault-help-${branchIndex}`
+                  return (
                 <Tabs
                   data-testid="matching-studio-tabs"
                   activeKey={studioTab}
@@ -1061,315 +1073,10 @@ export function EndpointDrawer({
                       label: '匹配',
                       children: (
                         <div style={{ paddingTop: 8 }}>
-                          {/* Plan 01: temporary — MatchingRuleFields + response/fault remain under 匹配 until plan 02 splits ownership */}
                           <MatchingRuleFields
                             prefix={['responses', branchIndex]}
                             disabled={branch.isDefault}
                           />
-
-                          <Typography.Title level={5} style={{ marginTop: 24 }}>
-                            响应配置
-                          </Typography.Title>
-                          {(() => {
-                  const faultMode =
-                    (watchedResponses?.[branchIndex]?.faultMode ?? branch.faultMode) || undefined
-                  const timeoutStyle =
-                    watchedResponses?.[branchIndex]?.timeoutStyle ?? branch.timeoutStyle
-                  const malformedPreset =
-                    watchedResponses?.[branchIndex]?.malformedPreset ?? branch.malformedPreset
-                  const helpId = `fault-help-${branchIndex}`
-                  return (
-                    <>
-                      <Form.Item
-                        name={['responses', branchIndex, 'faultMode']}
-                        label="故障类型"
-                        getValueFromEvent={(value: FaultMode | '' | null | undefined) =>
-                          value || undefined
-                        }
-                        getValueProps={(value: FaultMode | null | undefined) => ({
-                          value: value ?? '',
-                        })}
-                        style={{ marginBottom: 8 }}
-                      >
-                        <Select
-                          aria-label="故障类型"
-                          aria-describedby={helpId}
-                          options={FAULT_MODE_OPTIONS}
-                          style={{ width: '100%' }}
-                          onChange={(value: FaultMode | '') => {
-                            const mode = value || undefined
-                            const prefix = ['responses', branchIndex] as const
-                            form.setFieldValue([...prefix, 'faultMode'], mode)
-                            if (!mode) {
-                              form.setFieldValue([...prefix, 'timeoutStyle'], undefined)
-                              form.setFieldValue([...prefix, 'malformedPreset'], undefined)
-                            } else if (mode === 'timeout') {
-                              const currentStyle = form.getFieldValue([
-                                ...prefix,
-                                'timeoutStyle',
-                              ]) as TimeoutStyle | undefined
-                              form.setFieldValue(
-                                [...prefix, 'timeoutStyle'],
-                                currentStyle ?? 'close',
-                              )
-                              form.setFieldValue([...prefix, 'malformedPreset'], undefined)
-                            } else if (mode === 'connection_reset') {
-                              form.setFieldValue([...prefix, 'timeoutStyle'], undefined)
-                              form.setFieldValue([...prefix, 'malformedPreset'], undefined)
-                            } else if (mode === 'malformed') {
-                              form.setFieldValue([...prefix, 'timeoutStyle'], undefined)
-                            }
-                          }}
-                        />
-                      </Form.Item>
-                      <Typography.Paragraph
-                        id={helpId}
-                        type="secondary"
-                        style={{ marginTop: 0, marginBottom: 8 }}
-                      >
-                        {faultHelpText(faultMode, timeoutStyle, malformedPreset)}
-                      </Typography.Paragraph>
-                      {faultMode === 'timeout' ? (
-                        <Form.Item
-                          name={['responses', branchIndex, 'timeoutStyle']}
-                          label="超时方式"
-                          rules={[{ required: true, message: '请选择超时方式' }]}
-                          style={{ marginBottom: 8 }}
-                        >
-                          <Radio.Group optionType="button" aria-label="超时方式">
-                            <Radio.Button value="close">断连</Radio.Button>
-                            <Radio.Button value="gateway">网关 504</Radio.Button>
-                          </Radio.Group>
-                        </Form.Item>
-                      ) : null}
-                      {faultMode === 'malformed' ? (
-                        <Form.Item
-                          name={['responses', branchIndex, 'malformedPreset']}
-                          label="畸形预设"
-                          rules={[{ required: true, message: '请选择畸形预设' }]}
-                          style={{ marginBottom: 8 }}
-                        >
-                          <Select
-                            aria-label="畸形预设"
-                            placeholder="请选择畸形预设"
-                            options={MALFORMED_PRESET_OPTIONS}
-                            style={{ width: '100%' }}
-                          />
-                        </Form.Item>
-                      ) : null}
-                      {faultMode ? (
-                        <Alert
-                          type="warning"
-                          showIcon
-                          closable={false}
-                          title={FAULT_ALERT_MESSAGE}
-                          style={{ marginBottom: 8 }}
-                        />
-                      ) : null}
-                    </>
-                  )
-                })()}
-                <Form.Item
-                  name={['responses', branchIndex, 'delayMs']}
-                  label="响应延迟 (ms)"
-                  rules={[
-                    {
-                      validator: async (_, value) => {
-                        const faultMode = form.getFieldValue([
-                          'responses',
-                          branchIndex,
-                          'faultMode',
-                        ]) as FaultMode | undefined
-                        if (faultMode === 'timeout' && (value == null || value === '')) {
-                          throw new Error('超时故障必须设置响应延迟')
-                        }
-                        if (value == null || value === '') {
-                          return
-                        }
-                        if (!Number.isInteger(value)) {
-                          throw new Error('请输入整数毫秒')
-                        }
-                        if (value < 1) {
-                          throw new Error('延迟至少 1 毫秒')
-                        }
-                        if (value > 60_000) {
-                          throw new Error('延迟不能超过 60000 毫秒')
-                        }
-                      },
-                    },
-                  ]}
-                  extra={
-                    (watchedResponses?.[branchIndex]?.faultMode ?? branch.faultMode) === 'timeout'
-                      ? '超时故障必须配置延迟（1–60000 毫秒）；等待后再断连或返回网关 504'
-                      : '保存后 Mock 面按配置等待再返回响应；留空表示无延迟'
-                  }
-                >
-                  <InputNumber
-                    precision={0}
-                    placeholder="例如 500"
-                    style={{ width: '100%' }}
-                    aria-label="响应延迟毫秒"
-                  />
-                </Form.Item>
-                <Flex gap={4} wrap="wrap" style={{ marginTop: -12, marginBottom: 16 }}>
-                  {DELAY_PRESETS.map((ms) => (
-                    <Button
-                      key={ms}
-                      size="small"
-                      aria-label={`设置延迟 ${ms} 毫秒`}
-                      onClick={() =>
-                        form.setFieldValue(['responses', branchIndex, 'delayMs'], ms)
-                      }
-                    >
-                      {ms}
-                    </Button>
-                  ))}
-                  <Button
-                    type="link"
-                    size="small"
-                    aria-label="清除响应延迟"
-                    onClick={() =>
-                      form.setFieldValue(['responses', branchIndex, 'delayMs'], undefined)
-                    }
-                  >
-                    清除延迟
-                  </Button>
-                </Flex>
-                <Form.Item
-                  name={['responses', branchIndex, 'statusCode']}
-                  label="状态码"
-                  rules={[
-                    { required: true, message: '请输入状态码' },
-                    { type: 'number', min: 100, max: 599, message: '状态码需在 100–599 之间' },
-                  ]}
-                >
-                  <InputNumber min={100} max={599} placeholder="200" style={{ width: 120 }} />
-                </Form.Item>
-                <Flex gap={8} wrap="wrap" style={{ marginTop: -12, marginBottom: 16 }}>
-                  {STATUS_PRESETS.map((code) => (
-                    <Button
-                      key={code}
-                      size="small"
-                      onClick={() =>
-                        form.setFieldValue(['responses', branchIndex, 'statusCode'], code)
-                      }
-                    >
-                      {code}
-                    </Button>
-                  ))}
-                </Flex>
-                <Form.Item
-                  name={['responses', branchIndex, 'contentType']}
-                  label="Content-Type"
-                  rules={[
-                    { required: true, message: '请选择或输入 Content-Type' },
-                    {
-                      pattern: /^[\w.+-]+\/[\w.+-]+(\s*;.*)?$/,
-                      message: 'Content-Type 格式无效（应为 type/subtype）',
-                    },
-                  ]}
-                >
-                  <AutoComplete
-                    options={CONTENT_TYPE_OPTIONS}
-                    placeholder="application/json"
-                    filterOption={(input, option) =>
-                      String(option?.value ?? '')
-                        .toLowerCase()
-                        .includes(input.toLowerCase())
-                    }
-                    style={{ width: '100%' }}
-                  />
-                </Form.Item>
-
-                <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 8 }}>
-                  可添加多个同名 Header（如 Set-Cookie）；Content-Type 请使用上方字段
-                </Typography.Text>
-                <Form.List name={['responses', branchIndex, 'headers']}>
-                  {(fields, { add, remove }) => (
-                    <>
-                      {fields.map((field) => (
-                        <Flex key={field.key} gap={12} align="start" style={{ marginBottom: 12 }}>
-                          <Form.Item
-                            {...field}
-                            name={[field.name, 'name']}
-                            label="Header 名"
-                            rules={[{ required: true, message: 'Header 名不能为空' }]}
-                            style={{ flex: 1, marginBottom: 0 }}
-                          >
-                            <Input placeholder="Header 名" />
-                          </Form.Item>
-                          <Form.Item
-                            {...field}
-                            name={[field.name, 'value']}
-                            label="值"
-                            style={{ flex: 1, marginBottom: 0 }}
-                          >
-                            <Input placeholder="值" />
-                          </Form.Item>
-                          <Button
-                            type="text"
-                            danger
-                            icon={<DeleteOutlined />}
-                            aria-label="删除 Header"
-                            onClick={() => remove(field.name)}
-                            style={{ marginTop: 30 }}
-                          />
-                        </Flex>
-                      ))}
-                      <Button type="dashed" block icon={<PlusOutlined />} onClick={() => add()}>
-                        添加 Header
-                      </Button>
-                    </>
-                  )}
-                </Form.List>
-
-                <Form.Item
-                  name={['responses', branchIndex, 'responseBodyMode']}
-                  label="响应体类型"
-                  style={{ marginTop: 16 }}
-                >
-                  <Segmented
-                    data-testid="response-body-mode-segmented"
-                    aria-label="响应体类型"
-                    options={[
-                      { label: '静态', value: 'static' },
-                      { label: '模板', value: 'template' },
-                      { label: '脚本', value: 'script' },
-                    ]}
-                  />
-                </Form.Item>
-
-                {branchBodyMode === 'static' ? (
-                  <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 8 }}>
-                    原样返回文本，不解析 {'{{ }}'}
-                  </Typography.Text>
-                ) : null}
-                {branchBodyMode === 'template' ? (
-                  <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 8 }}>
-                    使用 Handlebars 模板；保存后调用 Mock 面验证渲染结果
-                  </Typography.Text>
-                ) : null}
-                {branchBodyMode === 'script' ? (
-                  <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 8 }}>
-                    使用 JavaScript 编写返回逻辑；须同步 return，保存后调用 Mock 面验证
-                  </Typography.Text>
-                ) : null}
-
-                {branchBodyMode === 'template' ? <TemplateHelperCheatSheet /> : null}
-                {branchBodyMode === 'script' ? <ScriptApiCheatSheet /> : null}
-
-                <Form.Item
-                  name={['responses', branchIndex, 'body']}
-                  label="响应体"
-                >
-                  {branchBodyMode === 'template' || branchBodyMode === 'script' ? (
-                    <ResponseBodyEditor
-                      language={branchBodyMode === 'script' ? 'javascript' : 'handlebars'}
-                    />
-                  ) : (
-                    <Input.TextArea rows={6} placeholder='{"ok": true}' />
-                  )}
-                </Form.Item>
                         </div>
                       ),
                     },
@@ -1378,9 +1085,183 @@ export function EndpointDrawer({
                       label: '响应',
                       children: (
                         <div style={{ paddingTop: 8 }}>
-                          <Typography.Text type="secondary">
-                            响应字段将在后续拆分到此页签（当前仍在「匹配」下编辑）。
+                          {faultMode ? (
+                            <Typography.Text
+                              type="secondary"
+                              style={{ display: 'block', marginBottom: 12 }}
+                            >
+                              {FAULT_RESPONSE_REMINDER}
+                            </Typography.Text>
+                          ) : null}
+                          <Form.Item
+                            name={['responses', branchIndex, 'statusCode']}
+                            label="状态码"
+                            rules={[
+                              { required: true, message: '请输入状态码' },
+                              {
+                                type: 'number',
+                                min: 100,
+                                max: 599,
+                                message: '状态码需在 100–599 之间',
+                              },
+                            ]}
+                          >
+                            <InputNumber
+                              min={100}
+                              max={599}
+                              placeholder="200"
+                              style={{ width: 120 }}
+                            />
+                          </Form.Item>
+                          <Flex gap={8} wrap="wrap" style={{ marginTop: -12, marginBottom: 16 }}>
+                            {STATUS_PRESETS.map((code) => (
+                              <Button
+                                key={code}
+                                size="small"
+                                onClick={() =>
+                                  form.setFieldValue(
+                                    ['responses', branchIndex, 'statusCode'],
+                                    code,
+                                  )
+                                }
+                              >
+                                {code}
+                              </Button>
+                            ))}
+                          </Flex>
+                          <Form.Item
+                            name={['responses', branchIndex, 'contentType']}
+                            label="Content-Type"
+                            rules={[
+                              { required: true, message: '请选择或输入 Content-Type' },
+                              {
+                                pattern: /^[\w.+-]+\/[\w.+-]+(\s*;.*)?$/,
+                                message: 'Content-Type 格式无效（应为 type/subtype）',
+                              },
+                            ]}
+                          >
+                            <AutoComplete
+                              options={CONTENT_TYPE_OPTIONS}
+                              placeholder="application/json"
+                              filterOption={(input, option) =>
+                                String(option?.value ?? '')
+                                  .toLowerCase()
+                                  .includes(input.toLowerCase())
+                              }
+                              style={{ width: '100%' }}
+                            />
+                          </Form.Item>
+
+                          <Typography.Text
+                            type="secondary"
+                            style={{ display: 'block', marginBottom: 8 }}
+                          >
+                            可添加多个同名 Header（如 Set-Cookie）；Content-Type 请使用上方字段
                           </Typography.Text>
+                          <Form.List name={['responses', branchIndex, 'headers']}>
+                            {(fields, { add, remove }) => (
+                              <>
+                                {fields.map((field) => (
+                                  <Flex
+                                    key={field.key}
+                                    gap={12}
+                                    align="start"
+                                    style={{ marginBottom: 12 }}
+                                  >
+                                    <Form.Item
+                                      {...field}
+                                      name={[field.name, 'name']}
+                                      label="Header 名"
+                                      rules={[{ required: true, message: 'Header 名不能为空' }]}
+                                      style={{ flex: 1, marginBottom: 0 }}
+                                    >
+                                      <Input placeholder="Header 名" />
+                                    </Form.Item>
+                                    <Form.Item
+                                      {...field}
+                                      name={[field.name, 'value']}
+                                      label="值"
+                                      style={{ flex: 1, marginBottom: 0 }}
+                                    >
+                                      <Input placeholder="值" />
+                                    </Form.Item>
+                                    <Button
+                                      type="text"
+                                      danger
+                                      icon={<DeleteOutlined />}
+                                      aria-label="删除 Header"
+                                      onClick={() => remove(field.name)}
+                                      style={{ marginTop: 30 }}
+                                    />
+                                  </Flex>
+                                ))}
+                                <Button
+                                  type="dashed"
+                                  block
+                                  icon={<PlusOutlined />}
+                                  onClick={() => add()}
+                                >
+                                  添加 Header
+                                </Button>
+                              </>
+                            )}
+                          </Form.List>
+
+                          <Form.Item
+                            name={['responses', branchIndex, 'responseBodyMode']}
+                            label="响应体类型"
+                            style={{ marginTop: 16 }}
+                          >
+                            <Segmented
+                              data-testid="response-body-mode-segmented"
+                              aria-label="响应体类型"
+                              options={[
+                                { label: '静态', value: 'static' },
+                                { label: '模板', value: 'template' },
+                                { label: '脚本', value: 'script' },
+                              ]}
+                            />
+                          </Form.Item>
+
+                          {branchBodyMode === 'static' ? (
+                            <Typography.Text
+                              type="secondary"
+                              style={{ display: 'block', marginBottom: 8 }}
+                            >
+                              原样返回文本，不解析 {'{{ }}'}
+                            </Typography.Text>
+                          ) : null}
+                          {branchBodyMode === 'template' ? (
+                            <Typography.Text
+                              type="secondary"
+                              style={{ display: 'block', marginBottom: 8 }}
+                            >
+                              使用 Handlebars 模板；保存后调用 Mock 面验证渲染结果
+                            </Typography.Text>
+                          ) : null}
+                          {branchBodyMode === 'script' ? (
+                            <Typography.Text
+                              type="secondary"
+                              style={{ display: 'block', marginBottom: 8 }}
+                            >
+                              使用 JavaScript 编写返回逻辑；须同步 return，保存后调用 Mock 面验证
+                            </Typography.Text>
+                          ) : null}
+
+                          {branchBodyMode === 'template' ? <TemplateHelperCheatSheet /> : null}
+                          {branchBodyMode === 'script' ? <ScriptApiCheatSheet /> : null}
+
+                          <Form.Item name={['responses', branchIndex, 'body']} label="响应体">
+                            {branchBodyMode === 'template' || branchBodyMode === 'script' ? (
+                              <ResponseBodyEditor
+                                language={
+                                  branchBodyMode === 'script' ? 'javascript' : 'handlebars'
+                                }
+                              />
+                            ) : (
+                              <Input.TextArea rows={6} placeholder='{"ok": true}' />
+                            )}
+                          </Form.Item>
                         </div>
                       ),
                     },
@@ -1389,9 +1270,164 @@ export function EndpointDrawer({
                       label: '故障',
                       children: (
                         <div style={{ paddingTop: 8 }}>
-                          <Typography.Text type="secondary">
-                            故障字段将在后续拆分到此页签（当前仍在「匹配」下编辑）。
-                          </Typography.Text>
+                          <Form.Item
+                            name={['responses', branchIndex, 'faultMode']}
+                            label="故障类型"
+                            getValueFromEvent={(value: FaultMode | '' | null | undefined) =>
+                              value || undefined
+                            }
+                            getValueProps={(value: FaultMode | null | undefined) => ({
+                              value: value ?? '',
+                            })}
+                            style={{ marginBottom: 8 }}
+                          >
+                            <Select
+                              aria-label="故障类型"
+                              aria-describedby={helpId}
+                              options={FAULT_MODE_OPTIONS}
+                              style={{ width: '100%' }}
+                              onChange={(value: FaultMode | '') => {
+                                const mode = value || undefined
+                                const prefix = ['responses', branchIndex] as const
+                                form.setFieldValue([...prefix, 'faultMode'], mode)
+                                if (!mode) {
+                                  form.setFieldValue([...prefix, 'timeoutStyle'], undefined)
+                                  form.setFieldValue([...prefix, 'malformedPreset'], undefined)
+                                } else if (mode === 'timeout') {
+                                  const currentStyle = form.getFieldValue([
+                                    ...prefix,
+                                    'timeoutStyle',
+                                  ]) as TimeoutStyle | undefined
+                                  form.setFieldValue(
+                                    [...prefix, 'timeoutStyle'],
+                                    currentStyle ?? 'close',
+                                  )
+                                  form.setFieldValue([...prefix, 'malformedPreset'], undefined)
+                                } else if (mode === 'connection_reset') {
+                                  form.setFieldValue([...prefix, 'timeoutStyle'], undefined)
+                                  form.setFieldValue([...prefix, 'malformedPreset'], undefined)
+                                } else if (mode === 'malformed') {
+                                  form.setFieldValue([...prefix, 'timeoutStyle'], undefined)
+                                }
+                              }}
+                            />
+                          </Form.Item>
+                          <Typography.Paragraph
+                            id={helpId}
+                            type="secondary"
+                            style={{ marginTop: 0, marginBottom: 8 }}
+                          >
+                            {faultHelpText(faultMode, timeoutStyle, malformedPreset)}
+                          </Typography.Paragraph>
+                          {faultMode === 'timeout' ? (
+                            <Form.Item
+                              name={['responses', branchIndex, 'timeoutStyle']}
+                              label="超时方式"
+                              rules={[{ required: true, message: '请选择超时方式' }]}
+                              style={{ marginBottom: 8 }}
+                            >
+                              <Radio.Group optionType="button" aria-label="超时方式">
+                                <Radio.Button value="close">断连</Radio.Button>
+                                <Radio.Button value="gateway">网关 504</Radio.Button>
+                              </Radio.Group>
+                            </Form.Item>
+                          ) : null}
+                          {faultMode === 'malformed' ? (
+                            <Form.Item
+                              name={['responses', branchIndex, 'malformedPreset']}
+                              label="畸形预设"
+                              rules={[{ required: true, message: '请选择畸形预设' }]}
+                              style={{ marginBottom: 8 }}
+                            >
+                              <Select
+                                aria-label="畸形预设"
+                                placeholder="请选择畸形预设"
+                                options={MALFORMED_PRESET_OPTIONS}
+                                style={{ width: '100%' }}
+                              />
+                            </Form.Item>
+                          ) : null}
+                          {faultMode ? (
+                            <Alert
+                              type="warning"
+                              showIcon
+                              closable={false}
+                              title={FAULT_ALERT_MESSAGE}
+                              style={{ marginBottom: 8 }}
+                            />
+                          ) : null}
+                          <Form.Item
+                            name={['responses', branchIndex, 'delayMs']}
+                            label="响应延迟 (ms)"
+                            rules={[
+                              {
+                                validator: async (_, value) => {
+                                  const currentFault = form.getFieldValue([
+                                    'responses',
+                                    branchIndex,
+                                    'faultMode',
+                                  ]) as FaultMode | undefined
+                                  if (
+                                    currentFault === 'timeout' &&
+                                    (value == null || value === '')
+                                  ) {
+                                    throw new Error('超时故障必须设置响应延迟')
+                                  }
+                                  if (value == null || value === '') {
+                                    return
+                                  }
+                                  if (!Number.isInteger(value)) {
+                                    throw new Error('请输入整数毫秒')
+                                  }
+                                  if (value < 1) {
+                                    throw new Error('延迟至少 1 毫秒')
+                                  }
+                                  if (value > 60_000) {
+                                    throw new Error('延迟不能超过 60000 毫秒')
+                                  }
+                                },
+                              },
+                            ]}
+                            extra={
+                              faultMode === 'timeout'
+                                ? '超时故障必须配置延迟（1–60000 毫秒）；等待后再断连或返回网关 504'
+                                : '保存后 Mock 面按配置等待再返回响应；留空表示无延迟'
+                            }
+                          >
+                            <InputNumber
+                              precision={0}
+                              placeholder="例如 500"
+                              style={{ width: '100%' }}
+                              aria-label="响应延迟毫秒"
+                            />
+                          </Form.Item>
+                          <Flex gap={4} wrap="wrap" style={{ marginTop: -12, marginBottom: 16 }}>
+                            {DELAY_PRESETS.map((ms) => (
+                              <Button
+                                key={ms}
+                                size="small"
+                                aria-label={`设置延迟 ${ms} 毫秒`}
+                                onClick={() =>
+                                  form.setFieldValue(['responses', branchIndex, 'delayMs'], ms)
+                                }
+                              >
+                                {ms}
+                              </Button>
+                            ))}
+                            <Button
+                              type="link"
+                              size="small"
+                              aria-label="清除响应延迟"
+                              onClick={() =>
+                                form.setFieldValue(
+                                  ['responses', branchIndex, 'delayMs'],
+                                  undefined,
+                                )
+                              }
+                            >
+                              清除延迟
+                            </Button>
+                          </Flex>
                         </div>
                       ),
                     },
@@ -1416,6 +1452,8 @@ export function EndpointDrawer({
                     },
                   ]}
                 />
+                  )
+                })()}
               </Card>
               </div>
               )
