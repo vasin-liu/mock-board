@@ -2,15 +2,16 @@
 phase: 15
 slug: query-header-matchingrulefields-polish
 status: draft
-nyquist_compliant: false
+nyquist_compliant: true
 wave_0_complete: false
 created: 2026-07-30
+updated: 2026-07-30
 ---
 
 # Phase 15 — Validation Strategy
 
 > Per-phase validation contract for feedback sampling during execution.
-> Source: `15-RESEARCH.md` ## Validation Architecture.
+> Source: `15-RESEARCH.md` ## Validation Architecture + plans `15-01`…`15-04`.
 
 ---
 
@@ -30,9 +31,9 @@ created: 2026-07-30
 
 ## Sampling Rate
 
-- **After every task commit:** Run quick run command above
-- **After every plan wave:** Run `cd mock-board-ui; npm test`
-- **Before `/gsd-verify-work`:** Full Vitest suite green; no backend Surefire/Failsafe required (UI-only)
+- **After every task commit:** Run that task’s `<automated>` verify from its PLAN.md
+- **After every plan wave:** Run `cd mock-board-ui; npx vitest run src/matching/matchSummaries.test.ts src/components/MatchingRuleFields.test.tsx`
+- **Before `/gsd-verify-work`:** Full Vitest suite green (`npm test`); no backend Surefire/Failsafe required (UI-only)
 - **Max feedback latency:** 60 seconds (scoped)
 
 ---
@@ -41,25 +42,28 @@ created: 2026-07-30
 
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
-| 15-01-01 | 01 | 1 | QH-03 | T-15-01 | Summaries render as React text (no HTML) | unit | `npx vitest run src/matching/matchSummaries.test.ts` | ✅ extend | ⬜ pending |
-| 15-02-01 | 02 | 2 | QH-01 | T-15-02 | PRESENT/ABSENT hide+clear value | component | `npx vitest run src/components/MatchingRuleFields.test.tsx` | ✅ extend | ⬜ pending |
-| 15-02-02 | 02 | 2 | QH-02 | — | Quick-add exact/present/regex | component | same | ✅ extend | ⬜ pending |
-| 15-02-03 | 02 | 2 | QH-03 | T-15-01 | Under-row Chinese summary visible | component | same | ✅ extend | ⬜ pending |
-| 15-03-01 | 03 | 3 | QH-01..03 | T-15-02 | Regression: build*Rules omit value; Body/help green | component | `cd mock-board-ui; npm test` | ✅ | ⬜ pending |
+| 15-01-01 | 01 | 1 | QH-03 | T-15-01 | Pure summary strings only (no HTML) | typecheck | `cd mock-board-ui; npx tsc -p tsconfig.app.json --noEmit` | ✅ extend | ⬜ pending |
+| 15-01-02 | 01 | 1 | QH-03 | T-15-01 | Locked Chinese exemplars / truncate | unit | `cd mock-board-ui; npx vitest run src/matching/matchSummaries.test.ts` | ✅ extend | ⬜ pending |
+| 15-02-01 | 02 | 2 | QH-01 | T-15-02 | Compact + hide/clear + required in source | typecheck | `cd mock-board-ui; npx tsc -p tsconfig.app.json --noEmit` | ✅ edit | ⬜ pending |
+| 15-02-02 | 02 | 2 | QH-01 | T-15-02 | PRESENT hide+clear; placeholders | component | `cd mock-board-ui; npx vitest run src/components/MatchingRuleFields.test.tsx -t "QH-01"` | ✅ extend | ⬜ pending |
+| 15-03-01 | 03 | 3 | QH-02, QH-03 | T-15-01 | Quick-add + text-node summaries | typecheck | `cd mock-board-ui; npx tsc -p tsconfig.app.json --noEmit` | ✅ edit | ⬜ pending |
+| 15-03-02 | 03 | 3 | QH-02, QH-03 | T-15-01 | Quick-add + `query.id 精确 = "42"` RTL | component | `cd mock-board-ui; npx vitest run src/components/MatchingRuleFields.test.tsx -t "QH-02\|QH-03"` | ✅ extend | ⬜ pending |
+| 15-04-01 | 04 | 4 | QH-01..03 | T-15-02 | build*Rules omit value for PRESENT/ABSENT | unit | `cd mock-board-ui; npx vitest run src/components/MatchingRuleFields.test.tsx -t "D-10"` | ✅ extend | ⬜ pending |
+| 15-04-02 | 04 | 4 | QH-01..03 | T-15-01 | Full QH + Body/help regression | component | `cd mock-board-ui; npx vitest run src/matching/matchSummaries.test.ts src/components/MatchingRuleFields.test.tsx` | ✅ | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
-*Plan IDs above are provisional — planner may remap waves; keep requirement ↔ command mapping.*
-
 ---
 
-## Wave 0 Requirements
+## Wave 0 / Wave 1 Requirements
 
 Existing infrastructure covers the phase — gaps are test cases + implementation, not tooling:
 
-- [ ] Extend `mock-board-ui/src/matching/matchSummaries.ts` with `summarizeQueryRule` / `summarizeHeaderRule`
-- [ ] Extend `mock-board-ui/src/matching/matchSummaries.test.ts` with QH-03 locked examples (RED until implemented)
-- [ ] Add QH describe blocks in `MatchingRuleFields.test.tsx` for quick-add / hide-clear / summary (RED until UI)
+- [ ] Extend `mock-board-ui/src/matching/matchSummaries.ts` with `summarizeQueryRule` / `summarizeHeaderRule` (plan 15-01)
+- [ ] Extend `mock-board-ui/src/matching/matchSummaries.test.ts` with QH-03 locked examples (plan 15-01)
+- [ ] Add QH-01 describe in `MatchingRuleFields.test.tsx` for hide-clear / compact (plan 15-02)
+- [ ] Add QH-02 / QH-03 describes for quick-add / summary (plan 15-03)
+- [ ] Add D-10 build*Rules smoke + full-file gate (plan 15-04)
 - [ ] No new test framework or Playwright wiring
 
 ---
@@ -68,8 +72,8 @@ Existing infrastructure covers the phase — gaps are test cases + implementatio
 
 | Behavior | Requirement | Why Manual | Test Instructions |
 |----------|-------------|------------|-------------------|
-| Compact row visual density (gap, no label offset) | QH-01 | Pure visual/layout — human UI-SPEC sign-off | Open Query/Header tabs; confirm single-line rows with placeholders, no `marginTop: 30` delete offset |
-| Quick-add button placement vs「添加条件」 | QH-02 | Layout preference | Confirm three shortcuts + dashed add affordance readable when disabled |
+| Compact row visual density (gap, no label offset) | QH-01 | Pure visual/layout — human UI-SPEC sign-off | Open Query/Header tabs; confirm single-line rows with placeholders; delete icon aligned without former label-offset top margin |
+| Quick-add button placement vs「添加条件」 | QH-02 | Layout preference | Confirm three shortcuts above dashed add; readable when disabled |
 
 *Interactive behaviors (quick-add insert, value hide/clear, summary text) are automated — not manual-only.*
 
@@ -87,11 +91,11 @@ Existing infrastructure covers the phase — gaps are test cases + implementatio
 
 ## Validation Sign-Off
 
-- [ ] All tasks have `<automated>` verify or Wave 0 dependencies
-- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
-- [ ] Wave 0 covers all MISSING references
-- [ ] No watch-mode flags
-- [ ] Feedback latency < 60s
-- [ ] `nyquist_compliant: true` set in frontmatter after plans land
+- [x] All tasks have `<automated>` verify (plans 15-01…15-04)
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify
+- [x] Wave 1 covers summary helpers before UI (no MISSING test refs)
+- [x] No watch-mode flags
+- [x] Feedback latency < 60s
+- [x] `nyquist_compliant: true` set in frontmatter after plans land
 
 **Approval:** pending

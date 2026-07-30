@@ -123,8 +123,25 @@ Plans:
   2. User can quick-add exact / present / regex shortcuts for Query/Header rows
   3. User sees a stable Chinese per-row summary (e.g. `query.id 精确 = "42"`)
 
-**Plans:** TBD
+**Plans:** 4 plans
 **UI hint**: yes
+
+Plans:
+**Wave 1**
+
+- [ ] 15-01-PLAN.md — matchSummaries Query/Header helpers + Vitest (QH-03)
+
+**Wave 2** *(blocked on Wave 1)*
+
+- [ ] 15-02-PLAN.md — RuleListFields compact + hide/clear + value required (QH-01)
+
+**Wave 3** *(blocked on Waves 1–2)*
+
+- [ ] 15-03-PLAN.md — Quick-add presets + under-row Chinese summaries (QH-02, QH-03 UI)
+
+**Wave 4** *(blocked on Wave 3)*
+
+- [ ] 15-04-PLAN.md — D-10 wire-smoke + MatchingRuleFields regression suite
 
 ### Phase 16: Compatibility + Verification Closeout
 
@@ -153,8 +170,8 @@ Plans:
 | 12.2 Audit hygiene | v2.0 | 3/3 | Complete | 2026-07-28 |
 | 13. JSON_ASSERT Engine + Admin API | v2.1 | 4/4 | Complete    | 2026-07-29 |
 | 14. Body Assert UI + In-Editor Help | v2.1 | 4/4 | Complete    | 2026-07-30 |
-| 15. Query/Header MatchingRuleFields Polish | v2.1 | 0/TBD | Not started | - |
+| 15. Query/Header MatchingRuleFields Polish | v2.1 | 0/4 | Not started | - |
 | 16. Compatibility + Verification Closeout | v2.1 | 0/TBD | Not started | - |
 
 ---
-*Last updated: 2026-07-30 — Phase 14 planned (4 plans)*
+*Last updated: 2026-07-30 — Phase 15 planned (4 plans)*
