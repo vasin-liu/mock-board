@@ -29,7 +29,7 @@ Requirements for this milestone. Each maps to roadmap phases (starting at Phase 
 
 ### In-editor help (HELP)
 
-- [ ] **HELP-01**: User can expand/collapse「匹配规则说明」on Query / Header / Body tabs (collapsed by default)
+- [x] **HELP-01**: User can expand/collapse「匹配规则说明」on Query / Header / Body tabs (collapsed by default)
 - [x] **HELP-02**: User sees per-operator (and Query/Header type) tooltips with definition + one positive and one negative example; help copy stays aligned with the `BodyMatcherTest` op matrix
 
 ### Compatibility & verification (COMPAT)
@@ -82,7 +82,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | QH-01 | Phase 15 | Pending |
 | QH-02 | Phase 15 | Pending |
 | QH-03 | Phase 15 | Pending |
-| HELP-01 | Phase 14 | Pending |
+| HELP-01 | Phase 14 | Complete |
 | HELP-02 | Phase 14 | Complete |
 | COMPAT-01 | Phase 16 | Pending |
 | COMPAT-02 | Phase 16 | Pending |

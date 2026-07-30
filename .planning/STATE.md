@@ -5,15 +5,15 @@ milestone_name: Matching UX + JSON Body Asserts
 current_phase: 14
 current_phase_name: Body Assert UI + In-Editor Help
 status: executing
-stopped_at: Completed 14-02-PLAN.md
-last_updated: "2026-07-30T00:55:32.201Z"
+stopped_at: Completed 14-03-PLAN.md
+last_updated: "2026-07-30T01:31:23.823Z"
 last_activity: 2026-07-30
 last_activity_desc: 14-01 foundations shipped (wire types + summaries + help)
 progress:
   total_phases: 4
   completed_phases: 1
   total_plans: 8
-  completed_plans: 6
+  completed_plans: 7
   percent: 25
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-07-29)
 ## Current Position
 
 Phase: 14 of 16 (Body Assert UI + In-Editor Help)
-Plan: 3 of 04 (14-01 complete → next 14-02)
+Plan: 4 of 04 (14-01 complete → next 14-02)
 Status: Ready to execute
 Last activity: 2026-07-30 — 14-01 foundations shipped (wire types + summaries + help)
 
@@ -69,6 +69,8 @@ Phase 13-03 execution (2026-07-29):
 - [Phase 14]: 14-01: matchingHelp is sole HELP-02 copy owner; tooltip maps plain data, tab help via createElement
 - [Phase 14]: Re-export needsAssertValueField from MatchingRuleFields; keep impl in matchSummaries (no circular import)
 - [Phase 14]: Segmented bodyTier via setFieldValue + hidden Form.Item so onChange can clear opposing fields
+- [Phase 14]: Extract MatchingRulesHelp Collapse before section helpers on Q/H/B tabs
+- [Phase 14]: Select options from matchingHelp maps with optionRender Tooltip + title a11y fallback
 
 ### Deferred Items
 
@@ -94,6 +96,7 @@ Items carried from v2.0 close (2026-07-29):
 | Phase 13 P04 | 70min | 2 tasks | 3 files |
 | Phase 14 P01 | 19min | 3 tasks | 5 files |
 | Phase 14 P02 | 25 min | 3 tasks | 4 files |
+| Phase 14 P03 | 31min | 2 tasks | 3 files |
 
 ## Next Actions
 
@@ -102,6 +105,6 @@ Items carried from v2.0 close (2026-07-29):
 
 ## Session
 
-**Last session:** 2026-07-30T00:55:32.156Z
-**Stopped at:** Completed 14-02-PLAN.md
+**Last session:** 2026-07-30T01:31:23.808Z
+**Stopped at:** Completed 14-03-PLAN.md
 **Resume file:** None
