@@ -77,7 +77,7 @@ Each task was committed atomically:
 1. **Task 1: Fix updateEndpoint mockResolvedValue to include endpoint** - `d973a14` (fix)
 2. **Task 2: Smoke EndpointDrawer Vitest after mock fix** - (no code change; verify-only)
 
-**Plan metadata:** (pending docs commit)
+**Plan metadata:** `3e705c5` (docs: complete plan)
 
 ## Files Created/Modified
 
