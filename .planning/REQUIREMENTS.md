@@ -62,23 +62,23 @@ Deferred beyond v2.2.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| STUDIO-01 | TBD | Pending |
-| STUDIO-02 | TBD | Pending |
-| STUDIO-03 | TBD | Pending |
-| TRY-01 | TBD | Pending |
-| TRY-02 | TBD | Pending |
-| TRY-03 | TBD | Pending |
-| TRY-04 | TBD | Pending |
-| TRY-05 | TBD | Pending |
-| OR-01 | TBD | Pending |
-| OR-02 | TBD | Pending |
-| OR-03 | TBD | Pending |
-| OR-04 | TBD | Pending |
-| OR-05 | TBD | Pending |
+| STUDIO-01 | Phase 17 | Pending |
+| STUDIO-02 | Phase 17 | Pending |
+| STUDIO-03 | Phase 17 | Pending |
+| TRY-01 | Phase 18 | Pending |
+| TRY-02 | Phase 18 | Pending |
+| TRY-03 | Phase 18 | Pending |
+| TRY-04 | Phase 18 | Pending |
+| TRY-05 | Phase 18 | Pending |
+| OR-01 | Phase 19 | Pending |
+| OR-02 | Phase 19 | Pending |
+| OR-03 | Phase 19 | Pending |
+| OR-04 | Phase 19 | Pending |
+| OR-05 | Phase 19 | Pending |
 
-**Coverage:** 13 requirements mapped after roadmap.
+**Coverage:** 13/13 requirements mapped ✓ (Phases 17–19)
 
 Shipped archives: [v1.0](milestones/v1.0-REQUIREMENTS.md) · [v2.0](milestones/v2.0-REQUIREMENTS.md) · [v2.1](milestones/v2.1-REQUIREMENTS.md)
 
 ---
-*Requirements drafted: 2026-07-30 — awaiting confirmation*
+*Requirements mapped: 2026-07-30 — v2.2 roadmap Phases 17–19*

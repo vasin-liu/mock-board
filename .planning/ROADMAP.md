@@ -5,6 +5,7 @@
 - ✅ **v1.0 MVP** — Phases 1–7 ([shipped 2026-07-01](milestones/v1.0-ROADMAP.md))
 - ✅ **v2.0 Production Power & Extensibility** — Phases 8–12 + 12.1/12.2 ([shipped 2026-07-29](milestones/v2.0-ROADMAP.md))
 - ✅ **v2.1 Matching UX + JSON Body Asserts** — Phases 13–16 ([shipped 2026-07-30](milestones/v2.1-ROADMAP.md))
+- 🚧 **v2.2 Matching Studio** — Phases 17–19 (in progress)
 
 ## Phases
 
@@ -54,9 +55,51 @@ Phase artifacts: [milestones/v2.1-phases/](milestones/v2.1-phases/)
 
 </details>
 
-## Next
+### v2.2 Matching Studio (Phases 17–19)
 
-No active milestone phases. Ready for `/gsd-new-milestone`.
+- [ ] **Phase 17: Matching Studio Drawer IA** - Reorganize EndpointDrawer into scannable Matching / Responses / Faults with Try-match panel shell
+- [ ] **Phase 18: Try-match / dry-run** - Paste or log-seed evaluate-only try-match with hit branch + attribution
+- [ ] **Phase 19: OR assert groups** - Engine/API/UI OR-of-AND for JSON_ASSERT plus attribution and IMEX
+
+## Phase Details
+
+### Phase 17: Matching Studio Drawer IA
+**Goal**: Users can scan Matching / Responses / Faults (and branch list) in a reorganized EndpointDrawer, with a dedicated Try-match panel shell ready for dry-run wiring
+**Depends on**: v2.1 shipped (Phases 13–16)
+**Requirements**: STUDIO-01, STUDIO-02, STUDIO-03
+**Success Criteria** (what must be TRUE):
+  1. User opens EndpointDrawer and navigates Matching / Responses / Faults (and branch list) without hunting through a single long scroll for primary matching controls
+  2. Matching tab still offers compact Query/Header rows, body path asserts, help/tooltips, and legacy convert — existing Vitest MatchingRuleFields gates remain green
+  3. User sees a dedicated Try-match area/panel shell integrated into the Matching Studio layout (dry-run wiring may still be pending)
+  4. Endpoint identity (method/path) remains visible while editing across the reorganized sections
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 18: Try-match / dry-run
+**Goal**: Users can evaluate-only try-match against draft or saved endpoint config via pasted sample or call-log seed, seeing predicted hit branch and attribution without mock-plane side effects
+**Depends on**: Phase 17
+**Requirements**: TRY-01, TRY-02, TRY-03, TRY-04, TRY-05
+**Success Criteria** (what must be TRUE):
+  1. User pastes a sample request (method, path, query, headers, body as applicable) and runs try-match against the endpoint under edit
+  2. Try-match prefers the unsaved drawer draft when present; otherwise uses last-saved endpoint config
+  3. Try-match result shows predicted hit branch (or miss/default) plus attribution vocabulary consistent with call logs
+  4. User can seed try-match from a recent call-log entry (at least method + path) and sees a warning when body/query/headers are unavailable for full replay
+  5. Try-match never sends to the mock plane, never writes call logs, and does not execute fault delays/timeouts as dry-run side effects
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 19: OR assert groups
+**Goal**: Users can configure OR across JSON_ASSERT groups (AND within); engine, admin API, Body UI, call-log attribution, and IMEX stay consistent and fail-loud
+**Depends on**: Phase 18
+**Requirements**: OR-01, OR-02, OR-03, OR-04, OR-05
+**Success Criteria** (what must be TRUE):
+  1. Engine evaluates `JSON_ASSERT` as OR across assert groups and AND within each group; flat `asserts[]` remains a single AND group
+  2. Admin create/update accepts assert groups, validates each group’s asserts, and returns ProblemDetail pointers into the failing group/index
+  3. User can add/remove assert groups and rows in Body MatchingRuleFields with Chinese summaries and help copy that states 组内且、组间或
+  4. Call-log attribution summarizes OR groups without implying Query/Header lists became OR
+  5. IMEX round-trips assert groups on schemaVersion 1; documentation states older/unknown shapes must fail loud; automated round-trip coverage exists
+**Plans**: TBD
+**UI hint**: yes
 
 ## Progress
 
@@ -74,6 +117,29 @@ No active milestone phases. Ready for `/gsd-new-milestone`.
 | 14. Body Assert UI + In-Editor Help | v2.1 | 4/4 | Complete | 2026-07-30 |
 | 15. Query/Header MatchingRuleFields Polish | v2.1 | 4/4 | Complete | 2026-07-30 |
 | 16. Compatibility + Verification Closeout | v2.1 | 4/4 | Complete | 2026-07-30 |
+| 17. Matching Studio Drawer IA | v2.2 | 0/? | Not started | - |
+| 18. Try-match / dry-run | v2.2 | 0/? | Not started | - |
+| 19. OR assert groups | v2.2 | 0/? | Not started | - |
+
+## Coverage
+
+| Requirement | Phase |
+|-------------|-------|
+| STUDIO-01 | 17 |
+| STUDIO-02 | 17 |
+| STUDIO-03 | 17 |
+| TRY-01 | 18 |
+| TRY-02 | 18 |
+| TRY-03 | 18 |
+| TRY-04 | 18 |
+| TRY-05 | 18 |
+| OR-01 | 19 |
+| OR-02 | 19 |
+| OR-03 | 19 |
+| OR-04 | 19 |
+| OR-05 | 19 |
+
+**Mapped:** 13/13 ✓ — Phase 20 closeout not needed (coverage complete in 17–19)
 
 ---
-*Last updated: 2026-07-30 — v2.1 archived (verified_closeout)*
+*Last updated: 2026-07-30 — v2.2 Matching Studio roadmap defined (Phases 17–19)*
