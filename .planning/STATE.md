@@ -5,16 +5,16 @@ milestone_name: Matching UX + JSON Body Asserts
 current_phase: 14
 current_phase_name: Body Assert UI + In-Editor Help
 status: executing
-stopped_at: Completed 14-01-PLAN.md
-last_updated: "2026-07-30T00:21:00.000Z"
+stopped_at: Completed 14-02-PLAN.md
+last_updated: "2026-07-30T00:55:32.201Z"
 last_activity: 2026-07-30
-last_activity_desc: "Phase 14 plan 01 complete — types + matchSummaries + matchingHelp"
+last_activity_desc: 14-01 foundations shipped (wire types + summaries + help)
 progress:
   total_phases: 4
   completed_phases: 1
   total_plans: 8
-  completed_plans: 5
-  percent: 63
+  completed_plans: 6
+  percent: 25
 ---
 
 # Project State
@@ -29,8 +29,8 @@ See: .planning/PROJECT.md (updated 2026-07-29)
 ## Current Position
 
 Phase: 14 of 16 (Body Assert UI + In-Editor Help)
-Plan: 02 of 04 (14-01 complete → next 14-02)
-Status: Executing
+Plan: 3 of 04 (14-01 complete → next 14-02)
+Status: Ready to execute
 Last activity: 2026-07-30 — 14-01 foundations shipped (wire types + summaries + help)
 
 Progress: [██████░░░░] 63% (v2.1 plans: 5/8 complete; phases: 1/4)
@@ -67,6 +67,8 @@ Phase 13-03 execution (2026-07-29):
 - [Phase 13]: Failsafe on JDK8 host: build.ps1 + skip.installnodenpm/skip.npm + surefire.skip
 - [Phase 14]: 14-01: Co-locate needsAssertValueField in matchSummaries — Avoid circular import with MatchingRuleFields
 - [Phase 14]: 14-01: matchingHelp is sole HELP-02 copy owner; tooltip maps plain data, tab help via createElement
+- [Phase 14]: Re-export needsAssertValueField from MatchingRuleFields; keep impl in matchSummaries (no circular import)
+- [Phase 14]: Segmented bodyTier via setFieldValue + hidden Form.Item so onChange can clear opposing fields
 
 ### Deferred Items
 
@@ -91,6 +93,7 @@ Items carried from v2.0 close (2026-07-29):
 | 13 | 03 | 40min | 2 | 4 |
 | Phase 13 P04 | 70min | 2 tasks | 3 files |
 | Phase 14 P01 | 19min | 3 tasks | 5 files |
+| Phase 14 P02 | 25 min | 3 tasks | 4 files |
 
 ## Next Actions
 
@@ -99,6 +102,6 @@ Items carried from v2.0 close (2026-07-29):
 
 ## Session
 
-**Last session:** 2026-07-30T00:21:00.000Z
-**Stopped at:** Completed 14-01-PLAN.md
-**Resume file:** .planning/phases/14-body-assert-ui-in-editor-help/14-02-PLAN.md
+**Last session:** 2026-07-30T00:55:32.156Z
+**Stopped at:** Completed 14-02-PLAN.md
+**Resume file:** None

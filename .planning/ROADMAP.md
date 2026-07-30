@@ -92,7 +92,7 @@ Plans:
   4. User can expand/collapse「匹配规则说明」on Query / Header / Body tabs (collapsed by default)
   5. User sees per-operator (and Query/Header type) tooltips with definition + one positive and one negative example; help copy stays aligned with the `BodyMatcherTest` op matrix
 
-**Plans:** 1/4 plans executed
+**Plans:** 2/4 plans executed
 **UI hint**: yes
 
 Plans:
@@ -102,7 +102,7 @@ Plans:
 
 **Wave 1** *(blocked on Wave 0)*
 
-- [ ] 14-02-PLAN.md — Body tier + assert Form.List + legacy convert + mappers (BODY-01, BODY-02, BODY-03)
+- [x] 14-02-PLAN.md — Body tier + assert Form.List + legacy convert + mappers (BODY-01, BODY-02, BODY-03)
 
 **Wave 2** *(blocked on Wave 1)*
 
@@ -152,7 +152,7 @@ Plans:
 | 12.1 WR polish | v2.0 | 3/3 | Complete | 2026-07-28 |
 | 12.2 Audit hygiene | v2.0 | 3/3 | Complete | 2026-07-28 |
 | 13. JSON_ASSERT Engine + Admin API | v2.1 | 4/4 | Complete    | 2026-07-29 |
-| 14. Body Assert UI + In-Editor Help | v2.1 | 1/4 | In Progress|  |
+| 14. Body Assert UI + In-Editor Help | v2.1 | 2/4 | In Progress|  |
 | 15. Query/Header MatchingRuleFields Polish | v2.1 | 0/TBD | Not started | - |
 | 16. Compatibility + Verification Closeout | v2.1 | 0/TBD | Not started | - |
 

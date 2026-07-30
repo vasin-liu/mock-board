@@ -17,9 +17,9 @@ Requirements for this milestone. Each maps to roadmap phases (starting at Phase 
 
 ### Body UI (BODY)
 
-- [ ] **BODY-01**: User can choose Whole body vs Path asserts and edit assert rows (path, op, value field shown only when op needs it)
+- [x] **BODY-01**: User can choose Whole body vs Path asserts and edit assert rows (path, op, value field shown only when op needs it)
 - [x] **BODY-02**: User sees a stable Chinese human-readable summary per assert row
-- [ ] **BODY-03**: User can optionally convert a loaded legacy `JSON_PATH` rule into `JSON_ASSERT` with a single `NOT_EMPTY` row
+- [x] **BODY-03**: User can optionally convert a loaded legacy `JSON_PATH` rule into `JSON_ASSERT` with a single `NOT_EMPTY` row
 
 ### Query / Header UX (QH)
 
@@ -76,9 +76,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | ASSERT-02 | Phase 13 | Complete |
 | ASSERT-03 | Phase 13 | Complete |
 | ASSERT-04 | Phase 13 | Complete |
-| BODY-01 | Phase 14 | Pending |
+| BODY-01 | Phase 14 | Complete |
 | BODY-02 | Phase 14 | Complete |
-| BODY-03 | Phase 14 | Pending |
+| BODY-03 | Phase 14 | Complete |
 | QH-01 | Phase 15 | Pending |
 | QH-02 | Phase 15 | Pending |
 | QH-03 | Phase 15 | Pending |
