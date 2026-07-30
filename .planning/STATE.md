@@ -4,17 +4,17 @@ milestone: v2.1
 milestone_name: Matching UX + JSON Body Asserts
 current_phase: 16
 current_phase_name: Compatibility + Verification Closeout
-status: executing
-stopped_at: Completed 16-01-PLAN.md
-last_updated: "2026-07-30T09:10:02.477Z"
+status: complete
+stopped_at: Completed 16-04-PLAN.md
+last_updated: "2026-07-30T10:44:36.646Z"
 last_activity: 2026-07-30
-last_activity_desc: Completed 16-01-PLAN.md (COMPAT-01 IMEX tests)
+last_activity_desc: Completed 16-04-PLAN.md (COMPAT-01/02 verify closeout)
 progress:
   total_phases: 4
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 16
-  completed_plans: 15
-  percent: 75
+  completed_plans: 16
+  percent: 100
 ---
 
 # Project State
@@ -24,16 +24,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-07-29)
 
 **Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
-**Current focus:** Phase 15 — Query/Header MatchingRuleFields Polish (15-01 done; next 15-02)
+**Current focus:** Milestone v2.1 complete — Phases 13–16 shipped (COMPAT closeout green)
 
 ## Current Position
 
-Phase: 16 of 16 (Compatibility + Verification Closeout)
-Plan: 4 of 4
-Status: Ready to execute 16-04
-Last activity: 2026-07-30 — Completed 16-01-PLAN.md (COMPAT-01 IMEX tests)
+Phase: 16 of 16 (Compatibility + Verification Closeout) — **complete**
+Plan: 4 of 4 — **complete**
+Status: Phase 16 closed; verify gate A–E green
+Last activity: 2026-07-30 — Completed 16-04-PLAN.md (COMPAT-01/02 marked complete)
 
-Progress: [█████████░] 94% (v2.1: phases 13–15 complete; phase 16 wave 1 done 3/4; 16-04 next)
+Progress: [██████████] 100% (v2.1: all 4 phases complete; 16/16 plans done)
 
 ## Accumulated Context
 
@@ -123,14 +123,15 @@ Items carried from v2.0 close (2026-07-29):
 | Phase 16 P03 | 16min | 2 tasks | 2 files |
 | Phase 16 P02 | 13min | 2 tasks | 1 files |
 | Phase 16 P01 | 55min | 2 tasks | 2 files |
+| Phase 16 P04 | 65min | 3 tasks | 2 files |
 
 ## Next Actions
 
-1. Execute **16-04** (re-run verify cmds A–E; mark COMPAT-01/02 complete)
-2. Milestone v2.1 closeout after 16-04 green
+1. Milestone v2.1 closeout (archive / ship)
+2. Optional: `/gsd-verify-work` or milestone summary
 
 ## Session
 
-**Last session:** 2026-07-30T09:10:02.430Z
-**Stopped at:** Completed 16-01-PLAN.md
+**Last session:** 2026-07-30T10:44:36.508Z
+**Stopped at:** Completed 16-04-PLAN.md
 **Resume file:** None

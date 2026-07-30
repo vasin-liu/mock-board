@@ -4,7 +4,7 @@
 
 - ✅ **v1.0 MVP** — Phases 1–7 ([shipped 2026-07-01](milestones/v1.0-ROADMAP.md))
 - ✅ **v2.0 Production Power & Extensibility** — Phases 8–12 + 12.1/12.2 ([shipped 2026-07-29](milestones/v2.0-ROADMAP.md))
-- 🚧 **v2.1 Matching UX + JSON Body Asserts** — Phases 13–16 (in progress)
+- ✅ **v2.1 Matching UX + JSON Body Asserts** — Phases 13–16 (complete 2026-07-30)
 
 ## Phases
 
@@ -40,14 +40,14 @@ Phase artifacts: [milestones/v2.0-phases/](milestones/v2.0-phases/)
 
 </details>
 
-### 🚧 v2.1 Matching UX + JSON Body Asserts (In Progress)
+### ✅ v2.1 Matching UX + JSON Body Asserts (Complete 2026-07-30)
 
 **Milestone Goal:** Make branch matching conditions faster to edit and easier to understand—especially JSON body via path + operator asserts—with in-editor help aligned to engine semantics.
 
 - [x] **Phase 13: JSON_ASSERT Engine + Admin API** - Domain, matcher AND fold, validation/ProblemDetail, legacy JSON_PATH keep (completed 2026-07-29)
 - [x] **Phase 14: Body Assert UI + In-Editor Help** - Path-assert form, summaries, legacy convert, collapsible help + op tooltips (completed 2026-07-30)
 - [x] **Phase 15: Query/Header MatchingRuleFields Polish** - Compact rows, quick-add shortcuts, Chinese per-row summaries (completed 2026-07-30)
-- [ ] **Phase 16: Compatibility + Verification Closeout** - IMEX round-trip + docs; unit/IT/Vitest suite green
+- [x] **Phase 16: Compatibility + Verification Closeout** - IMEX round-trip + docs; unit/IT/Vitest suite green (completed 2026-07-30)
 
 ## Phase Details
 
@@ -154,7 +154,7 @@ Plans:
   2. Documentation states older runtimes that do not understand `JSON_ASSERT` must fail import clearly (not silently strip)
   3. Automated coverage includes unit op matrix (null/missing/`[]`/`{}`/`""`/scalars), ≥2 dispatch ITs (e.g. EXISTS+EQ, EMPTY), and Vitest for mode switch / value visibility / summaries / help / legacy load+convert — suite green
 
-**Plans:** 3/4 plans executed
+**Plans:** 4/4 plans complete
 
 Plans:
 **Wave 1** (parallel)
@@ -165,7 +165,7 @@ Plans:
 
 **Wave 2** *(blocked on Wave 1)*
 
-- [ ] 16-04-PLAN.md — Re-run verify cmds A–E; mark COMPAT-01/02 complete (COMPAT-01, COMPAT-02)
+- [x] 16-04-PLAN.md — Re-run verify cmds A–E; mark COMPAT-01/02 complete (COMPAT-01, COMPAT-02)
 
 ## Progress
 
@@ -182,7 +182,7 @@ Plans:
 | 13. JSON_ASSERT Engine + Admin API | v2.1 | 4/4 | Complete    | 2026-07-29 |
 | 14. Body Assert UI + In-Editor Help | v2.1 | 4/4 | Complete    | 2026-07-30 |
 | 15. Query/Header MatchingRuleFields Polish | v2.1 | 4/4 | Complete    | 2026-07-30 |
-| 16. Compatibility + Verification Closeout | v2.1 | 3/4 | In Progress|  |
+| 16. Compatibility + Verification Closeout | v2.1 | 4/4 | Complete   | 2026-07-30 |
 
 ---
-*Last updated: 2026-07-30 — Phase 16 planned (4 plans)*
+*Last updated: 2026-07-30 — Phase 16 complete (4/4 plans); v2.1 milestone done*
