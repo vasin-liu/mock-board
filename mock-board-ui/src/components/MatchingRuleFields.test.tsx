@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { App as AntApp, ConfigProvider, Form } from 'antd'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -130,6 +130,100 @@ describe('MatchingRuleFields disabled', () => {
       screen.getByText('默认分支不参与条件匹配，仅在其他分支均未命中时返回。'),
     ).toBeInTheDocument()
     expect(screen.queryByTestId('body-tier-segmented')).not.toBeInTheDocument()
+  })
+
+  it('匹配规则说明: disabled MatchingRuleFields hides help panels', () => {
+    renderMatching(true)
+    expect(screen.queryByTestId('matching-rules-help-query')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('matching-rules-help-header')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('matching-rules-help-body')).not.toBeInTheDocument()
+  })
+})
+
+describe('匹配规则说明', () => {
+  it('匹配规则说明: panels on Q/H/B start collapsed and expand on click', async () => {
+    renderMatching()
+    const user = userEvent.setup()
+
+    expect(screen.getByTestId('matching-rules-help-query')).toBeInTheDocument()
+    expect(
+      screen.queryByText(/同一分支下多条 Query 条件为「且」/),
+    ).not.toBeInTheDocument()
+
+    await user.click(
+      within(screen.getByTestId('matching-rules-help-query')).getByText('匹配规则说明'),
+    )
+    expect(
+      await screen.findByText(/同一分支下多条 Query 条件为「且」/),
+    ).toBeVisible()
+
+    await user.click(screen.getByRole('tab', { name: 'Header' }))
+    expect(screen.getByTestId('matching-rules-help-header')).toBeInTheDocument()
+    expect(
+      screen.queryByText(/同一分支下多条 Header 条件为「且」/),
+    ).not.toBeInTheDocument()
+    await user.click(
+      within(screen.getByTestId('matching-rules-help-header')).getByText('匹配规则说明'),
+    )
+    expect(await screen.findByText(/同一分支下多条 Header 条件为「且」/)).toBeVisible()
+
+    await user.click(screen.getByRole('tab', { name: 'Body' }))
+    expect(screen.getByTestId('matching-rules-help-body')).toBeInTheDocument()
+    expect(
+      screen.queryByText(/旧版 JSON_PATH（路径非空）/),
+    ).not.toBeInTheDocument()
+    await user.click(
+      within(screen.getByTestId('matching-rules-help-body')).getByText('匹配规则说明'),
+    )
+    expect(await screen.findByText(/旧版 JSON_PATH（路径非空）/)).toBeVisible()
+  })
+})
+
+describe('操作符 tooltip', () => {
+  async function openVisibleSelectDropdown(
+    user: ReturnType<typeof userEvent.setup>,
+    triggerText: string,
+  ) {
+    await user.click(screen.getByText(triggerText))
+    await waitFor(() => {
+      expect(
+        document.querySelector('.ant-select-dropdown:not(.ant-select-dropdown-hidden)'),
+      ).toBeTruthy()
+    })
+    return document.querySelector(
+      '.ant-select-dropdown:not(.ant-select-dropdown-hidden)',
+    ) as HTMLElement
+  }
+
+  it('操作符: assert Select shows Chinese short labels from matchingHelp', async () => {
+    renderMatching(false, {
+      bodyTier: 'path_assert',
+      bodyAsserts: [{ path: '$.a', op: 'EXISTS' }],
+    })
+    const user = await openBodyTab()
+    const portal = await openVisibleSelectDropdown(user, '存在')
+    expect(within(portal).getByText('不存在')).toBeInTheDocument()
+    expect(within(portal).getByText('为空')).toBeInTheDocument()
+    expect(within(portal).getByText('非空')).toBeInTheDocument()
+    expect(within(portal).getByText('等于')).toBeInTheDocument()
+    expect(within(portal).getByText('包含')).toBeInTheDocument()
+    expect(within(portal).getByText('正则')).toBeInTheDocument()
+    // tooltip/title smoke: option title sourced from formatTooltipTitle
+    const existsOpt = within(portal).getByText('存在').closest('.ant-select-item-option')
+    expect(existsOpt?.getAttribute('title') ?? '').toMatch(/路径存在/)
+  })
+
+  it('tooltip: Query 匹配方式 options use matchingHelp short labels', async () => {
+    renderMatching(false, {
+      queryRules: [{ name: 'id', type: 'EXACT', value: '1' }],
+    })
+    const user = userEvent.setup()
+    const portal = await openVisibleSelectDropdown(user, '精确值')
+    expect(within(portal).getByText('正则')).toBeInTheDocument()
+    expect(within(portal).getByText('存在')).toBeInTheDocument()
+    expect(within(portal).getByText('不存在')).toBeInTheDocument()
+    const exactOpt = within(portal).getByText('精确值').closest('.ant-select-item-option')
+    expect(exactOpt?.getAttribute('title') ?? '').toMatch(/完全相等/)
   })
 })
 

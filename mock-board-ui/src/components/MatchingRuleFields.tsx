@@ -1,5 +1,17 @@
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
-import { Alert, Button, Flex, Form, Input, Segmented, Select, Tabs, Typography } from 'antd'
+import {
+  Alert,
+  Button,
+  Flex,
+  Form,
+  Input,
+  Segmented,
+  Select,
+  Tabs,
+  Tooltip,
+  Typography,
+} from 'antd'
+import type { ReactNode } from 'react'
 import type {
   BodyAssert,
   BodyMatchType,
@@ -8,7 +20,18 @@ import type {
   JsonAssertOp,
   QueryMatchType,
 } from '../api/endpoints'
+import {
+  HEADER_MATCH_TYPE_HELP,
+  JSON_ASSERT_OP_HELP,
+  QUERY_MATCH_TYPE_HELP,
+  formatTooltipTitle,
+  getBodyTabHelp,
+  getHeaderTabHelp,
+  getQueryTabHelp,
+  type HelpEntry,
+} from '../matching/matchingHelp'
 import { needsAssertValueField, summarizeBodyAssert } from '../matching/matchSummaries'
+import { MatchingRulesHelp } from './MatchingRulesHelp'
 
 export type BodyMode =
   | 'JSON_EQUAL'
@@ -23,14 +46,52 @@ export type BodyTier = '' | 'whole' | 'path_assert'
 
 export { needsAssertValueField }
 
-export const QUERY_TYPE_OPTIONS = [
-  { value: 'EXACT', label: '精确值' },
-  { value: 'REGEX', label: '正则' },
-  { value: 'PRESENT', label: '存在' },
-  { value: 'ABSENT', label: '不存在' },
+const QUERY_TYPE_ORDER: QueryMatchType[] = ['EXACT', 'REGEX', 'PRESENT', 'ABSENT']
+const ASSERT_OP_ORDER: JsonAssertOp[] = [
+  'EXISTS',
+  'NOT_EXISTS',
+  'EMPTY',
+  'NOT_EMPTY',
+  'EQ',
+  'CONTAINS',
+  'REGEX',
 ]
 
-export const HEADER_TYPE_OPTIONS = QUERY_TYPE_OPTIONS
+type HelpSelectOption<T extends string> = {
+  value: T
+  label: string
+  title: string
+}
+
+function optionsFromHelp<T extends string>(
+  order: T[],
+  help: Record<T, HelpEntry>,
+): HelpSelectOption<T>[] {
+  return order.map((value) => {
+    const entry = help[value]
+    return {
+      value,
+      label: entry.shortLabel ?? value,
+      title: formatTooltipTitle(entry),
+    }
+  })
+}
+
+/** optionRender + native title — Tooltip for hover; title keeps keyboard selection (D-11). */
+function helpOptionRender(option: {
+  label?: ReactNode
+  data?: { title?: string }
+}): ReactNode {
+  const title = option.data?.title
+  return (
+    <Tooltip title={title} placement="right">
+      <span>{option.label}</span>
+    </Tooltip>
+  )
+}
+
+export const QUERY_TYPE_OPTIONS = optionsFromHelp(QUERY_TYPE_ORDER, QUERY_MATCH_TYPE_HELP)
+export const HEADER_TYPE_OPTIONS = optionsFromHelp(QUERY_TYPE_ORDER, HEADER_MATCH_TYPE_HELP)
 
 export const BODY_MODE_OPTIONS = [
   { value: 'JSON_EQUAL', label: 'JSON 完全相等' },
@@ -41,15 +102,7 @@ export const BODY_MODE_OPTIONS = [
   { value: 'EMPTY_BODY', label: '匹配空 Body' },
 ]
 
-export const ASSERT_OP_OPTIONS: Array<{ value: JsonAssertOp; label: string }> = [
-  { value: 'EXISTS', label: '存在' },
-  { value: 'NOT_EXISTS', label: '不存在' },
-  { value: 'EMPTY', label: '为空' },
-  { value: 'NOT_EMPTY', label: '非空' },
-  { value: 'EQ', label: '等于' },
-  { value: 'CONTAINS', label: '包含' },
-  { value: 'REGEX', label: '正则' },
-]
+export const ASSERT_OP_OPTIONS = optionsFromHelp(ASSERT_OP_ORDER, JSON_ASSERT_OP_HELP)
 
 export function needsValueField(type?: QueryMatchType | HeaderMatchType) {
   return type !== 'PRESENT' && type !== 'ABSENT'
@@ -117,7 +170,15 @@ function RuleListFields({
                           initialValue="EXACT"
                           style={{ width: 140, marginBottom: 0 }}
                         >
-                          <Select options={QUERY_TYPE_OPTIONS} disabled={disabled} />
+                          <Select
+                            options={
+                              listKey === 'headerRules'
+                                ? HEADER_TYPE_OPTIONS
+                                : QUERY_TYPE_OPTIONS
+                            }
+                            optionRender={helpOptionRender}
+                            disabled={disabled}
+                          />
                         </Form.Item>
                         {needsValueField(type) ? (
                           <Form.Item
@@ -383,6 +444,7 @@ export function BodyRuleFields({
                             >
                               <Select
                                 options={ASSERT_OP_OPTIONS}
+                                optionRender={helpOptionRender}
                                 disabled={disabled}
                                 onChange={(nextOp: JsonAssertOp) => {
                                   if (!needsAssertValueField(nextOp)) {
@@ -501,17 +563,32 @@ export function MatchingRuleFields({
     {
       key: 'query',
       label: 'Query',
-      children: <QueryRuleList prefix={prefix} disabled={disabled} />,
+      children: (
+        <>
+          <MatchingRulesHelp tab="query">{getQueryTabHelp()}</MatchingRulesHelp>
+          <QueryRuleList prefix={prefix} disabled={disabled} />
+        </>
+      ),
     },
     {
       key: 'header',
       label: 'Header',
-      children: <HeaderRuleList prefix={prefix} disabled={disabled} />,
+      children: (
+        <>
+          <MatchingRulesHelp tab="header">{getHeaderTabHelp()}</MatchingRulesHelp>
+          <HeaderRuleList prefix={prefix} disabled={disabled} />
+        </>
+      ),
     },
     {
       key: 'body',
       label: 'Body',
-      children: <BodyRuleFields prefix={prefix} disabled={disabled} />,
+      children: (
+        <>
+          <MatchingRulesHelp tab="body">{getBodyTabHelp()}</MatchingRulesHelp>
+          <BodyRuleFields prefix={prefix} disabled={disabled} />
+        </>
+      ),
     },
   ]
 
