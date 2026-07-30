@@ -960,7 +960,9 @@ describe('EndpointDrawer', () => {
 
     it('JSON_ASSERT: loads path_assert tier and round-trips asserts on save', async () => {
       const user = userEvent.setup()
-      const updateSpy = vi.spyOn(endpointsApi, 'updateEndpoint').mockResolvedValue({ ok: true })
+      const updateSpy = vi
+        .spyOn(endpointsApi, 'updateEndpoint')
+        .mockResolvedValue({ ok: true, endpoint: editEndpointWithAssert })
       vi.spyOn(endpointsApi, 'getEndpoint').mockResolvedValue(editEndpointWithAssert)
 
       renderDrawer({ mode: 'edit', initialData: editEndpointWithAssert })
