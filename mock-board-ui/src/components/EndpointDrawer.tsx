@@ -13,7 +13,6 @@ import {
   Button,
   Card,
   Drawer,
-  Empty,
   Flex,
   Form,
   Input,
@@ -42,6 +41,7 @@ import {
   type ResponseHeader,
   type TimeoutStyle,
 } from '../api/endpoints'
+import { TryMatchPanel } from './TryMatchPanel'
 import {
   bodyRuleToForm,
   buildBodyRule,
@@ -1434,21 +1434,7 @@ export function EndpointDrawer({
                     {
                       key: 'try-match',
                       label: '试匹配',
-                      children: (
-                        <div style={{ paddingTop: 8, minHeight: 160 }}>
-                          <Empty
-                            description={
-                              <Flex vertical gap={8} align="center">
-                                <Typography.Text strong>试匹配（不发真实请求）</Typography.Text>
-                                <Typography.Text type="secondary">
-                                  即将提供：粘贴请求、从调用日志填充、运行试匹配（不调用 Mock 面）。
-                                </Typography.Text>
-                                <Typography.Text type="secondary">即将提供</Typography.Text>
-                              </Flex>
-                            }
-                          />
-                        </div>
-                      ),
+                      children: <TryMatchPanel />,
                     },
                   ]}
                 />
