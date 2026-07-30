@@ -106,6 +106,53 @@
 
 ---
 
+## Milestone: v2.1 — Matching UX + JSON Body Asserts
+
+**Shipped:** 2026-07-30  
+**Phases:** 4 (13–16) | **Plans:** 16 | **Closeout:** verified_closeout
+
+### What Was Built
+
+- `JSON_ASSERT` domain + BodyMatcher 7-op AND-fold + soft miss; admin ASSERT_VALIDATION ProblemDetail
+- Body path-assert UI (Whole vs Path), Chinese summaries, optional JSON_PATH→NOT_EMPTY convert
+- Collapsible「匹配规则说明」+ op/type tooltips locked to engine matrix
+- Query/Header compact rows, quick-add 精确/存在/正则, Chinese per-row summaries
+- IMEX schemaVersion 1 round-trip + fail-loud docs + verify cmds A–E green
+
+### What Worked
+
+- Engine-first (Phase 13) froze op matrix before UI/help — zero semantic drift
+- Shared matchSummaries / matchingHelp ownership kept Q/H and Body copy consistent
+- Milestone audit after Phase 16 VERIFICATION enabled clean verified_closeout (no decimal cleanup needed)
+
+### What Was Inefficient
+
+- Host Vitest worker instability required maxWorkers=1 + teardownTimeout tuning
+- Windows `surefire.skip` + verify still ran Surefire — documented deviation; gate via Failsafe
+
+### Patterns Established
+
+- Additive BodyRule.asserts JSON field (no Flyway) for new match types
+- Help copy owned by matchingHelp; summaries by matchSummaries (no circular imports)
+- COMPAT docs primary for older-runtime contract; no simulator required
+
+### Key Lessons
+
+1. Freeze matcher semantics before authoring in-editor help — HELP becomes a testable mirror
+2. Keep legacy match types executable + optional UI convert instead of forced migration
+3. Closeout verify cmds should record host quirks explicitly so audit can still pass
+
+### Cost Observations
+
+- Timeline: 2026-07-29 → 2026-07-30 (~2 days intensive)
+- 16 plans / 4 phases; UI-heavy Phases 14–15 after thin engine Phase 13
+
+### Known Gaps (verified closeout)
+
+- OPS-F01 / IMEX-F01 / MATCH-F01..F05 remain Future Requirements
+
+---
+
 ## Cross-Milestone Trends
 
 ### Process Evolution
@@ -114,6 +161,7 @@
 |-----------|----------|--------|------------|
 | v1.0 | — | 7 | GSD wave-based execute; yolo mode milestone close |
 | v2.0 | — | 7 (+2 inserted) | Milestone audit → decimal cleanup → verified_closeout |
+| v2.1 | — | 4 | Engine-first UX polish; audit clean → verified_closeout (no decimals) |
 
 ### Cumulative Quality
 
@@ -121,9 +169,11 @@
 |-----------|------------|----------------|-------|
 | v1.0 | RequestLogIT, BranchDispatchIT, LiveReloadIT, … | Playwright journeys per phase | Nyquist validation on Phases 5–7 |
 | v2.0 | MigrationPostgresIT, ScriptSandboxIT, ExtendedFaultDispatchIT, ImportExport*, OpenApi* | Playwright imex/openapi/faults | Nyquist compliant all v2 phases |
+| v2.1 | BodyMatcherTest, BranchDispatchIT JSON_ASSERT, ImportExportRoundTripIT | Vitest MatchingRuleFields / EndpointDrawer | Nyquist compliant 13–16 |
 
 ### Top Lessons (Verified Across Milestones)
 
 1. Immutable snapshot + atomic swap is the right concurrency model for live config reload
 2. Dual-port isolation prevents admin/mock routing accidents
 3. Audit-then-insert cleanup beats override_closeout for advisory WR debt
+4. Freeze engine semantics before UI help copy to avoid drift

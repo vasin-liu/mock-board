@@ -2,7 +2,7 @@
 
 ## What This Is
 
-mock-board 是一个面向开发团队和 QA 的第三方接口模拟与响应服务。使用者通过可视化 UI 配置 REST/HTTP 接口：按 method、path、query、header、body 多维匹配，在多个响应分支间确定性命中，返回静态、Handlebars 模板或 GraalJS 脚本动态响应，并可注入延迟、错误码与扩展故障（超时/RST/畸形）。配置持久化到 H2 或 PostgreSQL 供团队共享，保存后即时生效无需重启；支持版本化 JSON 导入导出与 OpenAPI 3.x 批量生成端点草稿。
+mock-board 是一个面向开发团队和 QA 的第三方接口模拟与响应服务。使用者通过可视化 UI 配置 REST/HTTP 接口：按 method、path、query、header、body 多维匹配（含 `JSON_ASSERT` 路径断言与 Query/Header 紧凑编辑），在多个响应分支间确定性命中，返回静态、Handlebars 模板或 GraalJS 脚本动态响应，并可注入延迟、错误码与扩展故障（超时/RST/畸形）。配置持久化到 H2 或 PostgreSQL 供团队共享，保存后即时生效无需重启；支持版本化 JSON 导入导出与 OpenAPI 3.x 批量生成端点草稿。
 
 ## Core Value
 
@@ -10,27 +10,13 @@ mock-board 是一个面向开发团队和 QA 的第三方接口模拟与响应�
 
 ## Current State
 
-**Shipped v2.0 (2026-07-29):** Production Power & Extensibility — Phases 8–12 + 12.1/12.2, 39 plans, 24/24 requirements, verified_closeout.
+**Shipped v2.1 (2026-07-30):** Matching UX + JSON Body Asserts — Phases 13–16, 16 plans, 14/14 requirements, verified_closeout.
 
-Delivered on top of v1.0 MVP: PostgreSQL deploy path, sandboxed JS responses, extended faults, config IMEX, OpenAPI bulk import, and audit polish.
+Delivered on top of v2.0: `JSON_ASSERT` engine/API, Body path-assert UI + in-editor help, Query/Header MatchingRuleFields polish, IMEX additive compatibility + verification suite green.
 
-**Phase 13 complete (2026-07-29):** `JSON_ASSERT` engine + admin API — 7-op AND-fold, soft miss, ASSERT_VALIDATION ProblemDetail, attribution; legacy `JSON_PATH` unchanged.
+**Awaiting next milestone** — run `/gsd-new-milestone`.
 
-**Phase 14 complete (2026-07-30):** Body assert UI + in-editor help — Whole vs Path Segmented, assert rows + Chinese summaries, optional JSON_PATH→NOT_EMPTY convert, per-tab「匹配规则说明」+ op tooltips.
-
-**Phase 15 complete (2026-07-30):** Query/Header MatchingRuleFields polish — compact rows, PRESENT/ABSENT hide/clear, quick-add 精确/存在/正则, Chinese summaries. Next: Phase 16 Compatibility + Verification Closeout.
-
-## Current Milestone: v2.1 Matching UX + JSON Body Asserts
-
-**Goal:** Make branch matching conditions faster to edit and easier to understand—especially JSON body via path + operator asserts—with in-editor help aligned to engine semantics.
-
-**Target features:**
-- `JSON_ASSERT` engine + API (EXISTS / NOT_EXISTS / EMPTY / NOT_EMPTY / EQ / CONTAINS / REGEX; AND across rows)
-- Body path-assert form + legacy `JSON_PATH` compatibility and optional convert to `NOT_EMPTY`
-- Query/Header row polish (quick-add, Chinese summaries)
-- In-editor matching help (collapsible docs + operator tooltips)
-
-**Design / plan:** `docs/superpowers/specs/2026-07-29-matching-ux-json-asserts-design.md`, `docs/superpowers/plans/2026-07-29-matching-ux-json-asserts.md`
+Prior: **v2.0 (2026-07-29)** Production Power & Extensibility; **v1.0 (2026-07-01)** REST/HTTP MVP.
 
 ## Requirements
 
@@ -51,10 +37,15 @@ Delivered on top of v1.0 MVP: PostgreSQL deploy path, sandboxed JS responses, ex
 - ✓ 扩展故障：超时 / 连接重置 / 畸形响应 —— v2.0 (Phase 10)
 - ✓ 配置导入导出（版本化 JSON、合并/替换、冲突预览）—— v2.0 (Phase 11)
 - ✓ OpenAPI 3.x 批量导入（预览勾选、SKIP/OVERWRITE、即时生效）—— v2.0 (Phase 12)
+- ✓ `JSON_ASSERT` 引擎 + Admin API（7-op AND、软 miss、ProblemDetail）—— v2.1 (Phase 13)
+- ✓ Body 路径断言 UI + 中文摘要 + 可选 JSON_PATH→NOT_EMPTY —— v2.1 (Phase 14)
+- ✓ 匹配规则页内说明 + 算子 tooltip（对齐 BodyMatcherTest）—— v2.1 (Phase 14)
+- ✓ Query/Header 紧凑行 + 快捷添加 + 中文摘要 —— v2.1 (Phase 15)
+- ✓ IMEX schemaVersion 1 可加性 round-trip + 文档 fail-loud + 验证门禁 —— v2.1 (Phase 16)
 
 ### Active
 
-(See `.planning/REQUIREMENTS.md` for v2.1 REQ-IDs)
+_(None — awaiting `/gsd-new-milestone`)_
 
 ### Out of Scope
 
@@ -64,10 +55,10 @@ Delivered on top of v1.0 MVP: PostgreSQL deploy path, sandboxed JS responses, ex
 - 直接嵌入 MockServer/WireMock —— 自研引擎保持演进自由
 - 未沙箱脚本 —— 共享服务器等同 RCE 风险
 - 实时多人协同编辑 —— 用持久化 + 导入导出替代
-- Try-match / dry-run 面板 —— v2.1 非目标
-- EndpointDrawer 全量信息架构重做 —— v2.1 仅 MatchingRuleFields 体验
-- 强制 Flyway 改写历史 `JSON_PATH` —— 兼容保留 + 可选 UI 转换
-- Podman 本地镜像构建 / IMEX multi-sibling MERGE UX —— 自 v2.0 结转，非本里程碑
+- Try-match / dry-run 面板 —— Future MATCH-F01
+- EndpointDrawer 全量信息架构重做 —— Future MATCH-F02
+- 强制 Flyway 改写历史 `JSON_PATH` —— 兼容保留 + 可选 UI 转换（已交付）
+- Podman 本地镜像构建 / IMEX multi-sibling MERGE UX —— OPS-F01 / IMEX-F01 结转
 
 ## Context
 
@@ -75,11 +66,11 @@ Delivered on top of v1.0 MVP: PostgreSQL deploy path, sandboxed JS responses, ex
 
 **Shipped v2.0 (2026-07-29):** 7 phase units (8–12 + 12.1/12.2), 39 plans, 208 commits since v1.0, ~+39k/−0.3k LOC across 411 files.
 
+**Shipped v2.1 (2026-07-30):** 4 phases (13–16), 16 plans, verified_closeout; matching UX + JSON body asserts.
+
 **Stack:** JDK 21, Spring Boot 4.1, Spring MVC + virtual threads, JPA/H2 + PostgreSQL profile, Flyway, Handlebars, GraalJS, React 19 + Ant Design 6 + Vite 8, Vitest + Playwright.
 
-**Architecture:** 双端口隔离（admin / mock），不可变 `RoutingTable` 快照，GraalJS 沙箱脚本 bulkhead，异步故障调度，版本化 IMEX + OpenAPI import → 单次 `RouteRegistry.rebuild`。
-
-**Milestone:** v2.1 Matching UX + JSON Body Asserts — planning. Source design approved 2026-07-29.
+**Architecture:** 双端口隔离（admin / mock），不可变 `RoutingTable` 快照，GraalJS 沙箱脚本 bulkhead，异步故障调度，版本化 IMEX + OpenAPI import → 单次 `RouteRegistry.rebuild`；`JSON_ASSERT` 与 legacy `JSON_PATH` 并存。
 
 ## Constraints
 
@@ -87,7 +78,7 @@ Delivered on top of v1.0 MVP: PostgreSQL deploy path, sandboxed JS responses, ex
 - **Engine**: 自研 Mock 引擎，借鉴 WireMock/Mockoon
 - **Storage**: H2 本地默认；PostgreSQL 生产可切换（已交付）
 - **Deployment**: 服务器部署 + DB 共享配置
-- **Scope**: REST/HTTP（v1–v2）；v2.1 为匹配编辑体验抛光，非新协议面
+- **Scope**: REST/HTTP（v1–v2.1）；匹配编辑体验抛光，非新协议面
 
 ## Key Decisions
 
@@ -101,10 +92,12 @@ Delivered on top of v1.0 MVP: PostgreSQL deploy path, sandboxed JS responses, ex
 | GraalJS deny-by-default + 静态扫描 | 共享服务器安全 | ✓ Good — Phase 9 |
 | 扩展故障走 DelayScheduler | 与 Phase 6 一致不阻塞平面 | ✓ Good — Phase 10 |
 | schemaVersion 1 IMEX + OAS 3.x only | 可演进契约；拒绝 Swagger 2 | ✓ Good — Phase 11–12 |
-| v2.1 = structured body asserts + MatchingRuleFields polish | 比整抽屉重做 / try-match 更快交付可读可配 | — Pending |
-| Legacy `JSON_PATH` keep + convert→`NOT_EMPTY` | 无强制迁移；旧配置继续命中 | — Pending |
-| `REGEX` assert = find (partial) | 与常见「包含匹配」预期一致；help 写明 | — Pending |
-| Multi-assert = AND | 与 Query/Header 列表语义一致 | — Pending |
+| v2.1 = structured body asserts + MatchingRuleFields polish | 比整抽屉重做 / try-match 更快交付可读可配 | ✓ Good — shipped |
+| Legacy `JSON_PATH` keep + convert→`NOT_EMPTY` | 无强制迁移；旧配置继续命中 | ✓ Good — ASSERT-04 + BODY-03 |
+| `REGEX` assert = find (partial) | 与常见「包含匹配」预期一致；help 写明 | ✓ Good — ASSERT-01 + HELP-02 |
+| Multi-assert = AND | 与 Query/Header 列表语义一致 | ✓ Good — ASSERT-01 |
+| Op matrix frozen Phase 13 = HELP source of truth | UI/help 不得漂移引擎语义 | ✓ Good — Phase 14 |
+| schemaVersion 1 additive; unknown BodyMatchType fail-loud | 旧 runtime 不得静默丢弃 JSON_ASSERT | ✓ Good — COMPAT-01 |
 
 ## Evolution
 
@@ -124,4 +117,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-07-29 — confirmed milestone v2.1 Matching UX + JSON Body Asserts*
+*Last updated: 2026-07-30 after v2.1 milestone*

@@ -1,5 +1,25 @@
 # Milestones
 
+## v2.1 Matching UX + JSON Body Asserts (Shipped: 2026-07-30)
+
+**Phases completed:** 4 phases (13–16), 16 plans  
+**Closeout:** verified_closeout (all phase VERIFICATIONs passed; milestone audit 14/14)  
+**Timeline:** 2026-07-29 → 2026-07-30  
+
+**Key accomplishments:**
+
+- `JSON_ASSERT` engine + admin API — 7-op AND-fold, soft miss, ASSERT_VALIDATION ProblemDetail; legacy `JSON_PATH` unchanged
+- Body path-assert UI — Whole vs Path tiers, Chinese summaries, optional JSON_PATH→NOT_EMPTY convert
+- In-editor matching help — collapsible「匹配规则说明」+ op/type tooltips aligned to BodyMatcherTest matrix
+- Query/Header MatchingRuleFields polish — compact rows, quick-add 精确/存在/正则, Chinese per-row summaries
+- IMEX compatibility — schemaVersion 1 additive round-trip; fail-loud docs; verify cmds A–E green
+
+**Tech debt carried:** OPS-F01 podman local image build; IMEX-F01 multi-sibling MERGE UX; MATCH-F01..F05 future matching features
+
+See [milestones/v2.1-ROADMAP.md](milestones/v2.1-ROADMAP.md), [milestones/v2.1-REQUIREMENTS.md](milestones/v2.1-REQUIREMENTS.md), [milestones/v2.1-MILESTONE-AUDIT.md](milestones/v2.1-MILESTONE-AUDIT.md), [milestones/v2.1-phases/](milestones/v2.1-phases/).
+
+---
+
 ## v2.0 Production Power & Extensibility (Shipped: 2026-07-29)
 
 **Phases completed:** 7 phases, 39 plans, 57 tasks  
