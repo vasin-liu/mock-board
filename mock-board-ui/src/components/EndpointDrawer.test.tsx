@@ -884,4 +884,142 @@ describe('EndpointDrawer', () => {
       })
     })
   })
+
+  describe('JSON_ASSERT (14-04)', () => {
+    const editEndpointWithAssert: endpointsApi.Endpoint = {
+      id: 'ep-assert',
+      method: 'POST',
+      path: '/assert-api',
+      pathType: 'EXACT',
+      priority: 5,
+      enabled: true,
+      version: 1,
+      config: {
+        description: 'assert endpoint',
+        responses: [
+          {
+            id: 'branch-default',
+            enabled: true,
+            isDefault: true,
+            statusCode: 200,
+            contentType: 'application/json',
+            body: '{}',
+          },
+          {
+            id: 'branch-assert',
+            name: '带断言',
+            enabled: true,
+            isDefault: false,
+            statusCode: 200,
+            contentType: 'application/json',
+            body: '{"ok":true}',
+            bodyRule: {
+              type: 'JSON_ASSERT',
+              asserts: [{ path: '$.user.id', op: 'NOT_EMPTY' }],
+            },
+          },
+        ],
+      },
+    }
+
+    const editEndpointWithJsonPath: endpointsApi.Endpoint = {
+      id: 'ep-json-path',
+      method: 'POST',
+      path: '/legacy-path',
+      pathType: 'EXACT',
+      priority: 5,
+      enabled: true,
+      version: 1,
+      config: {
+        responses: [
+          {
+            id: 'branch-default',
+            enabled: true,
+            isDefault: true,
+            statusCode: 200,
+            contentType: 'application/json',
+            body: '{}',
+          },
+          {
+            id: 'branch-legacy',
+            name: '旧路径',
+            enabled: true,
+            isDefault: false,
+            statusCode: 200,
+            contentType: 'application/json',
+            body: '{}',
+            bodyRule: {
+              type: 'JSON_PATH',
+              value: '$.legacy.path',
+              semanticMode: null,
+            },
+          },
+        ],
+      },
+    }
+
+    it('JSON_ASSERT: loads path_assert tier and round-trips asserts on save', async () => {
+      const user = userEvent.setup()
+      const updateSpy = vi.spyOn(endpointsApi, 'updateEndpoint').mockResolvedValue({ ok: true })
+      vi.spyOn(endpointsApi, 'getEndpoint').mockResolvedValue(editEndpointWithAssert)
+
+      renderDrawer({ mode: 'edit', initialData: editEndpointWithAssert })
+      const drawer = drawerRoot()
+
+      await waitFor(() => expect(endpointsApi.getEndpoint).toHaveBeenCalledWith('ep-assert'))
+      await waitFor(() => expect(drawer.getByText('带断言')).toBeInTheDocument())
+
+      await user.click(drawer.getByText('带断言'))
+      await user.click(drawer.getByRole('tab', { name: 'Body' }))
+
+      await waitFor(() => {
+        expect(drawer.getByTestId('body-tier-segmented')).toBeInTheDocument()
+      })
+      const tier = drawer.getByTestId('body-tier-segmented')
+      expect(
+        within(tier).getByText('路径断言').closest('.ant-segmented-item-selected'),
+      ).toBeTruthy()
+      expect(drawer.getByDisplayValue('$.user.id')).toBeInTheDocument()
+      expect(drawer.getByText('$.user.id 非空')).toBeInTheDocument()
+      expect(drawer.queryByText('(旧) 路径非空')).not.toBeInTheDocument()
+
+      await user.click(saveButton())
+
+      await waitFor(() => expect(updateSpy).toHaveBeenCalled())
+      const payload = updateSpy.mock.calls[0][1]
+      const assertBranch = payload.config.responses!.find((r) => r.id === 'branch-assert')
+      expect(assertBranch?.bodyRule).toEqual({
+        type: 'JSON_ASSERT',
+        asserts: [{ path: '$.user.id', op: 'NOT_EMPTY' }],
+      })
+      expect(assertBranch?.bodyRule).not.toHaveProperty('value')
+      expect(assertBranch?.bodyRule).not.toHaveProperty('semanticMode')
+    })
+
+    it('JSON_PATH: loads whole tier with Alert without auto-convert', async () => {
+      const user = userEvent.setup()
+      vi.spyOn(endpointsApi, 'getEndpoint').mockResolvedValue(editEndpointWithJsonPath)
+
+      renderDrawer({ mode: 'edit', initialData: editEndpointWithJsonPath })
+      const drawer = drawerRoot()
+
+      await waitFor(() => expect(endpointsApi.getEndpoint).toHaveBeenCalledWith('ep-json-path'))
+      await waitFor(() => expect(drawer.getByText('旧路径')).toBeInTheDocument())
+
+      await user.click(drawer.getByText('旧路径'))
+      await user.click(drawer.getByRole('tab', { name: 'Body' }))
+
+      await waitFor(() => {
+        expect(drawer.getByTestId('body-tier-segmented')).toBeInTheDocument()
+      })
+      const tier = drawer.getByTestId('body-tier-segmented')
+      expect(
+        within(tier).getByText('整段 Body').closest('.ant-segmented-item-selected'),
+      ).toBeTruthy()
+      expect(drawer.getByText('(旧) 路径非空')).toBeInTheDocument()
+      expect(drawer.getByDisplayValue('$.legacy.path')).toBeInTheDocument()
+      expect(drawer.getByTestId('legacy-json-path-convert')).toBeInTheDocument()
+      expect(drawer.queryByRole('button', { name: /添加断言/ })).not.toBeInTheDocument()
+    })
+  })
 })

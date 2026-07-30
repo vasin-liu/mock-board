@@ -9,5 +9,10 @@ export default defineConfig({
     setupFiles: ['./src/test-setup.ts'],
     testTimeout: 30_000,
     fileParallelism: false,
+    // Vitest 4: maxWorkers:1 + isolate:false ≈ former singleThread — avoids
+    // worker handoff timeouts after heavy EndpointDrawer imports on this host.
+    pool: 'threads',
+    maxWorkers: 1,
+    isolate: false,
   },
 })
