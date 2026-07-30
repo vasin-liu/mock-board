@@ -3,18 +3,18 @@ gsd_state_version: 1.0
 milestone: v2.2
 milestone_name: Matching Studio
 current_phase: 17
-current_phase_name: matching-studio-drawer-ia
-status: verifying
-stopped_at: Completed 17-03-PLAN.md
-last_updated: "2026-07-30T16:55:02.551Z"
+status: gaps_found
+stopped_at: Phase 17 verification gaps_found (D-10 delayMs timeout)
+last_updated: "2026-07-30T17:56:41.394Z"
 last_activity: 2026-07-30
-last_activity_desc: Completed 17-03 TryMatchPanel shell + D-10 Vitest
+last_activity_desc: Phase 17 verification gaps_found — D-10 delayMs timeout
 progress:
   total_phases: 3
-  completed_phases: 1
+  completed_phases: 0
   total_plans: 3
   completed_plans: 3
-  percent: 33
+  percent: 0
+current_phase_name: matching-studio-drawer-ia
 ---
 
 # Project State
@@ -24,14 +24,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-07-30)
 
 **Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
-**Current focus:** Phase 17 — matching-studio-drawer-ia
+**Current focus:** Phase 17 — matching-studio-drawer-ia (gaps_found)
 
 ## Current Position
 
-Phase: 17 (matching-studio-drawer-ia) — VERIFYING
+Phase: 17
 Plan: 3 of 3
-Status: Phase complete — ready for verification
-Last activity: 2026-07-30 — Completed 17-03 TryMatchPanel shell + D-10 Vitest
+Status: gaps_found — D-10 delayMs create-mode timeout (66/67)
+Last activity: 2026-07-30 — Verification gaps_found; re-run gate after openStudioTab fix
 
 Progress: [███░░░░░░░] 33% (1/3 milestone phases; Phase 17 plans 3/3)
 
