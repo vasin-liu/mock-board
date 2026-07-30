@@ -154,7 +154,18 @@ Plans:
   2. Documentation states older runtimes that do not understand `JSON_ASSERT` must fail import clearly (not silently strip)
   3. Automated coverage includes unit op matrix (null/missing/`[]`/`{}`/`""`/scalars), ≥2 dispatch ITs (e.g. EXISTS+EQ, EMPTY), and Vitest for mode switch / value visibility / summaries / help / legacy load+convert — suite green
 
-**Plans:** TBD
+**Plans:** 4 plans
+
+Plans:
+**Wave 1** (parallel)
+
+- [ ] 16-01-PLAN.md — IMEX JSON_ASSERT + JSON_PATH sibling round-trip + unknown-type fail-loud (COMPAT-01)
+- [ ] 16-02-PLAN.md — Fix EndpointDrawer UpdateEndpointResult mock TS2345 (COMPAT-02 / D-09)
+- [ ] 16-03-PLAN.md — docs/imex-compatibility.md + README link (COMPAT-01)
+
+**Wave 2** *(blocked on Wave 1)*
+
+- [ ] 16-04-PLAN.md — Re-run verify cmds A–E; mark COMPAT-01/02 complete (COMPAT-01, COMPAT-02)
 
 ## Progress
 
@@ -171,7 +182,7 @@ Plans:
 | 13. JSON_ASSERT Engine + Admin API | v2.1 | 4/4 | Complete    | 2026-07-29 |
 | 14. Body Assert UI + In-Editor Help | v2.1 | 4/4 | Complete    | 2026-07-30 |
 | 15. Query/Header MatchingRuleFields Polish | v2.1 | 4/4 | Complete    | 2026-07-30 |
-| 16. Compatibility + Verification Closeout | v2.1 | 0/TBD | Not started | - |
+| 16. Compatibility + Verification Closeout | v2.1 | 0/4 | Planned | - |
 
 ---
-*Last updated: 2026-07-30 — Phase 15 planned (4 plans)*
+*Last updated: 2026-07-30 — Phase 16 planned (4 plans)*

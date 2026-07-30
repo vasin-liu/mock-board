@@ -75,13 +75,13 @@ npx tsc -p tsconfig.app.json --noEmit
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
 | 16-01-01 | 01 | 1 | COMPAT-01 | T-16-01 | Unknown enum / no silent strip | IT | Cmd C | ❌ W0 extend | ⬜ pending |
-| 16-01-02 | 01 | 1 | COMPAT-01 | T-16-01 | Fail-loud ProblemDetail | API/unit | ImportExportApiTest (optional) | ❌ optional | ⬜ pending |
+| 16-01-02 | 01 | 1 | COMPAT-01 | T-16-01 | Fail-loud ProblemDetail | API/unit | ImportExportApiTest | ❌ W0 | ⬜ pending |
 | 16-02-01 | 02 | 1 | COMPAT-02 / D-09 | — | tsc clean mock shape | typecheck | Cmd E | ⚠️ fix | ⬜ pending |
-| 16-03-01 | 03 | 2 | COMPAT-01 | T-16-01 | Docs never-strip / fail-loud | doc review | README link + wording | ❌ W0 | ⬜ pending |
-| 16-04-01 | 04 | 3 | COMPAT-02 | — | Op matrix green | unit | Cmd A | ✅ | ⬜ pending |
-| 16-04-02 | 04 | 3 | COMPAT-02 | — | Dispatch ITs green | IT | Cmd B | ✅ | ⬜ pending |
-| 16-04-03 | 04 | 3 | COMPAT-02 | — | Vitest UI floor green | component | Cmd D | ✅ | ⬜ pending |
-| 16-04-04 | 04 | 3 | COMPAT-01/02 | — | Full gate + REQUIREMENTS | all | A–E | — | ⬜ pending |
+| 16-03-01 | 03 | 1 | COMPAT-01 | T-16-01 | Docs never-strip / fail-loud | doc review | README link + wording | ❌ W0 | ⬜ pending |
+| 16-04-01 | 04 | 2 | COMPAT-02 | — | Op matrix green | unit | Cmd A | ✅ | ⬜ pending |
+| 16-04-02 | 04 | 2 | COMPAT-02 | — | Dispatch ITs green | IT | Cmd B | ✅ | ⬜ pending |
+| 16-04-03 | 04 | 2 | COMPAT-02 | — | Vitest UI floor green | component | Cmd D | ✅ | ⬜ pending |
+| 16-04-04 | 04 | 2 | COMPAT-01/02 | — | Full gate + REQUIREMENTS | all | A–E | — | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
