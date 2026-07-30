@@ -123,7 +123,7 @@ Plans:
   2. User can quick-add exact / present / regex shortcuts for Query/Header rows
   3. User sees a stable Chinese per-row summary (e.g. `query.id 精确 = "42"`)
 
-**Plans:** 2/4 plans executed
+**Plans:** 3/4 plans executed
 **UI hint**: yes
 
 Plans:
@@ -137,7 +137,7 @@ Plans:
 
 **Wave 3** *(blocked on Waves 1–2)*
 
-- [ ] 15-03-PLAN.md — Quick-add presets + under-row Chinese summaries (QH-02, QH-03 UI)
+- [x] 15-03-PLAN.md — Quick-add presets + under-row Chinese summaries (QH-02, QH-03 UI)
 
 **Wave 4** *(blocked on Wave 3)*
 
@@ -170,7 +170,7 @@ Plans:
 | 12.2 Audit hygiene | v2.0 | 3/3 | Complete | 2026-07-28 |
 | 13. JSON_ASSERT Engine + Admin API | v2.1 | 4/4 | Complete    | 2026-07-29 |
 | 14. Body Assert UI + In-Editor Help | v2.1 | 4/4 | Complete    | 2026-07-30 |
-| 15. Query/Header MatchingRuleFields Polish | v2.1 | 2/4 | In Progress|  |
+| 15. Query/Header MatchingRuleFields Polish | v2.1 | 3/4 | In Progress|  |
 | 16. Compatibility + Verification Closeout | v2.1 | 0/TBD | Not started | - |
 
 ---

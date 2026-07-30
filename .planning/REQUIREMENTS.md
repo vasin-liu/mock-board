@@ -24,7 +24,7 @@ Requirements for this milestone. Each maps to roadmap phases (starting at Phase 
 ### Query / Header UX (QH)
 
 - [x] **QH-01**: User edits Query/Header rules in compact name | type | value rows, with value hidden for PRESENT/ABSENT
-- [ ] **QH-02**: User can quick-add exact / present / regex shortcuts for Query/Header rows
+- [x] **QH-02**: User can quick-add exact / present / regex shortcuts for Query/Header rows
 - [x] **QH-03**: User sees a stable Chinese per-row summary (e.g. `query.id 精确 = "42"`)
 
 ### In-editor help (HELP)
@@ -80,7 +80,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | BODY-02 | Phase 14 | Complete |
 | BODY-03 | Phase 14 | Complete |
 | QH-01 | Phase 15 | Complete |
-| QH-02 | Phase 15 | Pending |
+| QH-02 | Phase 15 | Complete |
 | QH-03 | Phase 15 | Complete |
 | HELP-01 | Phase 14 | Complete |
 | HELP-02 | Phase 14 | Complete |
