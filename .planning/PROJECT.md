@@ -56,7 +56,8 @@ Prior: **v2.0 (2026-07-29)** Production Power & Extensibility; **v1.0 (2026-07-0
 
 ### Active
 
-_(None — awaiting `/gsd-new-milestone`)_
+- EndpointDrawer Matching Studio IA + 试匹配面板（粘贴 / 日志回放）
+- JSON_ASSERT OR 组（引擎 + UI）；multipart 仍 Future
 
 ### Out of Scope
 
@@ -66,10 +67,11 @@ _(None — awaiting `/gsd-new-milestone`)_
 - 直接嵌入 MockServer/WireMock —— 自研引擎保持演进自由
 - 未沙箱脚本 —— 共享服务器等同 RCE 风险
 - 实时多人协同编辑 —— 用持久化 + 导入导出替代
-- Try-match / dry-run 面板 —— Future MATCH-F01
-- EndpointDrawer 全量信息架构重做 —— Future MATCH-F02
+- Try-match「面板内真发」到 mock 平面 —— v2.2 仅粘贴/日志回放
+- Multipart / 非 JSON body 匹配扩展 —— MATCH-F04 仍 Future
 - 强制 Flyway 改写历史 `JSON_PATH` —— 兼容保留 + 可选 UI 转换（已交付）
 - Podman 本地镜像构建 / IMEX multi-sibling MERGE UX —— OPS-F01 / IMEX-F01 结转
+- OpenAPI → JSON_ASSERT 草稿 —— MATCH-F05 仍 Future
 
 ## Context
 
@@ -89,7 +91,7 @@ _(None — awaiting `/gsd-new-milestone`)_
 - **Engine**: 自研 Mock 引擎，借鉴 WireMock/Mockoon
 - **Storage**: H2 本地默认；PostgreSQL 生产可切换（已交付）
 - **Deployment**: 服务器部署 + DB 共享配置
-- **Scope**: REST/HTTP（v1–v2.1）；匹配编辑体验抛光，非新协议面
+- **Scope**: REST/HTTP（v1–v2.2）；Matching Studio 编辑/调试体验，非新协议面
 
 ## Key Decisions
 
@@ -109,6 +111,7 @@ _(None — awaiting `/gsd-new-milestone`)_
 | Multi-assert = AND | 与 Query/Header 列表语义一致 | ✓ Good — ASSERT-01 |
 | Op matrix frozen Phase 13 = HELP source of truth | UI/help 不得漂移引擎语义 | ✓ Good — Phase 14 |
 | schemaVersion 1 additive; unknown BodyMatchType fail-loud | 旧 runtime 不得静默丢弃 JSON_ASSERT | ✓ Good — COMPAT-01 |
+| v2.2 = Drawer IA → try-match → OR asserts | 编辑面与试匹配耦合；引擎 OR 后置；不做 multipart/真发 | ⏳ Active |
 
 ## Evolution
 
@@ -128,4 +131,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-07-30 after v2.1 milestone*
+*Last updated: 2026-07-30 — started milestone v2.2 Matching Studio*
