@@ -1,9 +1,9 @@
 ---
 phase: 16
 slug: compatibility-verification-closeout
-status: draft
-nyquist_compliant: false
-wave_0_complete: false
+status: approved
+nyquist_compliant: true
+wave_0_complete: true
 created: 2026-07-30
 ---
 
@@ -11,6 +11,7 @@ created: 2026-07-30
 
 > Per-phase validation contract for feedback sampling during execution.
 > Derived from `16-RESEARCH.md` ## Validation Architecture.
+> Closeout evidence: 16-04 (2026-07-30) cmds A–E all green.
 
 ---
 
@@ -74,27 +75,37 @@ npx tsc -p tsconfig.app.json --noEmit
 
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
-| 16-01-01 | 01 | 1 | COMPAT-01 | T-16-01 | JSON_ASSERT+JSON_PATH round-trip; schemaVersion 1 | IT | Cmd C | ❌ W0 extend | ⬜ pending |
-| 16-01-02 | 01 | 1 | COMPAT-01 | T-16-01 | Unknown bodyRule.type fail-loud ProblemDetail | API | ImportExportApiTest#rejectUnknownBodyMatchType | ❌ W0 | ⬜ pending |
-| 16-02-01 | 02 | 1 | COMPAT-02 / D-09 | — | UpdateEndpointResult mock includes endpoint | typecheck | Cmd E | ⚠️ fix | ⬜ pending |
-| 16-02-02 | 02 | 1 | COMPAT-02 / D-09 | — | EndpointDrawer Vitest still green after mock fix | component | vitest EndpointDrawer.test.tsx maxWorkers=1 | ✅ | ⬜ pending |
-| 16-03-01 | 03 | 1 | COMPAT-01 | T-16-01 | Docs never-strip / fail-loud / schemaVersion 1 | doc review | docs/imex-compatibility.md wording gate | ❌ W0 | ⬜ pending |
-| 16-03-02 | 03 | 1 | COMPAT-01 | T-16-01 | README links imex-compatibility.md | doc review | Select-String README link (fail if missing) | ❌ W0 | ⬜ pending |
-| 16-04-01 | 04 | 2 | COMPAT-02 | — | Backend gate A+B+C green (op matrix, dispatch, IMEX) | unit+IT | Cmd A then B then C (fail-fast) | ✅ | ⬜ pending |
-| 16-04-02 | 04 | 2 | COMPAT-02 | — | Frontend gate D+E green (Vitest + tsc) | component+typecheck | Cmd D then E | ✅ | ⬜ pending |
-| 16-04-03 | 04 | 2 | COMPAT-01/02 | — | Mark REQUIREMENTS + VALIDATION after A–E green | planning | COMPAT checkboxes + nyquist_compliant | — | ⬜ pending |
+| 16-01-01 | 01 | 1 | COMPAT-01 | T-16-01 | JSON_ASSERT+JSON_PATH round-trip; schemaVersion 1 | IT | Cmd C | ✅ | ✅ green |
+| 16-01-02 | 01 | 1 | COMPAT-01 | T-16-01 | Unknown bodyRule.type fail-loud ProblemDetail | API | ImportExportApiTest#rejectUnknownBodyMatchType | ✅ | ✅ green |
+| 16-02-01 | 02 | 1 | COMPAT-02 / D-09 | — | UpdateEndpointResult mock includes endpoint | typecheck | Cmd E | ✅ | ✅ green |
+| 16-02-02 | 02 | 1 | COMPAT-02 / D-09 | — | EndpointDrawer Vitest still green after mock fix | component | vitest EndpointDrawer.test.tsx maxWorkers=1 | ✅ | ✅ green |
+| 16-03-01 | 03 | 1 | COMPAT-01 | T-16-01 | Docs never-strip / fail-loud / schemaVersion 1 | doc review | docs/imex-compatibility.md wording gate | ✅ | ✅ green |
+| 16-03-02 | 03 | 1 | COMPAT-01 | T-16-01 | README links imex-compatibility.md | doc review | Select-String README link (fail if missing) | ✅ | ✅ green |
+| 16-04-01 | 04 | 2 | COMPAT-02 | — | Backend gate A+B+C green (op matrix, dispatch, IMEX) | unit+IT | Cmd A then B then C (fail-fast) | ✅ | ✅ green |
+| 16-04-02 | 04 | 2 | COMPAT-02 | — | Frontend gate D+E green (Vitest + tsc) | component+typecheck | Cmd D then E | ✅ | ✅ green |
+| 16-04-03 | 04 | 2 | COMPAT-01/02 | — | Mark REQUIREMENTS + VALIDATION after A–E green | planning | COMPAT checkboxes + nyquist_compliant | — | ✅ green |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
+
+### 16-04 closeout evidence (2026-07-30)
+
+| Cmd | Evidence | Exit |
+|-----|----------|------|
+| A | BodyMatcherTest 18, BodyRuleJsonAssertSerdeTest 3, BranchConfigValidatorTest 9 — Failures: 0, Errors: 0 (mvnw Start-Process) | 0 |
+| B | BranchDispatchIT Tests run: 17, Failures: 0, Errors: 0 (failsafe:integration-test + verify; see SUMMARY deviation on surefire.skip+verify) | 0 |
+| C | ImportExportRoundTripIT Tests run: 2, Failures: 0, Errors: 0 (failsafe:integration-test + verify) | 0 |
+| D | Vitest 4 files / 84 tests passed (`maxWorkers=1 --pool=threads`) | 0 |
+| E | `npx tsc -p tsconfig.app.json --noEmit` — No errors found | 0 |
 
 ---
 
 ## Wave 0 Requirements
 
-- [ ] Extend `src/test/java/com/mockboard/admin/ImportExportRoundTripIT.java` — JSON_ASSERT + JSON_PATH sibling round-trip (COMPAT-01 / D-06)
-- [ ] Optional: unknown `bodyRule.type` fail-loud in `ImportExportApiTest` or serde unit (D-05)
-- [ ] Create `docs/imex-compatibility.md` + README link (D-04)
-- [ ] Fix `mock-board-ui/src/components/EndpointDrawer.test.tsx` UpdateEndpointResult mock (D-09)
-- [ ] Framework install: **none** — Maven/Vitest already present
+- [x] Extend `src/test/java/com/mockboard/admin/ImportExportRoundTripIT.java` — JSON_ASSERT + JSON_PATH sibling round-trip (COMPAT-01 / D-06)
+- [x] Optional: unknown `bodyRule.type` fail-loud in `ImportExportApiTest` or serde unit (D-05)
+- [x] Create `docs/imex-compatibility.md` + README link (D-04)
+- [x] Fix `mock-board-ui/src/components/EndpointDrawer.test.tsx` UpdateEndpointResult mock (D-09)
+- [x] Framework install: **none** — Maven/Vitest already present
 
 *Existing BodyMatcherTest / BranchDispatchIT / Phase 14–15 Vitest cover COMPAT-02 behavioral bullets — re-run only.*
 
@@ -112,11 +123,11 @@ npx tsc -p tsconfig.app.json --noEmit
 
 ## Validation Sign-Off
 
-- [ ] All tasks have `<automated>` verify or Wave 0 dependencies
-- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
-- [ ] Wave 0 covers all MISSING references
-- [ ] No watch-mode flags
-- [ ] Feedback latency acceptable on Windows host with build.ps1
-- [ ] `nyquist_compliant: true` set in frontmatter after plans pass Dimension 8
+- [x] All tasks have `<automated>` verify or Wave 0 dependencies
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify
+- [x] Wave 0 covers all MISSING references
+- [x] No watch-mode flags
+- [x] Feedback latency acceptable on Windows host with build.ps1
+- [x] `nyquist_compliant: true` set in frontmatter after plans pass Dimension 8
 
-**Approval:** pending
+**Approval:** approved (16-04 closeout 2026-07-30)

@@ -95,4 +95,4 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 ---
 *Requirements defined: 2026-07-29*  
-*Last updated: 2026-07-29 — roadmap Phases 13–16 mapped*
+*Last updated: 2026-07-30 — Phase 16-04 closeout: cmds A–E green; COMPAT-01/02 Complete*
