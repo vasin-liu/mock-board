@@ -624,6 +624,60 @@ class ImportExportApiTest {
         assertThat(problem.get("code")).isEqualTo("IMEX_VALIDATION");
     }
 
+    /**
+     * COMPAT-01 / D-05: unrecognized bodyRule.type fails loud (HTTP 400 ProblemDetail).
+     * Jackson HttpMessageNotReadable — do not require code=IMEX_VALIDATION (Pitfall 3).
+     */
+    @Test
+    void rejectUnknownBodyMatchType() {
+        Map<String, Object> bodyRule = new HashMap<>();
+        bodyRule.put("type", "NOT_A_REAL_TYPE");
+
+        Map<String, Object> branch = new HashMap<>();
+        branch.put("id", "branch-" + UUID.randomUUID());
+        branch.put("name", "OK");
+        branch.put("enabled", true);
+        branch.put("isDefault", true);
+        branch.put("statusCode", 200);
+        branch.put("contentType", "application/json");
+        branch.put("bodyMode", "static");
+        branch.put("body", "{\"x\":1}");
+        branch.put("bodyRule", bodyRule);
+
+        Map<String, Object> config = new HashMap<>();
+        config.put("description", "unknown body type");
+        config.put("responses", List.of(branch));
+
+        Map<String, Object> endpoint = new HashMap<>();
+        endpoint.put("id", UUID.randomUUID().toString());
+        endpoint.put("method", "GET");
+        endpoint.put("path", uniquePath("imex-unknown-body-type"));
+        endpoint.put("priority", 5);
+        endpoint.put("enabled", true);
+        endpoint.put("config", config);
+
+        Map<String, Object> document = new HashMap<>();
+        document.put("schemaVersion", 1);
+        document.put("exportedAt", "2026-07-23T09:00:00Z");
+        document.put("endpoints", List.of(endpoint));
+
+        ResponseEntity<Map<String, Object>> response =
+                client.post()
+                        .uri(imexBase() + "/preview")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .accept(MediaType.APPLICATION_PROBLEM_JSON)
+                        .body(Map.of("document", document, "strategy", "MERGE"))
+                        .exchange(
+                                (req, res) ->
+                                        ResponseEntity.status(res.getStatusCode())
+                                                .body(res.bodyTo(JSON_MAP)));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        Map<String, Object> problem = response.getBody();
+        assertThat(problem).isNotNull();
+        // Do not assert code=IMEX_VALIDATION — Jackson enum failure may omit it
+    }
+
     @Test
     void preserveIdRoundTrip() {
         String path = uniquePath("imex-preserve-id");
