@@ -6,7 +6,7 @@ current_phase: 15
 current_phase_name: Query/Header MatchingRuleFields Polish
 status: verifying
 stopped_at: Completed 14-04-PLAN.md
-last_updated: "2026-07-30T02:33:45.327Z"
+last_updated: "2026-07-30T02:42:44.647Z"
 last_activity: 2026-07-30
 last_activity_desc: Phase 14 complete, transitioned to Phase 15
 progress:
@@ -73,6 +73,7 @@ Phase 13-03 execution (2026-07-29):
 - [Phase 14]: Select options from matchingHelp maps with optionRender Tooltip + title a11y fallback
 - [Phase 14]: 14-04: path_assert client save guard for empty assert paths; ASSERT_VALIDATION toast-only
 - [Phase 14]: 14-04: Vitest threads maxWorkers=1 isolate=false for host worker stability
+- [Phase 14]: 14-04: Vitest threads maxWorkers=1 + teardownTimeout (not isolate:false) for host worker stability — isolate:false caused 4 cross-file pollution failures; longer teardown avoids handoff timeout
 
 ### Deferred Items
 
@@ -100,6 +101,7 @@ Items carried from v2.0 close (2026-07-29):
 | Phase 14 P02 | 25 min | 3 tasks | 4 files |
 | Phase 14 P03 | 31min | 2 tasks | 3 files |
 | Phase 14 P04 | 35min | 2 tasks | 3 files |
+| Phase 14 P04 | 65min | 2 tasks | 3 files |
 
 ## Next Actions
 
@@ -108,6 +110,6 @@ Items carried from v2.0 close (2026-07-29):
 
 ## Session
 
-**Last session:** 2026-07-30T02:18:52.088Z
+**Last session:** 2026-07-30T02:42:44.627Z
 **Stopped at:** Completed 14-04-PLAN.md
 **Resume file:** None
