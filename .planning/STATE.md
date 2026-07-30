@@ -4,17 +4,17 @@ milestone: v2.1
 milestone_name: Matching UX + JSON Body Asserts
 current_phase: 14
 current_phase_name: Body Assert UI + In-Editor Help
-status: executing
-stopped_at: Completed 14-03-PLAN.md
-last_updated: "2026-07-30T01:31:23.823Z"
+status: verifying
+stopped_at: Completed 14-04-PLAN.md
+last_updated: "2026-07-30T02:18:52.529Z"
 last_activity: 2026-07-30
 last_activity_desc: 14-01 foundations shipped (wire types + summaries + help)
 progress:
   total_phases: 4
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 8
-  completed_plans: 7
-  percent: 25
+  completed_plans: 8
+  percent: 50
 ---
 
 # Project State
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-07-29)
 
 Phase: 14 of 16 (Body Assert UI + In-Editor Help)
 Plan: 4 of 04 (14-01 complete → next 14-02)
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-07-30 — 14-01 foundations shipped (wire types + summaries + help)
 
 Progress: [██████░░░░] 63% (v2.1 plans: 5/8 complete; phases: 1/4)
@@ -71,6 +71,8 @@ Phase 13-03 execution (2026-07-29):
 - [Phase 14]: Segmented bodyTier via setFieldValue + hidden Form.Item so onChange can clear opposing fields
 - [Phase 14]: Extract MatchingRulesHelp Collapse before section helpers on Q/H/B tabs
 - [Phase 14]: Select options from matchingHelp maps with optionRender Tooltip + title a11y fallback
+- [Phase 14]: 14-04: path_assert client save guard for empty assert paths; ASSERT_VALIDATION toast-only
+- [Phase 14]: 14-04: Vitest threads maxWorkers=1 isolate=false for host worker stability
 
 ### Deferred Items
 
@@ -97,6 +99,7 @@ Items carried from v2.0 close (2026-07-29):
 | Phase 14 P01 | 19min | 3 tasks | 5 files |
 | Phase 14 P02 | 25 min | 3 tasks | 4 files |
 | Phase 14 P03 | 31min | 2 tasks | 3 files |
+| Phase 14 P04 | 35min | 2 tasks | 3 files |
 
 ## Next Actions
 
@@ -105,6 +108,6 @@ Items carried from v2.0 close (2026-07-29):
 
 ## Session
 
-**Last session:** 2026-07-30T01:31:23.808Z
-**Stopped at:** Completed 14-03-PLAN.md
+**Last session:** 2026-07-30T02:18:52.088Z
+**Stopped at:** Completed 14-04-PLAN.md
 **Resume file:** None

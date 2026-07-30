@@ -45,7 +45,7 @@ Phase artifacts: [milestones/v2.0-phases/](milestones/v2.0-phases/)
 **Milestone Goal:** Make branch matching conditions faster to edit and easier to understand—especially JSON body via path + operator asserts—with in-editor help aligned to engine semantics.
 
 - [x] **Phase 13: JSON_ASSERT Engine + Admin API** - Domain, matcher AND fold, validation/ProblemDetail, legacy JSON_PATH keep (completed 2026-07-29)
-- [ ] **Phase 14: Body Assert UI + In-Editor Help** - Path-assert form, summaries, legacy convert, collapsible help + op tooltips
+- [x] **Phase 14: Body Assert UI + In-Editor Help** - Path-assert form, summaries, legacy convert, collapsible help + op tooltips (completed 2026-07-30)
 - [ ] **Phase 15: Query/Header MatchingRuleFields Polish** - Compact rows, quick-add shortcuts, Chinese per-row summaries
 - [ ] **Phase 16: Compatibility + Verification Closeout** - IMEX round-trip + docs; unit/IT/Vitest suite green
 
@@ -92,7 +92,7 @@ Plans:
   4. User can expand/collapse「匹配规则说明」on Query / Header / Body tabs (collapsed by default)
   5. User sees per-operator (and Query/Header type) tooltips with definition + one positive and one negative example; help copy stays aligned with the `BodyMatcherTest` op matrix
 
-**Plans:** 3/4 plans executed
+**Plans:** 4/4 plans complete
 **UI hint**: yes
 
 Plans:
@@ -110,7 +110,7 @@ Plans:
 
 **Wave 3** *(blocked on Wave 2)*
 
-- [ ] 14-04-PLAN.md — EndpointDrawer JSON_ASSERT load/save wiring (BODY-01, D-13)
+- [x] 14-04-PLAN.md — EndpointDrawer JSON_ASSERT load/save wiring (BODY-01, D-13)
 
 ### Phase 15: Query/Header MatchingRuleFields Polish
 
@@ -152,7 +152,7 @@ Plans:
 | 12.1 WR polish | v2.0 | 3/3 | Complete | 2026-07-28 |
 | 12.2 Audit hygiene | v2.0 | 3/3 | Complete | 2026-07-28 |
 | 13. JSON_ASSERT Engine + Admin API | v2.1 | 4/4 | Complete    | 2026-07-29 |
-| 14. Body Assert UI + In-Editor Help | v2.1 | 3/4 | In Progress|  |
+| 14. Body Assert UI + In-Editor Help | v2.1 | 4/4 | Complete   | 2026-07-30 |
 | 15. Query/Header MatchingRuleFields Polish | v2.1 | 0/TBD | Not started | - |
 | 16. Compatibility + Verification Closeout | v2.1 | 0/TBD | Not started | - |
 
