@@ -368,17 +368,18 @@ it('STUDIO: tabs and try-match shell', async () => {
 | A1 | Sticky CSS inside Ant Drawer body scroll works without Affix | Sticky identity | May need Affix/small layout tweak — visual only |
 | A2 | With `destroyOnHidden={false}`, inactive TabPane content remains in DOM for RTL queries after visit; unvisited panes may still be lazy until first activate | Pitfall 3 / Tests | Tests must click tab before assert (safe either way) |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **Fault Alert copy after split**
-   - What we know: Current string references 「下方的状态码、Header 与 Body」.
-   - What's unclear: Exact Chinese after tab split.
-   - Recommendation: Keep Alert on 故障; lightly reword to 「响应」页签; optional compact Alert on 响应 when faultMode set (D-05).
+1. **Fault Alert copy after split** — **ADOPTED**
+   - Keep primary warning Alert on **故障** whenever `faultMode` is set.
+   - Reword `FAULT_ALERT_MESSAGE` to reference the **响应** tab (not 「下方」) while preserving meaning: Mock plane will not write status/Header/Body while extended fault active; fields remain editable; clear fault / set to 无 before writes take effect.
+   - Also show a muted secondary reminder on **响应** when `faultMode` is set (`Typography.Text type="secondary"` or compact Alert).
+   - Locked in plan 17-02 Task 2 (D-05).
 
-2. **Whether to extract Response/Fault section components**
-   - What we know: EndpointDrawer is already very large.
-   - What's unclear: Split files vs in-place Tabs children.
-   - Recommendation: Prefer in-place first (less mapper drift risk); extract presentational sections only if file size blocks review — still no mapper moves.
+2. **Whether to extract Response/Fault section components** — **ADOPTED**
+   - Prefer **in-place Tabs children** inside `EndpointDrawer.tsx`.
+   - Do **not** create Response/Fault section components unless file size blocks review — and never move mappers out of MatchingRuleFields.
+   - Locked in plan 17-02 (D-04…D-06).
 
 ## Environment Availability
 

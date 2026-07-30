@@ -146,4 +146,4 @@ Plans:
 **Mapped:** 13/13 ✓ — Phase 20 closeout not needed (coverage complete in 17–19)
 
 ---
-*Last updated: 2026-07-30 — v2.2 Matching Studio roadmap defined (Phases 17–19)*
+*Last updated: 2026-07-30 — Phase 17 plans written (17-01…17-03)*

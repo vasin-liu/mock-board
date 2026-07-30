@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.2
 milestone_name: Matching Studio
 status: planning
-stopped_at: Roadmap defined — Phases 17–19
-last_updated: "2026-07-30T13:10:00.000Z"
+stopped_at: Phase 17 plans written (17-01…17-03) — ready for execute
+last_updated: "2026-07-30T15:15:00.000Z"
 last_activity: 2026-07-30
-last_activity_desc: v2.2 roadmap created (Phases 17–19)
+last_activity_desc: Phase 17 Matching Studio Drawer IA plans created (3 plans, waves 1–3)
 progress:
   total_phases: 3
   completed_phases: 0
-  total_plans: 0
+  total_plans: 3
   completed_plans: 0
   percent: 0
 ---
@@ -26,10 +26,10 @@ See: .planning/PROJECT.md (updated 2026-07-30)
 
 ## Current Position
 
-Phase: 17 (Matching Studio Drawer IA) — next to plan
-Plan: —
-Status: Phases defined — ready for discuss/plan
-Last activity: 2026-07-30 — Roadmap created for Phases 17–19
+Phase: 17 (Matching Studio Drawer IA) — planned
+Plan: 17-01 (next to execute)
+Status: Plans ready — Wave 1 Tabs chrome → Wave 2 field split → Wave 3 TryMatchPanel + D-10 Vitest
+Last activity: 2026-07-30 — Phase 17 plans written (17-01…17-03)
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -48,6 +48,11 @@ v2.2 locks (2026-07-30 discuss):
 v2.2 roadmap (2026-07-30):
 - 3 phases only (17–19); Phase 20 E2E closeout omitted — 13 reqs map cleanly STUDIO→17, TRY→18, OR→19
 - Granularity fine; sequential phase IDs continuing from v2.1 Phase 16
+
+Phase 17 plan locks (2026-07-30):
+- Fault Alert stays on 故障; reword to reference 响应 tab; muted reminder on 响应 when faultMode set
+- Prefer in-place Tabs children — no Response/Fault section extracts / mapper moves
+- Wave order: Tabs chrome (01) → field split (02) → TryMatchPanel + D-10 Vitest (03)
 
 ### Deferred Items
 
@@ -68,11 +73,11 @@ v2.2 roadmap (2026-07-30):
 
 ## Next Actions
 
-1. `/gsd-discuss-phase 17` or `/gsd-plan-phase 17` (Matching Studio Drawer IA)
+1. `/gsd-execute-phase 17` (Matching Studio Drawer IA — 3 plans)
 2. Then Phase 18 Try-match → Phase 19 OR assert groups
 
 ## Session
 
 **Last session:** 2026-07-30
-**Stopped at:** Roadmap defined — Phases 17–19 written; awaiting approval / plan-phase
+**Stopped at:** Phase 17 plans written (17-01…17-03); awaiting execute-phase
 **Resume file:** None
