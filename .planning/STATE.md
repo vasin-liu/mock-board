@@ -4,17 +4,17 @@ milestone: v2.1
 milestone_name: Matching UX + JSON Body Asserts
 current_phase: 15
 current_phase_name: Query/Header MatchingRuleFields Polish
-status: executing
-stopped_at: Completed 15-03-PLAN.md
-last_updated: "2026-07-30T05:27:39.791Z"
+status: verifying
+stopped_at: Completed 15-04-PLAN.md
+last_updated: "2026-07-30T05:51:40.634Z"
 last_activity: 2026-07-30
 last_activity_desc: Completed 15-01 (QH-03 matchSummaries helpers + Vitest)
 progress:
   total_phases: 4
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 12
-  completed_plans: 11
-  percent: 50
+  completed_plans: 12
+  percent: 75
 ---
 
 # Project State
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-07-29)
 
 Phase: 15 of 16 (Query/Header MatchingRuleFields Polish)
 Plan: 4 of 4
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-07-30 — Completed 15-01 (QH-03 matchSummaries helpers + Vitest)
 
 Progress: [████████░░] 75% (v2.1: phases 13–14 complete; 15 in progress 1/4; 16 pending)
@@ -80,6 +80,8 @@ Phase 13-03 execution (2026-07-29):
 - [Phase 15]: 15-02: Empty-state mentions 快捷添加 before quick-add UI (plan 03) — D-02 copy refresh in 15-02; buttons land in 15-03
 - [Phase 15]: 15-03: Quick-add above dashed 添加条件; no ABSENT shortcut (D-05) — UI-SPEC Space wrap hierarchy; ABSENT via Select only
 - [Phase 15]: 15-03: Summaries from matchSummaries only — matchingHelp untouched (D-08) — Phase 14 HELP ownership; D-08
+- [Phase 15]: 15-04: Lock D-10 omit-value via Vitest only — no buildQueryRules/buildHeaderRules production changes — D-10 / Pitfall 5 — tests lock contract without mapper cleanup
+- [Phase 15]: 15-04: Prefer filtered MatchingRuleFields + matchSummaries suites over full npm test — Host worker stability; plan verify scope
 
 ### Deferred Items
 
@@ -111,6 +113,7 @@ Items carried from v2.0 close (2026-07-29):
 | Phase 15 P01 | 8min | 2 tasks | 2 files |
 | Phase 15 P02 | 20min | 2 tasks | 2 files |
 | Phase 15 P03 | 20min | 2 tasks | 2 files |
+| Phase 15 P04 | 9min | 2 tasks | 1 files |
 
 ## Next Actions
 
@@ -119,6 +122,6 @@ Items carried from v2.0 close (2026-07-29):
 
 ## Session
 
-**Last session:** 2026-07-30T05:27:39.743Z
-**Stopped at:** Completed 15-03-PLAN.md
+**Last session:** 2026-07-30T05:51:40.607Z
+**Stopped at:** Completed 15-04-PLAN.md
 **Resume file:** None

@@ -46,7 +46,7 @@ Phase artifacts: [milestones/v2.0-phases/](milestones/v2.0-phases/)
 
 - [x] **Phase 13: JSON_ASSERT Engine + Admin API** - Domain, matcher AND fold, validation/ProblemDetail, legacy JSON_PATH keep (completed 2026-07-29)
 - [x] **Phase 14: Body Assert UI + In-Editor Help** - Path-assert form, summaries, legacy convert, collapsible help + op tooltips (completed 2026-07-30)
-- [ ] **Phase 15: Query/Header MatchingRuleFields Polish** - Compact rows, quick-add shortcuts, Chinese per-row summaries
+- [x] **Phase 15: Query/Header MatchingRuleFields Polish** - Compact rows, quick-add shortcuts, Chinese per-row summaries (completed 2026-07-30)
 - [ ] **Phase 16: Compatibility + Verification Closeout** - IMEX round-trip + docs; unit/IT/Vitest suite green
 
 ## Phase Details
@@ -123,7 +123,7 @@ Plans:
   2. User can quick-add exact / present / regex shortcuts for Query/Header rows
   3. User sees a stable Chinese per-row summary (e.g. `query.id 精确 = "42"`)
 
-**Plans:** 3/4 plans executed
+**Plans:** 4/4 plans complete
 **UI hint**: yes
 
 Plans:
@@ -141,7 +141,7 @@ Plans:
 
 **Wave 4** *(blocked on Wave 3)*
 
-- [ ] 15-04-PLAN.md — D-10 wire-smoke + MatchingRuleFields regression suite
+- [x] 15-04-PLAN.md — D-10 wire-smoke + MatchingRuleFields regression suite
 
 ### Phase 16: Compatibility + Verification Closeout
 
@@ -170,7 +170,7 @@ Plans:
 | 12.2 Audit hygiene | v2.0 | 3/3 | Complete | 2026-07-28 |
 | 13. JSON_ASSERT Engine + Admin API | v2.1 | 4/4 | Complete    | 2026-07-29 |
 | 14. Body Assert UI + In-Editor Help | v2.1 | 4/4 | Complete    | 2026-07-30 |
-| 15. Query/Header MatchingRuleFields Polish | v2.1 | 3/4 | In Progress|  |
+| 15. Query/Header MatchingRuleFields Polish | v2.1 | 4/4 | Complete   | 2026-07-30 |
 | 16. Compatibility + Verification Closeout | v2.1 | 0/TBD | Not started | - |
 
 ---
