@@ -34,8 +34,8 @@ Requirements for this milestone. Each maps to roadmap phases (starting at Phase 
 
 ### Compatibility & verification (COMPAT)
 
-- [ ] **COMPAT-01**: IMEX remains additive on config `schemaVersion` 1; `JSON_ASSERT` is round-tripped; documentation states older runtimes that do not understand `JSON_ASSERT` must fail import clearly (not silently strip)
-- [ ] **COMPAT-02**: Automated coverage includes unit op matrix (null/missing/`[]`/`{}`/`""`/scalars), ≥2 dispatch ITs (e.g. EXISTS+EQ, EMPTY), and Vitest for mode switch / value visibility / summaries / help / legacy load+convert
+- [x] **COMPAT-01**: IMEX remains additive on config `schemaVersion` 1; `JSON_ASSERT` is round-tripped; documentation states older runtimes that do not understand `JSON_ASSERT` must fail import clearly (not silently strip)
+- [x] **COMPAT-02**: Automated coverage includes unit op matrix (null/missing/`[]`/`{}`/`""`/scalars), ≥2 dispatch ITs (e.g. EXISTS+EQ, EMPTY), and Vitest for mode switch / value visibility / summaries / help / legacy load+convert
 
 ## Future Requirements
 
@@ -84,8 +84,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | QH-03 | Phase 15 | Complete |
 | HELP-01 | Phase 14 | Complete |
 | HELP-02 | Phase 14 | Complete |
-| COMPAT-01 | Phase 16 | Pending |
-| COMPAT-02 | Phase 16 | Pending |
+| COMPAT-01 | Phase 16 | Complete |
+| COMPAT-02 | Phase 16 | Complete |
 
 **Coverage:**
 

@@ -5,15 +5,15 @@ milestone_name: Matching UX + JSON Body Asserts
 current_phase: 16
 current_phase_name: Compatibility + Verification Closeout
 status: executing
-stopped_at: Phase 16 context gathered
-last_updated: "2026-07-30T07:54:08.987Z"
+stopped_at: Completed 16-02-PLAN.md
+last_updated: "2026-07-30T08:28:33.693Z"
 last_activity: 2026-07-30
 last_activity_desc: Phase 15 complete, transitioned to Phase 16
 progress:
   total_phases: 4
   completed_phases: 3
-  total_plans: 12
-  completed_plans: 12
+  total_plans: 16
+  completed_plans: 14
   percent: 75
 ---
 
@@ -82,6 +82,7 @@ Phase 13-03 execution (2026-07-29):
 - [Phase 15]: 15-03: Summaries from matchSummaries only — matchingHelp untouched (D-08) — Phase 14 HELP ownership; D-08
 - [Phase 15]: 15-04: Lock D-10 omit-value via Vitest only — no buildQueryRules/buildHeaderRules production changes — D-10 / Pitfall 5 — tests lock contract without mapper cleanup
 - [Phase 15]: 15-04: Prefer filtered MatchingRuleFields + matchSummaries suites over full npm test — Host worker stability; plan verify scope
+- [Phase 16]: D-09: Fix only update spy mock shape — reuse editEndpointWithAssert; no EndpointDrawer/API redesign — Create vs Update asymmetry; minimal hygiene for COMPAT-02 gate E
 
 ### Deferred Items
 
@@ -114,6 +115,8 @@ Items carried from v2.0 close (2026-07-29):
 | Phase 15 P02 | 20min | 2 tasks | 2 files |
 | Phase 15 P03 | 20min | 2 tasks | 2 files |
 | Phase 15 P04 | 9min | 2 tasks | 1 files |
+| Phase 16 P03 | 16min | 2 tasks | 2 files |
+| Phase 16 P02 | 13min | 2 tasks | 1 files |
 
 ## Next Actions
 
@@ -122,6 +125,6 @@ Items carried from v2.0 close (2026-07-29):
 
 ## Session
 
-**Last session:** 2026-07-30T06:29:30.698Z
-**Stopped at:** Phase 16 context gathered
-**Resume file:** .planning/phases/16-compatibility-verification-closeout/16-CONTEXT.md
+**Last session:** 2026-07-30T08:28:33.391Z
+**Stopped at:** Completed 16-02-PLAN.md
+**Resume file:** None
