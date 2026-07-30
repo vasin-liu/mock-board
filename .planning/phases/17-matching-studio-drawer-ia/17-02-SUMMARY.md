@@ -99,7 +99,7 @@ Matching / Responses / Faults field ownership split into studio Tabs panes with 
 
 1. **Task 1 + Task 2: Field ownership split + Alert reword** - `d20c88d` (feat)
 
-**Plan metadata:** (this commit)
+**Plan metadata:** `ed9cfa0` (docs: complete plan)
 
 ## Files Created/Modified
 
