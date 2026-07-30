@@ -7,6 +7,7 @@ import {
   Input,
   Segmented,
   Select,
+  Space,
   Tabs,
   Tooltip,
   Typography,
@@ -30,7 +31,12 @@ import {
   getQueryTabHelp,
   type HelpEntry,
 } from '../matching/matchingHelp'
-import { needsAssertValueField, summarizeBodyAssert } from '../matching/matchSummaries'
+import {
+  needsAssertValueField,
+  summarizeBodyAssert,
+  summarizeHeaderRule,
+  summarizeQueryRule,
+} from '../matching/matchSummaries'
 import { MatchingRulesHelp } from './MatchingRulesHelp'
 
 export type BodyMode =
@@ -139,87 +145,149 @@ function RuleListFields({
               <Typography.Text type="secondary">{emptyText}</Typography.Text>
             ) : null}
             {fields.map((field) => (
-              <Flex key={field.key} gap={12} align="center" style={{ marginBottom: 12 }}>
-                <Form.Item
-                  {...field}
-                  name={[field.name, 'name']}
-                  rules={[{ required: true, message: `请输入${nameLabel}` }]}
-                  style={{ flex: 1, marginBottom: 0 }}
-                >
-                  <Input
-                    placeholder={nameLabel}
-                    aria-label={nameLabel}
+              <div key={field.key} style={{ marginBottom: 16 }}>
+                <Flex gap={12} align="center">
+                  <Form.Item
+                    {...field}
+                    name={[field.name, 'name']}
+                    rules={[{ required: true, message: `请输入${nameLabel}` }]}
+                    style={{ flex: 1, marginBottom: 0 }}
+                  >
+                    <Input
+                      placeholder={nameLabel}
+                      aria-label={nameLabel}
+                      disabled={disabled}
+                    />
+                  </Form.Item>
+                  <Form.Item
+                    noStyle
+                    shouldUpdate={(prev, cur) => {
+                      const prevRow =
+                        prev.responses?.[prefix[1] as number]?.[listKey]?.[field.name]
+                      const curRow =
+                        cur.responses?.[prefix[1] as number]?.[listKey]?.[field.name]
+                      return prevRow?.type !== curRow?.type
+                    }}
+                  >
+                    {({ getFieldValue, setFieldValue }) => {
+                      const type = getFieldValue([...listName, field.name, 'type']) as
+                        | QueryMatchType
+                        | undefined
+                      const valuePlaceholder = type === 'REGEX' ? '正则表达式' : '期望值'
+                      return (
+                        <>
+                          <Form.Item
+                            {...field}
+                            name={[field.name, 'type']}
+                            initialValue="EXACT"
+                            style={{ width: 140, marginBottom: 0 }}
+                          >
+                            <Select
+                              placeholder="匹配方式"
+                              options={
+                                listKey === 'headerRules'
+                                  ? HEADER_TYPE_OPTIONS
+                                  : QUERY_TYPE_OPTIONS
+                              }
+                              optionRender={helpOptionRender}
+                              disabled={disabled}
+                              onChange={(nextType: QueryMatchType | HeaderMatchType) => {
+                                if (!needsValueField(nextType)) {
+                                  setFieldValue(
+                                    [...listName, field.name, 'value'],
+                                    undefined,
+                                  )
+                                }
+                              }}
+                            />
+                          </Form.Item>
+                          {needsValueField(type) ? (
+                            <Form.Item
+                              {...field}
+                              name={[field.name, 'value']}
+                              rules={[{ required: true, message: '请输入值' }]}
+                              style={{ flex: 1, marginBottom: 0 }}
+                            >
+                              <Input
+                                disabled={disabled}
+                                placeholder={valuePlaceholder}
+                                aria-label={valuePlaceholder}
+                              />
+                            </Form.Item>
+                          ) : null}
+                        </>
+                      )
+                    }}
+                  </Form.Item>
+                  <Button
+                    type="text"
+                    danger
+                    icon={<DeleteOutlined />}
+                    aria-label="删除条件"
                     disabled={disabled}
+                    onClick={() => remove(field.name)}
                   />
-                </Form.Item>
+                </Flex>
                 <Form.Item
                   noStyle
                   shouldUpdate={(prev, cur) => {
-                    const prevRow = prev.responses?.[prefix[1] as number]?.[listKey]?.[field.name]
-                    const curRow = cur.responses?.[prefix[1] as number]?.[listKey]?.[field.name]
-                    return prevRow?.type !== curRow?.type
+                    const prevRow =
+                      prev.responses?.[prefix[1] as number]?.[listKey]?.[field.name]
+                    const curRow =
+                      cur.responses?.[prefix[1] as number]?.[listKey]?.[field.name]
+                    return (
+                      prevRow?.name !== curRow?.name ||
+                      prevRow?.type !== curRow?.type ||
+                      prevRow?.value !== curRow?.value
+                    )
                   }}
                 >
-                  {({ getFieldValue, setFieldValue }) => {
-                    const type = getFieldValue([...listName, field.name, 'type']) as
-                      | QueryMatchType
+                  {({ getFieldValue }) => {
+                    const row = getFieldValue([...listName, field.name]) as
+                      | { name?: string; type?: QueryMatchType | HeaderMatchType; value?: string }
                       | undefined
-                    const valuePlaceholder = type === 'REGEX' ? '正则表达式' : '期望值'
+                    const summary =
+                      listKey === 'headerRules'
+                        ? summarizeHeaderRule(row ?? {})
+                        : summarizeQueryRule(row ?? {})
                     return (
-                      <>
-                        <Form.Item
-                          {...field}
-                          name={[field.name, 'type']}
-                          initialValue="EXACT"
-                          style={{ width: 140, marginBottom: 0 }}
-                        >
-                          <Select
-                            placeholder="匹配方式"
-                            options={
-                              listKey === 'headerRules'
-                                ? HEADER_TYPE_OPTIONS
-                                : QUERY_TYPE_OPTIONS
-                            }
-                            optionRender={helpOptionRender}
-                            disabled={disabled}
-                            onChange={(nextType: QueryMatchType | HeaderMatchType) => {
-                              if (!needsValueField(nextType)) {
-                                setFieldValue(
-                                  [...listName, field.name, 'value'],
-                                  undefined,
-                                )
-                              }
-                            }}
-                          />
-                        </Form.Item>
-                        {needsValueField(type) ? (
-                          <Form.Item
-                            {...field}
-                            name={[field.name, 'value']}
-                            rules={[{ required: true, message: '请输入值' }]}
-                            style={{ flex: 1, marginBottom: 0 }}
-                          >
-                            <Input
-                              disabled={disabled}
-                              placeholder={valuePlaceholder}
-                              aria-label={valuePlaceholder}
-                            />
-                          </Form.Item>
-                        ) : null}
-                      </>
+                      <Typography.Text
+                        type="secondary"
+                        style={{ display: 'block', marginTop: 8 }}
+                      >
+                        {summary}
+                      </Typography.Text>
                     )
                   }}
                 </Form.Item>
-                <Button
-                  type="text"
-                  danger
-                  icon={<DeleteOutlined />}
-                  aria-label="删除条件"
-                  disabled={disabled}
-                  onClick={() => remove(field.name)}
-                />
-              </Flex>
+              </div>
             ))}
+            <Space wrap style={{ marginBottom: 8 }}>
+              <Button
+                size="small"
+                disabled={disabled}
+                data-testid={`${listKey}-quick-exact`}
+                onClick={() => add({ type: 'EXACT' })}
+              >
+                精确
+              </Button>
+              <Button
+                size="small"
+                disabled={disabled}
+                data-testid={`${listKey}-quick-present`}
+                onClick={() => add({ type: 'PRESENT' })}
+              >
+                存在
+              </Button>
+              <Button
+                size="small"
+                disabled={disabled}
+                data-testid={`${listKey}-quick-regex`}
+                onClick={() => add({ type: 'REGEX' })}
+              >
+                正则
+              </Button>
+            </Space>
             <Button
               type="dashed"
               block
