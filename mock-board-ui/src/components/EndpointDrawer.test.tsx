@@ -125,16 +125,38 @@ describe('EndpointDrawer', () => {
     ).toBeInTheDocument()
   })
 
-  describe('STUDIO chrome scaffold', () => {
-    it('shows sticky identity strip and four studio tabs', () => {
+  describe('STUDIO (D-10)', () => {
+    it('shows four studio tabs, Matching compose, try-match shell, and sticky identity', async () => {
+      const user = userEvent.setup()
       renderDrawer()
       const drawer = drawerRoot()
-      expect(drawer.getByTestId('endpoint-identity-strip')).toBeInTheDocument()
+
       const studioTabs = drawer.getByTestId('matching-studio-tabs')
       expect(within(studioTabs).getByRole('tab', { name: '匹配' })).toBeInTheDocument()
       expect(within(studioTabs).getByRole('tab', { name: '响应' })).toBeInTheDocument()
       expect(within(studioTabs).getByRole('tab', { name: '故障' })).toBeInTheDocument()
       expect(within(studioTabs).getByRole('tab', { name: '试匹配' })).toBeInTheDocument()
+
+      expect(
+        drawer.getByText('默认分支不参与条件匹配，仅在其他分支均未命中时返回。'),
+      ).toBeInTheDocument()
+
+      await openStudioTab(user, drawer, '试匹配')
+      expect(drawer.getByTestId('try-match-panel')).toBeInTheDocument()
+      expect(drawer.getByText('试匹配（不发真实请求）')).toBeInTheDocument()
+
+      await openStudioTab(user, drawer, '匹配')
+      await user.click(drawer.getByRole('button', { name: /添加分支/ }))
+      await waitFor(() => expect(drawer.getByText('分支 2')).toBeInTheDocument())
+      await user.click(drawer.getByText('分支 2'))
+      expect(drawer.getByRole('tab', { name: 'Query' })).toBeInTheDocument()
+      expect(drawer.getByRole('tab', { name: 'Header' })).toBeInTheDocument()
+      expect(drawer.getByRole('tab', { name: 'Body' })).toBeInTheDocument()
+
+      const identity = drawer.getByTestId('endpoint-identity-strip')
+      expect(identity).toBeInTheDocument()
+      expect(within(identity).getByText('GET')).toBeInTheDocument()
+      expect(within(identity).getByPlaceholderText(/\/users/)).toBeInTheDocument()
     })
   })
 
