@@ -14,9 +14,20 @@ mock-board 是一个面向开发团队和 QA 的第三方接口模拟与响应�
 
 Delivered on top of v2.0: `JSON_ASSERT` engine/API, Body path-assert UI + in-editor help, Query/Header MatchingRuleFields polish, IMEX additive compatibility + verification suite green.
 
-**Awaiting next milestone** — run `/gsd-new-milestone`.
-
 Prior: **v2.0 (2026-07-29)** Production Power & Extensibility; **v1.0 (2026-07-01)** REST/HTTP MVP.
+
+## Current Milestone: v2.2 Matching Studio
+
+**Goal:** 把 EndpointDrawer 重做成可扫读的匹配工作台，内嵌试匹配（样例/日志回放），并在引擎侧支持 assert 的 OR 组。
+
+**Target features:**
+- EndpointDrawer 近全量 IA 重做 — 重组 Matching / Responses / Faults，并接入试匹配面板
+- 试匹配 / dry-run — 粘贴样例请求，或回放最近一条调用日志；展示命中分支 + 归因
+- OR across assert groups（MATCH-F03）— JSON body 断言支持 OR 组；组内 AND 语义保持
+
+**Delivery order:** 抽屉 IA → 试匹配 → OR 断言引擎/UI
+
+**Out this milestone:** Multipart/非 JSON（MATCH-F04）；OAS→JSON_ASSERT；IMEX multi-sibling MERGE；Podman；面板内「真发」mock 请求
 
 ## Requirements
 

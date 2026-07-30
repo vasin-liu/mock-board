@@ -1,3 +1,18 @@
+---
+gsd_state_version: 1.0
+milestone: v2.2
+milestone_name: Matching Studio
+status: planning
+last_updated: "2026-07-30T12:08:22.848Z"
+last_activity: 2026-07-30
+progress:
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
+---
+
 # Project State
 
 ---
@@ -26,12 +41,10 @@ See: .planning/PROJECT.md (updated 2026-07-30)
 
 ## Current Position
 
-Phase: — (v2.1 complete)
+Phase: Not started (defining requirements)
 Plan: —
-Status: Milestone v2.1 archived (verified_closeout)
-Last activity: 2026-07-30 — Archive phases 13–16 + planning files
-
-Progress: [██████████] 100% (v2.1 shipped)
+Status: Defining requirements
+Last activity: 2026-07-30 — Milestone v2.2 started
 
 ## Accumulated Context
 
