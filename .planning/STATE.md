@@ -4,17 +4,17 @@ milestone: v2.2
 milestone_name: Matching Studio
 current_phase: 17
 current_phase_name: matching-studio-drawer-ia
-status: executing
-stopped_at: Completed 17-02-PLAN.md
-last_updated: "2026-07-30T16:08:29.117Z"
+status: verifying
+stopped_at: Completed 17-03-PLAN.md
+last_updated: "2026-07-30T16:55:02.551Z"
 last_activity: 2026-07-30
-last_activity_desc: Phase 17 execution started
+last_activity_desc: Completed 17-03 TryMatchPanel shell + D-10 Vitest
 progress:
   total_phases: 3
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 3
-  completed_plans: 2
-  percent: 67
+  completed_plans: 3
+  percent: 33
 ---
 
 # Project State
@@ -28,12 +28,12 @@ See: .planning/PROJECT.md (updated 2026-07-30)
 
 ## Current Position
 
-Phase: 17 (matching-studio-drawer-ia) — EXECUTING
+Phase: 17 (matching-studio-drawer-ia) — VERIFYING
 Plan: 3 of 3
-Status: Ready to execute
-Last activity: 2026-07-30 — Completed 17-02 field ownership split
+Status: Phase complete — ready for verification
+Last activity: 2026-07-30 — Completed 17-03 TryMatchPanel shell + D-10 Vitest
 
-Progress: [███████░░░] 67%
+Progress: [███░░░░░░░] 33% (1/3 milestone phases; Phase 17 plans 3/3)
 
 ## Accumulated Context
 
@@ -61,6 +61,7 @@ Phase 17 plan locks (2026-07-30):
 - [Phase 17]: Sticky method/path Form.Items in identity strip (single registration) — D-03 / Pitfall 5 — avoid duplicate Form.Item names
 - [Phase 17]: Field ownership split complete (17-02) — MatchingRuleFields under 匹配; Responses/Faults owned; TryMatch Empty stub until plan 03
 - [Phase 17]: In-place Tabs children for Matching/Responses/Faults; FAULT_ALERT references 响应 tab + muted reminder on 响应 — D-04/D-05 LOCKED research — no Response/Fault section modules; Alert continuity after split
+- [Phase 17]: TryMatchPanel sole CREATE with locked 试匹配（不发真实请求） + disabled run CTA — D-08/D-09 Phase 18 mount contract; no try-match API in Phase 17
 
 ### Deferred Items
 
@@ -86,8 +87,8 @@ Phase 17 plan locks (2026-07-30):
 
 ## Session
 
-**Last session:** 2026-07-30T16:08:25.883Z
-**Stopped at:** Completed 17-02-PLAN.md
+**Last session:** 2026-07-30T16:54:32.605Z
+**Stopped at:** Completed 17-03-PLAN.md
 **Resume file:** None
 
 ## Performance Metrics
@@ -96,3 +97,4 @@ Phase 17 plan locks (2026-07-30):
 |-------|------|----------|-------|
 | Phase 17 P01 | 12min | 2 tasks | 2 files |
 | Phase 17 P02 | 10 min | 2 tasks | 1 files |
+| Phase 17 P03 | 37min | 3 tasks | 4 files |
