@@ -4,6 +4,8 @@ import com.mockboard.admin.dto.CreateMockEndpointRequest;
 import com.mockboard.admin.dto.MockEndpointCreateResponse;
 import com.mockboard.admin.dto.MockEndpointResponse;
 import com.mockboard.domain.MockConfig;
+import com.mockboard.engine.matching.BodyMatchType;
+import com.mockboard.engine.matching.JsonAssertOp;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -182,6 +184,219 @@ class ImportExportRoundTripIT {
         assertThat(after.contentType()).isNotNull();
         assertThat(after.contentType()).startsWith("application/json");
         assertThat(after.body()).isEqualTo(liveBody);
+    }
+
+    /**
+     * COMPAT-01 / D-01 / D-02 / D-06: JSON_ASSERT + legacy JSON_PATH sibling survive
+     * export → REPLACE wipe → import with schemaVersion 1 and LIVE dispatch.
+     */
+    @Test
+    void jsonAssertAndLegacyJsonPathRoundTrip() {
+        String assertPath = "/imex-ja-" + UUID.randomUUID();
+        String legacyPath = "/imex-jp-" + UUID.randomUUID();
+        String matchBody = "imex-matched-exists-eq";
+
+        MockConfig.BodyRule assertRule =
+                new MockConfig.BodyRule(
+                        BodyMatchType.JSON_ASSERT,
+                        null,
+                        null,
+                        List.of(
+                                new MockConfig.BodyAssert("$.user", JsonAssertOp.EXISTS, null),
+                                new MockConfig.BodyAssert("$.id", JsonAssertOp.EQ, "\"u1\"")));
+        MockConfig.ResponseBranch matchBranch =
+                new MockConfig.ResponseBranch(
+                        UUID.randomUUID().toString(),
+                        "match",
+                        true,
+                        null,
+                        false,
+                        null,
+                        null,
+                        assertRule,
+                        200,
+                        "text/plain",
+                        null,
+                        MockConfig.BodyMode.STATIC,
+                        matchBody,
+                        null,
+                        null,
+                        null,
+                        null);
+        MockConfig.ResponseBranch defaultBranch =
+                new MockConfig.ResponseBranch(
+                        UUID.randomUUID().toString(),
+                        "default",
+                        true,
+                        null,
+                        true,
+                        null,
+                        null,
+                        null,
+                        200,
+                        "text/plain",
+                        null,
+                        MockConfig.BodyMode.STATIC,
+                        "default",
+                        null,
+                        null,
+                        null,
+                        null);
+        MockConfig assertConfig =
+                new MockConfig("imex-json-assert", List.of(matchBranch, defaultBranch), null, null, null, null, null);
+
+        ResponseEntity<MockEndpointCreateResponse> createdA =
+                adminClient()
+                        .post()
+                        .uri(endpointsBase())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(new CreateMockEndpointRequest("POST", assertPath, assertConfig, 5, true))
+                        .retrieve()
+                        .toEntity(MockEndpointCreateResponse.class);
+        assertThat(createdA.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(createdA.getBody()).isNotNull();
+        UUID endpointA = createdA.getBody().endpoint().id();
+
+        MockConfig.BodyRule legacyRule =
+                new MockConfig.BodyRule(BodyMatchType.JSON_PATH, "$.legacy", null, null);
+        MockConfig.ResponseBranch legacyBranch =
+                new MockConfig.ResponseBranch(
+                        UUID.randomUUID().toString(),
+                        "legacy",
+                        true,
+                        null,
+                        true,
+                        null,
+                        null,
+                        legacyRule,
+                        200,
+                        "text/plain",
+                        null,
+                        MockConfig.BodyMode.STATIC,
+                        "legacy-ok",
+                        null,
+                        null,
+                        null,
+                        null);
+        MockConfig legacyConfig =
+                new MockConfig("imex-json-path", List.of(legacyBranch), null, null, null, null, null);
+
+        ResponseEntity<MockEndpointCreateResponse> createdB =
+                adminClient()
+                        .post()
+                        .uri(endpointsBase())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(new CreateMockEndpointRequest("GET", legacyPath, legacyConfig, 5, true))
+                        .retrieve()
+                        .toEntity(MockEndpointCreateResponse.class);
+        assertThat(createdB.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(createdB.getBody()).isNotNull();
+        UUID endpointB = createdB.getBody().endpoint().id();
+
+        ResponseEntity<Map<String, Object>> exported =
+                client.post()
+                        .uri(imexBase() + "/export")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(
+                                Map.of(
+                                        "endpointIds",
+                                        List.of(endpointA.toString(), endpointB.toString()),
+                                        "includeSettings",
+                                        false))
+                        .retrieve()
+                        .toEntity(JSON_MAP);
+        assertThat(exported.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(exported.getBody()).isNotNull();
+        assertThat(exported.getBody().get("schemaVersion")).isEqualTo(1);
+
+        Map<String, Object> emptyPackage = new HashMap<>();
+        emptyPackage.put("schemaVersion", 1);
+        emptyPackage.put("exportedAt", "2026-07-23T12:00:00Z");
+        emptyPackage.put("endpoints", List.of());
+
+        ResponseEntity<Map<String, Object>> wiped =
+                client.post()
+                        .uri(imexBase() + "/import")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(
+                                Map.of(
+                                        "document",
+                                        emptyPackage,
+                                        "strategy",
+                                        "REPLACE",
+                                        "importSettings",
+                                        false,
+                                        "resolutions",
+                                        List.of()))
+                        .retrieve()
+                        .toEntity(JSON_MAP);
+        assertThat(wiped.getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        ResponseEntity<Map<String, Object>> imported =
+                client.post()
+                        .uri(imexBase() + "/import")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(
+                                Map.of(
+                                        "document",
+                                        exported.getBody(),
+                                        "strategy",
+                                        "REPLACE",
+                                        "importSettings",
+                                        false,
+                                        "resolutions",
+                                        List.of()))
+                        .retrieve()
+                        .toEntity(JSON_MAP);
+        assertThat(imported.getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        ResponseEntity<MockEndpointResponse> gotA =
+                adminClient()
+                        .get()
+                        .uri(endpointsBase() + "/" + endpointA)
+                        .retrieve()
+                        .toEntity(MockEndpointResponse.class);
+        assertThat(gotA.getBody()).isNotNull();
+        MockConfig.BodyRule restoredAssert =
+                gotA.getBody().config().responses().stream()
+                        .filter(b -> !b.isDefault())
+                        .findFirst()
+                        .orElseThrow()
+                        .bodyRule();
+        assertThat(restoredAssert.type()).isEqualTo(BodyMatchType.JSON_ASSERT);
+        assertThat(restoredAssert.asserts()).hasSize(2);
+        assertThat(restoredAssert.asserts().get(0).path()).isEqualTo("$.user");
+        assertThat(restoredAssert.asserts().get(0).op()).isEqualTo(JsonAssertOp.EXISTS);
+        assertThat(restoredAssert.asserts().get(1).path()).isEqualTo("$.id");
+        assertThat(restoredAssert.asserts().get(1).op()).isEqualTo(JsonAssertOp.EQ);
+        assertThat(restoredAssert.asserts().get(1).value()).isEqualTo("\"u1\"");
+
+        ResponseEntity<MockEndpointResponse> gotB =
+                adminClient()
+                        .get()
+                        .uri(endpointsBase() + "/" + endpointB)
+                        .retrieve()
+                        .toEntity(MockEndpointResponse.class);
+        assertThat(gotB.getBody()).isNotNull();
+        MockConfig.BodyRule restoredLegacy = gotB.getBody().config().responses().getFirst().bodyRule();
+        assertThat(restoredLegacy.type()).isEqualTo(BodyMatchType.JSON_PATH);
+        assertThat(restoredLegacy.value()).isEqualTo("$.legacy");
+        assertThat(restoredLegacy.asserts()).isNull();
+
+        Hit live =
+                mockClient()
+                        .post()
+                        .uri(assertPath)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"user\":{\"name\":\"x\"},\"id\":\"u1\"}")
+                        .exchange(
+                                (req, res) ->
+                                        new Hit(
+                                                res.getStatusCode(),
+                                                res.getHeaders().getFirst("Content-Type"),
+                                                res.bodyTo(String.class)));
+        assertThat(live.status().value()).isEqualTo(200);
+        assertThat(live.body()).isEqualTo(matchBody);
     }
 
     private Hit mockHit(String path) {
