@@ -423,8 +423,8 @@ Also honor CLAUDE.md / stack: JDK 21, Spring Boot 4.x, MVC + virtual threads, no
 | COMPAT-01 | Unrecognized bodyRule.type → clear 400 | API test or unit serde | `ImportExportApiTest` or `BodyRuleJsonAssertSerdeTest` | ❌ optional Wave 0 |
 | COMPAT-02 | Op matrix null/missing/`[]`/`{}`/`""`/scalars | unit | See cmd A | ✅ `BodyMatcherTest` |
 | COMPAT-02 | ≥2 dispatch ITs EXISTS+EQ, EMPTY | IT | See cmd B | ✅ `BranchDispatchIT` |
-| COMPAT-02 | Vitest mode/value/summaries/help/legacy | component | See cmd C | ✅ Phase 14/15 files |
-| COMPAT-02 / D-09 | tsc clean | typecheck | See cmd D | ⚠️ file exists, type error |
+| COMPAT-02 | Vitest mode/value/summaries/help/legacy | component | See cmd D | ✅ Phase 14/15 files |
+| COMPAT-02 / D-09 | tsc clean | typecheck | See cmd E | ⚠️ file exists, type error |
 
 ### Explicit verify commands (Windows)
 
@@ -561,16 +561,18 @@ Each PLAN must include a `threat_model` section; **block on high**.
 
 ---
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Fixture style for round-trip IT**
    - What we know: `src/test/resources/imex/*.json` exists for ApiTest; RoundTripIT uses inline Java builders.
    - What's unclear: which is clearer for dual bodyRule shapes.
    - Recommendation: **inline typed `MockConfig` builders** in RoundTripIT (type-safe); optional golden JSON only if ApiTest unknown-type case wants a file.
+   - **RESOLVED:** Use **inline typed `MockConfig` builders** in `ImportExportRoundTripIT` (plan 16-01 Task 1); no new classpath fixture required for the round-trip IT. ApiTest unknown-type may use inline Map builders or an optional fixture file.
 
 2. **Unknown-type test required or optional?**
    - What we know: D-05 says optional if coverage missing (it is missing).
    - Recommendation: **Include** a small ApiTest or serde test in the IMEX plan — cheap insurance for “never strip.”
+   - **RESOLVED:** **Include** HTTP-level `ImportExportApiTest` unknown `bodyRule.type` fail-loud (plan 16-01 Task 2) — assert HTTP 400 + ProblemDetail; do not require `code=IMEX_VALIDATION`.
 
 No blocking open questions for planning.
 

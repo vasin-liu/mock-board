@@ -74,14 +74,15 @@ npx tsc -p tsconfig.app.json --noEmit
 
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
-| 16-01-01 | 01 | 1 | COMPAT-01 | T-16-01 | Unknown enum / no silent strip | IT | Cmd C | ❌ W0 extend | ⬜ pending |
-| 16-01-02 | 01 | 1 | COMPAT-01 | T-16-01 | Fail-loud ProblemDetail | API/unit | ImportExportApiTest | ❌ W0 | ⬜ pending |
-| 16-02-01 | 02 | 1 | COMPAT-02 / D-09 | — | tsc clean mock shape | typecheck | Cmd E | ⚠️ fix | ⬜ pending |
-| 16-03-01 | 03 | 1 | COMPAT-01 | T-16-01 | Docs never-strip / fail-loud | doc review | README link + wording | ❌ W0 | ⬜ pending |
-| 16-04-01 | 04 | 2 | COMPAT-02 | — | Op matrix green | unit | Cmd A | ✅ | ⬜ pending |
-| 16-04-02 | 04 | 2 | COMPAT-02 | — | Dispatch ITs green | IT | Cmd B | ✅ | ⬜ pending |
-| 16-04-03 | 04 | 2 | COMPAT-02 | — | Vitest UI floor green | component | Cmd D | ✅ | ⬜ pending |
-| 16-04-04 | 04 | 2 | COMPAT-01/02 | — | Full gate + REQUIREMENTS | all | A–E | — | ⬜ pending |
+| 16-01-01 | 01 | 1 | COMPAT-01 | T-16-01 | JSON_ASSERT+JSON_PATH round-trip; schemaVersion 1 | IT | Cmd C | ❌ W0 extend | ⬜ pending |
+| 16-01-02 | 01 | 1 | COMPAT-01 | T-16-01 | Unknown bodyRule.type fail-loud ProblemDetail | API | ImportExportApiTest#rejectUnknownBodyMatchType | ❌ W0 | ⬜ pending |
+| 16-02-01 | 02 | 1 | COMPAT-02 / D-09 | — | UpdateEndpointResult mock includes endpoint | typecheck | Cmd E | ⚠️ fix | ⬜ pending |
+| 16-02-02 | 02 | 1 | COMPAT-02 / D-09 | — | EndpointDrawer Vitest still green after mock fix | component | vitest EndpointDrawer.test.tsx maxWorkers=1 | ✅ | ⬜ pending |
+| 16-03-01 | 03 | 1 | COMPAT-01 | T-16-01 | Docs never-strip / fail-loud / schemaVersion 1 | doc review | docs/imex-compatibility.md wording gate | ❌ W0 | ⬜ pending |
+| 16-03-02 | 03 | 1 | COMPAT-01 | T-16-01 | README links imex-compatibility.md | doc review | Select-String README link (fail if missing) | ❌ W0 | ⬜ pending |
+| 16-04-01 | 04 | 2 | COMPAT-02 | — | Backend gate A+B+C green (op matrix, dispatch, IMEX) | unit+IT | Cmd A then B then C (fail-fast) | ✅ | ⬜ pending |
+| 16-04-02 | 04 | 2 | COMPAT-02 | — | Frontend gate D+E green (Vitest + tsc) | component+typecheck | Cmd D then E | ✅ | ⬜ pending |
+| 16-04-03 | 04 | 2 | COMPAT-01/02 | — | Mark REQUIREMENTS + VALIDATION after A–E green | planning | COMPAT checkboxes + nyquist_compliant | — | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
