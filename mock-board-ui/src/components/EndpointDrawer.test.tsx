@@ -90,6 +90,14 @@ function drawerRoot() {
   return within(screen.getByRole('dialog'))
 }
 
+async function openStudioTab(
+  user: ReturnType<typeof userEvent.setup>,
+  drawer: ReturnType<typeof within>,
+  name: '匹配' | '响应' | '故障' | '试匹配',
+) {
+  await user.click(drawer.getByRole('tab', { name }))
+}
+
 function saveButton() {
   return screen.getByRole('button', { name: /保\s*存/ })
 }
@@ -180,6 +188,8 @@ describe('EndpointDrawer', () => {
     expect(drawer.getByText('路径参数')).toBeInTheDocument()
     expect(drawer.getByText('主分支')).toBeInTheDocument()
     expect(drawer.getByText('分支 2')).toBeInTheDocument()
+    const user = userEvent.setup()
+    await openStudioTab(user, drawer, '响应')
     expect(drawer.getByDisplayValue('application/json')).toBeInTheDocument()
     expect(drawer.getByText('编辑接口 — GET /orgs/{orgId}/users/{userId}')).toBeInTheDocument()
   })
@@ -262,6 +272,7 @@ describe('EndpointDrawer', () => {
     const user = userEvent.setup()
     renderDrawer()
     const drawer = drawerRoot()
+    await openStudioTab(user, drawer, '响应')
     await user.click(drawer.getByText('模板'))
 
     await waitFor(() => {
@@ -276,6 +287,7 @@ describe('EndpointDrawer', () => {
     renderDrawer()
     const drawer = drawerRoot()
     fireEvent.change(drawer.getByPlaceholderText(/\/users/), { target: { value: '/tpl-api' } })
+    await openStudioTab(user, drawer, '响应')
     await user.click(drawer.getByText('模板'))
     const bodyField = await screen.findByTestId('monaco-mock')
     fireEvent.change(bodyField, { target: { value: "{{queryParam 'id'}}" } })
@@ -287,9 +299,11 @@ describe('EndpointDrawer', () => {
   })
 
   describe('delayMs (06-03)', () => {
-    it('renders delay field with label, presets, and clear in create mode', () => {
+    it('renders delay field with label, presets, and clear in create mode', async () => {
+      const user = userEvent.setup()
       renderDrawer()
       const drawer = drawerRoot()
+      await openStudioTab(user, drawer, '故障')
       expect(drawer.getByText('响应延迟 (ms)')).toBeInTheDocument()
       expect(drawer.getByPlaceholderText('例如 500')).toBeInTheDocument()
       expect(drawer.getByRole('button', { name: '设置延迟 500 毫秒' })).toBeInTheDocument()
@@ -305,6 +319,7 @@ describe('EndpointDrawer', () => {
       const user = userEvent.setup()
       renderDrawer()
       const drawer = drawerRoot()
+      await openStudioTab(user, drawer, '故障')
 
       await user.click(drawer.getByRole('button', { name: '设置延迟 500 毫秒' }))
 
@@ -319,6 +334,7 @@ describe('EndpointDrawer', () => {
       const user = userEvent.setup()
       renderDrawer()
       const drawer = drawerRoot()
+      await openStudioTab(user, drawer, '故障')
 
       await user.click(drawer.getByRole('button', { name: '设置延迟 1000 毫秒' }))
       await waitFor(() => {
@@ -335,6 +351,7 @@ describe('EndpointDrawer', () => {
       const user = userEvent.setup()
       renderDrawer()
       const drawer = drawerRoot()
+      await openStudioTab(user, drawer, '故障')
 
       await user.click(drawer.getByRole('button', { name: '设置延迟 500 毫秒' }))
       await waitFor(() => expect(drawer.getByText('延迟 500ms')).toBeInTheDocument())
@@ -354,6 +371,7 @@ describe('EndpointDrawer', () => {
       renderDrawer()
       const drawer = drawerRoot()
       fireEvent.change(drawer.getByPlaceholderText(/\/users/), { target: { value: '/delay-api' } })
+      await openStudioTab(user, drawer, '故障')
       await user.click(drawer.getByRole('button', { name: '设置延迟 1000 毫秒' }))
       await user.click(saveButton())
 
@@ -369,6 +387,7 @@ describe('EndpointDrawer', () => {
       renderDrawer()
       const drawer = drawerRoot()
       fireEvent.change(drawer.getByPlaceholderText(/\/users/), { target: { value: '/no-delay' } })
+      await openStudioTab(user, drawer, '故障')
       await user.click(drawer.getByRole('button', { name: '设置延迟 500 毫秒' }))
       await user.click(drawer.getByRole('button', { name: '清除响应延迟' }))
       await user.click(saveButton())
@@ -385,6 +404,7 @@ describe('EndpointDrawer', () => {
       renderDrawer()
       const drawer = drawerRoot()
       fireEvent.change(drawer.getByPlaceholderText(/\/users/), { target: { value: '/bad-delay' } })
+      await openStudioTab(user, drawer, '故障')
 
       const delayInput = drawer.getByRole('spinbutton', { name: '响应延迟毫秒' })
       await user.clear(delayInput)
@@ -404,6 +424,7 @@ describe('EndpointDrawer', () => {
       renderDrawer()
       const drawer = drawerRoot()
       fireEvent.change(drawer.getByPlaceholderText(/\/users/), { target: { value: '/slow-delay' } })
+      await openStudioTab(user, drawer, '故障')
 
       const delayInput = drawer.getByRole('spinbutton', { name: '响应延迟毫秒' })
       await user.clear(delayInput)
@@ -417,6 +438,7 @@ describe('EndpointDrawer', () => {
     })
 
     it('loads delayMs from getEndpoint in edit mode', async () => {
+      const user = userEvent.setup()
       const delayedEndpoint: endpointsApi.Endpoint = {
         ...editEndpoint,
         config: {
@@ -439,6 +461,7 @@ describe('EndpointDrawer', () => {
       const drawer = drawerRoot()
 
       await waitFor(() => expect(endpointsApi.getEndpoint).toHaveBeenCalledWith('ep-1'))
+      await openStudioTab(user, drawer, '故障')
       await waitFor(() => {
         expect(drawer.getByDisplayValue('1500')).toBeInTheDocument()
       })
@@ -467,6 +490,8 @@ describe('EndpointDrawer', () => {
 
       renderDrawer({ mode: 'edit', initialData: delayedEndpoint })
       const drawer = drawerRoot()
+      await waitFor(() => expect(endpointsApi.getEndpoint).toHaveBeenCalledWith('ep-1'))
+      await openStudioTab(user, drawer, '故障')
       await waitFor(() => expect(drawer.getByText('延迟 2000ms')).toBeInTheDocument())
 
       await user.click(drawer.getByRole('button', { name: '复制分支' }))
@@ -483,7 +508,9 @@ describe('EndpointDrawer', () => {
       renderDrawer()
       const drawer = drawerRoot()
       fireEvent.change(drawer.getByPlaceholderText(/\/users/), { target: { value: '/fault-delay' } })
+      await openStudioTab(user, drawer, '响应')
       await user.click(drawer.getByRole('button', { name: '500' }))
+      await openStudioTab(user, drawer, '故障')
       await user.click(drawer.getByRole('button', { name: '设置延迟 1000 毫秒' }))
       await user.click(saveButton())
 
@@ -522,6 +549,7 @@ describe('EndpointDrawer', () => {
     await waitFor(() =>
       expect(screen.queryByText(/正在加载接口详情/)).not.toBeInTheDocument(),
     )
+    await openStudioTab(user, drawer, '响应')
     expect(drawer.getAllByText('模板').length).toBeGreaterThan(0)
     await user.click(drawer.getByRole('button', { name: '复制分支' }))
 
@@ -535,6 +563,7 @@ describe('EndpointDrawer', () => {
       const user = userEvent.setup()
       renderDrawer()
       const drawer = drawerRoot()
+      await openStudioTab(user, drawer, '响应')
 
       expect(drawer.getByText('静态')).toBeInTheDocument()
       expect(drawer.getByText('模板')).toBeInTheDocument()
@@ -554,6 +583,7 @@ describe('EndpointDrawer', () => {
       const user = userEvent.setup()
       renderDrawer()
       const drawer = drawerRoot()
+      await openStudioTab(user, drawer, '响应')
 
       await user.click(drawer.getByText('脚本'))
 
@@ -567,6 +597,7 @@ describe('EndpointDrawer', () => {
       const user = userEvent.setup()
       renderDrawer()
       const drawer = drawerRoot()
+      await openStudioTab(user, drawer, '响应')
 
       await user.click(drawer.getByText('脚本'))
 
@@ -581,6 +612,7 @@ describe('EndpointDrawer', () => {
       const user = userEvent.setup()
       renderDrawer()
       const drawer = drawerRoot()
+      await openStudioTab(user, drawer, '响应')
 
       const bodyField = drawer.getByLabelText('响应体')
       fireEvent.change(bodyField, { target: { value: '{{queryParam \'id\'}}' } })
@@ -609,6 +641,7 @@ describe('EndpointDrawer', () => {
       renderDrawer()
       const drawer = drawerRoot()
       fireEvent.change(drawer.getByPlaceholderText(/\/users/), { target: { value: '/script-api' } })
+      await openStudioTab(user, drawer, '响应')
       await user.click(drawer.getByText('脚本'))
       await waitFor(() => expect(screen.getByTestId('script-body-editor')).toBeInTheDocument())
       await user.click(saveButton())
@@ -627,6 +660,7 @@ describe('EndpointDrawer', () => {
       renderDrawer()
       const drawer = drawerRoot()
       fireEvent.change(drawer.getByPlaceholderText(/\/users/), { target: { value: '/script-api' } })
+      await openStudioTab(user, drawer, '响应')
       await user.click(drawer.getByText('脚本'))
       const bodyField = await screen.findByTestId('monaco-mock')
       fireEvent.change(bodyField, {
@@ -641,7 +675,7 @@ describe('EndpointDrawer', () => {
 
   describe('faultMode (10-05)', () => {
     const ALERT_MSG =
-      '当前已启用扩展故障：保存后 Mock 面不会写出下方的状态码、Header 与 Body（字段仍可编辑，切回「无」后生效）。'
+      '当前已启用扩展故障：保存后 Mock 面不会写出「响应」页签中的状态码、Header 与 Body（字段仍可编辑，切回「无」后生效）。'
     const HELP_NONE = '不注入扩展故障；响应按下方状态码与 Body 正常返回（可叠加延迟）。'
     const HELP_TIMEOUT_CLOSE =
       '等待「响应延迟」后关闭已建立的连接，不返回完整 HTTP 响应。须配置延迟。'
@@ -671,6 +705,7 @@ describe('EndpointDrawer', () => {
       const user = userEvent.setup()
       renderDrawer()
       const drawer = drawerRoot()
+      await openStudioTab(user, drawer, '故障')
 
       expect(drawer.getByText('故障类型')).toBeInTheDocument()
       expect(drawer.getByText(HELP_NONE)).toBeInTheDocument()
@@ -693,6 +728,7 @@ describe('EndpointDrawer', () => {
       const user = userEvent.setup()
       renderDrawer()
       const drawer = drawerRoot()
+      await openStudioTab(user, drawer, '故障')
 
       await selectFaultOption(user, '超时')
 
@@ -704,6 +740,7 @@ describe('EndpointDrawer', () => {
       expect(drawer.getByText(ALERT_MSG)).toBeInTheDocument()
       expect(drawer.getByText('超时故障必须配置延迟（1–60000 毫秒）；等待后再断连或返回网关 504')).toBeInTheDocument()
 
+      await openStudioTab(user, drawer, '响应')
       const statusInput = drawer.getByRole('spinbutton', { name: '状态码' })
       expect(statusInput).not.toBeDisabled()
       const bodyField = drawer.getByLabelText('响应体')
@@ -717,6 +754,7 @@ describe('EndpointDrawer', () => {
       renderDrawer()
       const drawer = drawerRoot()
       fireEvent.change(drawer.getByPlaceholderText(/\/users/), { target: { value: '/fault-none' } })
+      await openStudioTab(user, drawer, '故障')
 
       await selectFaultOption(user, '超时')
       await waitFor(() => expect(drawer.getByText(ALERT_MSG)).toBeInTheDocument())
@@ -744,6 +782,7 @@ describe('EndpointDrawer', () => {
       fireEvent.change(drawer.getByPlaceholderText(/\/users/), {
         target: { value: '/fault-timeout-no-delay' },
       })
+      await openStudioTab(user, drawer, '故障')
       await selectFaultOption(user, '超时')
       await user.click(saveButton())
 
@@ -762,6 +801,7 @@ describe('EndpointDrawer', () => {
       fireEvent.change(drawer.getByPlaceholderText(/\/users/), {
         target: { value: '/fault-malformed-no-preset' },
       })
+      await openStudioTab(user, drawer, '故障')
       await selectFaultOption(user, '畸形')
       await user.click(saveButton())
 
@@ -775,6 +815,7 @@ describe('EndpointDrawer', () => {
       const user = userEvent.setup()
       renderDrawer()
       const drawer = drawerRoot()
+      await openStudioTab(user, drawer, '故障')
 
       await selectFaultOption(user, '超时')
       await user.click(drawer.getByRole('button', { name: '设置延迟 500 毫秒' }))
@@ -812,6 +853,8 @@ describe('EndpointDrawer', () => {
 
       renderDrawer({ mode: 'edit', initialData: faultEndpoint })
       const drawer = drawerRoot()
+      await waitFor(() => expect(endpointsApi.getEndpoint).toHaveBeenCalledWith('ep-1'))
+      await openStudioTab(user, drawer, '故障')
       await waitFor(() => {
         const tags = drawer.getAllByText('超时').filter((el) => el.closest('.ant-tag'))
         expect(tags.length).toBeGreaterThanOrEqual(1)
@@ -828,6 +871,7 @@ describe('EndpointDrawer', () => {
       const user = userEvent.setup()
       renderDrawer()
       const drawer = drawerRoot()
+      await openStudioTab(user, drawer, '故障')
 
       await selectFaultOption(user, '连接重置')
       await waitFor(() => {
@@ -851,6 +895,7 @@ describe('EndpointDrawer', () => {
       fireEvent.change(drawer.getByPlaceholderText(/\/users/), {
         target: { value: '/fault-timeout-ok' },
       })
+      await openStudioTab(user, drawer, '故障')
       await selectFaultOption(user, '超时')
       await user.click(drawer.getByRole('button', { name: '设置延迟 1000 毫秒' }))
       await user.click(saveButton())
@@ -864,6 +909,7 @@ describe('EndpointDrawer', () => {
     })
 
     it('loads faultMode from getEndpoint in edit mode', async () => {
+      const user = userEvent.setup()
       const faultEndpoint: endpointsApi.Endpoint = {
         ...editEndpoint,
         config: {
@@ -887,6 +933,7 @@ describe('EndpointDrawer', () => {
       const drawer = drawerRoot()
 
       await waitFor(() => expect(endpointsApi.getEndpoint).toHaveBeenCalledWith('ep-1'))
+      await openStudioTab(user, drawer, '故障')
       await waitFor(() => {
         const resetTags = drawer
           .getAllByText('连接重置')
