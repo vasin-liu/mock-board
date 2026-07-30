@@ -81,7 +81,7 @@ status: complete
 1. **Task 1: Create docs/imex-compatibility.md** - `c1878be` (docs)
 2. **Task 2: Link imex-compatibility from README** - `beaa18c` (docs)
 
-**Plan metadata:** see final `docs(16-03): complete …` commit after state updates
+**Plan metadata:** `0786bf1` (docs: complete IMEX compatibility docs plan)
 
 ## Files Created/Modified
 
