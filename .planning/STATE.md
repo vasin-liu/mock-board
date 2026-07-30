@@ -4,17 +4,17 @@ milestone: v2.1
 milestone_name: Matching UX + JSON Body Asserts
 current_phase: 14
 current_phase_name: Body Assert UI + In-Editor Help
-status: ready_to_execute
-stopped_at: Phase 14 planned — ready to execute
-last_updated: "2026-07-30T00:17:08.682Z"
-last_activity: 2026-07-29
-last_activity_desc: Phase 14 planned (research + UI-SPEC + checker PASS)
+status: executing
+stopped_at: Completed 14-01-PLAN.md
+last_updated: "2026-07-30T00:21:00.000Z"
+last_activity: 2026-07-30
+last_activity_desc: "Phase 14 plan 01 complete — types + matchSummaries + matchingHelp"
 progress:
   total_phases: 4
   completed_phases: 1
   total_plans: 8
   completed_plans: 5
-  percent: 25
+  percent: 63
 ---
 
 # Project State
@@ -24,16 +24,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-07-29)
 
 **Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
-**Current focus:** Phase 14 — Body Assert UI + In-Editor Help (4 plans ready)
+**Current focus:** Phase 14 — Body Assert UI + In-Editor Help (plan 01 done; 02–04 remaining)
 
 ## Current Position
 
 Phase: 14 of 16 (Body Assert UI + In-Editor Help)
-Plan: 4 plans ready (14-01…14-04)
-Status: Ready to execute
-Last activity: 2026-07-29 — Phase 14 planned (research + UI-SPEC + checker PASS)
+Plan: 02 of 04 (14-01 complete → next 14-02)
+Status: Executing
+Last activity: 2026-07-30 — 14-01 foundations shipped (wire types + summaries + help)
 
-Progress: [███████░░░] 25% (v2.1 phases: 1/4 complete)
+Progress: [██████░░░░] 63% (v2.1 plans: 5/8 complete; phases: 1/4)
 
 ## Accumulated Context
 
@@ -65,6 +65,8 @@ Phase 13-03 execution (2026-07-29):
 - BodyRule.value ignored when type is JSON_ASSERT
 - [Phase 13]: D-13 attribution: body json_assert path+op && join; empty asserts fallback
 - [Phase 13]: Failsafe on JDK8 host: build.ps1 + skip.installnodenpm/skip.npm + surefire.skip
+- [Phase 14]: 14-01: Co-locate needsAssertValueField in matchSummaries — Avoid circular import with MatchingRuleFields
+- [Phase 14]: 14-01: matchingHelp is sole HELP-02 copy owner; tooltip maps plain data, tab help via createElement
 
 ### Deferred Items
 
@@ -88,14 +90,15 @@ Items carried from v2.0 close (2026-07-29):
 | 13 | 02 | 35min | 2 | 2 |
 | 13 | 03 | 40min | 2 | 4 |
 | Phase 13 P04 | 70min | 2 tasks | 3 files |
+| Phase 14 P01 | 19min | 3 tasks | 5 files |
 
 ## Next Actions
 
-1. `/gsd-execute-phase 14` — Body Assert UI + In-Editor Help (waves 0–3)
-2. Then `/gsd-verify-work` for Phase 14 gate
+1. Execute **14-02** — Body tier Segmented + assert Form.List + legacy convert
+2. Continue 14-03 / 14-04, then `/gsd-verify-work` for Phase 14 gate
 
 ## Session
 
-**Last session:** 2026-07-30T00:17:08.628Z
-**Stopped at:** Phase 14 planned — ready to execute
-**Resume file:** .planning/phases/14-body-assert-ui-in-editor-help/14-01-PLAN.md
+**Last session:** 2026-07-30T00:21:00.000Z
+**Stopped at:** Completed 14-01-PLAN.md
+**Resume file:** .planning/phases/14-body-assert-ui-in-editor-help/14-02-PLAN.md
