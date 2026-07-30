@@ -117,6 +117,19 @@ describe('EndpointDrawer', () => {
     ).toBeInTheDocument()
   })
 
+  describe('STUDIO chrome scaffold', () => {
+    it('shows sticky identity strip and four studio tabs', () => {
+      renderDrawer()
+      const drawer = drawerRoot()
+      expect(drawer.getByTestId('endpoint-identity-strip')).toBeInTheDocument()
+      const studioTabs = drawer.getByTestId('matching-studio-tabs')
+      expect(within(studioTabs).getByRole('tab', { name: '匹配' })).toBeInTheDocument()
+      expect(within(studioTabs).getByRole('tab', { name: '响应' })).toBeInTheDocument()
+      expect(within(studioTabs).getByRole('tab', { name: '故障' })).toBeInTheDocument()
+      expect(within(studioTabs).getByRole('tab', { name: '试匹配' })).toBeInTheDocument()
+    })
+  })
+
   it('shows edit mode title', () => {
     renderDrawer({ mode: 'edit', initialData: editEndpoint })
     expect(screen.getByText('编辑接口 — POST /items')).toBeInTheDocument()

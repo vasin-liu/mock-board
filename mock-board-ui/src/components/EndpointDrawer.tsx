@@ -13,6 +13,7 @@ import {
   Button,
   Card,
   Drawer,
+  Empty,
   Flex,
   Form,
   Input,
@@ -21,8 +22,10 @@ import {
   Select,
   Segmented,
   Switch,
+  Tabs,
   Tag,
   Typography,
+  theme,
 } from 'antd'
 import {
   createEndpoint,
@@ -367,10 +370,12 @@ export function EndpointDrawer({
   onClose,
 }: EndpointDrawerProps) {
   const { message, modal } = App.useApp()
+  const { token } = theme.useToken()
   const [form] = Form.useForm<FormValues>()
   const [submitting, setSubmitting] = useState(false)
   const [showCustomPriority, setShowCustomPriority] = useState(false)
   const [selectedBranchIndex, setSelectedBranchIndex] = useState(0)
+  const [studioTab, setStudioTab] = useState('matching')
   const [conflictVisible, setConflictVisible] = useState(false)
   const [loadedVersion, setLoadedVersion] = useState<number | undefined>(initialData?.version)
   const [loadingEdit, setLoadingEdit] = useState(false)
@@ -406,6 +411,10 @@ export function EndpointDrawer({
     mq.addEventListener('change', handler)
     return () => mq.removeEventListener('change', handler)
   }, [])
+
+  useEffect(() => {
+    setStudioTab('matching')
+  }, [selectedBranchIndex])
 
   useEffect(() => {
     if (!open) {
@@ -786,39 +795,55 @@ export function EndpointDrawer({
         onValuesChange={() => setFormDirty(true)}
         onFinish={handleFinish}
       >
+        <div
+          data-testid="endpoint-identity-strip"
+          style={{
+            position: 'sticky',
+            top: 0,
+            zIndex: 1,
+            background: token.colorBgContainer,
+            borderBottom: `1px solid ${token.colorBorderSecondary}`,
+            padding: '8px 0',
+            marginBottom: 16,
+          }}
+        >
+          <Flex gap={16} wrap="wrap" align="flex-start">
+            <Form.Item
+              name="method"
+              label="方法"
+              rules={[{ required: true, message: '请选择 HTTP 方法' }]}
+              style={{ minWidth: 120, flex: '0 0 120px', marginBottom: 0 }}
+            >
+              <Select
+                options={['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'ANY'].map((m) => ({
+                  value: m,
+                  label: m,
+                }))}
+              />
+            </Form.Item>
+            <Form.Item
+              name="path"
+              label="路径"
+              rules={[
+                { required: true, message: '请输入路径' },
+                { pattern: /^\//, message: '路径需以 / 开头' },
+              ]}
+              style={{ flex: 1, minWidth: 200, marginBottom: 0 }}
+            >
+              <Input placeholder="/users 或 /users/{id}" />
+            </Form.Item>
+            {pathTypeHint ? (
+              <Form.Item label="路径类型" style={{ marginBottom: 0 }}>
+                <Tag color={PATH_TYPE_COLORS[pathTypeHint]}>{PATH_TYPE_LABELS[pathTypeHint]}</Tag>
+              </Form.Item>
+            ) : null}
+          </Flex>
+        </div>
+
         <Typography.Title level={5} style={{ marginTop: 0 }}>
           接口信息
         </Typography.Title>
         <Flex gap={16} wrap="wrap">
-          <Form.Item
-            name="method"
-            label="方法"
-            rules={[{ required: true, message: '请选择 HTTP 方法' }]}
-            style={{ minWidth: 120, flex: '0 0 120px' }}
-          >
-            <Select
-              options={['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'ANY'].map((m) => ({
-                value: m,
-                label: m,
-              }))}
-            />
-          </Form.Item>
-          <Form.Item
-            name="path"
-            label="路径"
-            rules={[
-              { required: true, message: '请输入路径' },
-              { pattern: /^\//, message: '路径需以 / 开头' },
-            ]}
-            style={{ flex: 1, minWidth: 200 }}
-          >
-            <Input placeholder="/users 或 /users/{id}" />
-          </Form.Item>
-          {pathTypeHint ? (
-            <Form.Item label="路径类型">
-              <Tag color={PATH_TYPE_COLORS[pathTypeHint]}>{PATH_TYPE_LABELS[pathTypeHint]}</Tag>
-            </Form.Item>
-          ) : null}
           <Form.Item name="enabled" label="启用" valuePropName="checked">
             <Switch aria-label="启用接口" />
           </Form.Item>
@@ -1025,16 +1050,27 @@ export function EndpointDrawer({
                   <Input placeholder="可选" />
                 </Form.Item>
 
-                <Typography.Title level={5}>匹配条件</Typography.Title>
-                <MatchingRuleFields
-                  prefix={['responses', branchIndex]}
-                  disabled={branch.isDefault}
-                />
+                <Tabs
+                  data-testid="matching-studio-tabs"
+                  activeKey={studioTab}
+                  onChange={setStudioTab}
+                  destroyOnHidden={false}
+                  items={[
+                    {
+                      key: 'matching',
+                      label: '匹配',
+                      children: (
+                        <div style={{ paddingTop: 8 }}>
+                          {/* Plan 01: temporary — MatchingRuleFields + response/fault remain under 匹配 until plan 02 splits ownership */}
+                          <MatchingRuleFields
+                            prefix={['responses', branchIndex]}
+                            disabled={branch.isDefault}
+                          />
 
-                <Typography.Title level={5} style={{ marginTop: 24 }}>
-                  响应配置
-                </Typography.Title>
-                {(() => {
+                          <Typography.Title level={5} style={{ marginTop: 24 }}>
+                            响应配置
+                          </Typography.Title>
+                          {(() => {
                   const faultMode =
                     (watchedResponses?.[branchIndex]?.faultMode ?? branch.faultMode) || undefined
                   const timeoutStyle =
@@ -1334,6 +1370,52 @@ export function EndpointDrawer({
                     <Input.TextArea rows={6} placeholder='{"ok": true}' />
                   )}
                 </Form.Item>
+                        </div>
+                      ),
+                    },
+                    {
+                      key: 'responses',
+                      label: '响应',
+                      children: (
+                        <div style={{ paddingTop: 8 }}>
+                          <Typography.Text type="secondary">
+                            响应字段将在后续拆分到此页签（当前仍在「匹配」下编辑）。
+                          </Typography.Text>
+                        </div>
+                      ),
+                    },
+                    {
+                      key: 'faults',
+                      label: '故障',
+                      children: (
+                        <div style={{ paddingTop: 8 }}>
+                          <Typography.Text type="secondary">
+                            故障字段将在后续拆分到此页签（当前仍在「匹配」下编辑）。
+                          </Typography.Text>
+                        </div>
+                      ),
+                    },
+                    {
+                      key: 'try-match',
+                      label: '试匹配',
+                      children: (
+                        <div style={{ paddingTop: 8, minHeight: 160 }}>
+                          <Empty
+                            description={
+                              <Flex vertical gap={8} align="center">
+                                <Typography.Text strong>试匹配（不发真实请求）</Typography.Text>
+                                <Typography.Text type="secondary">
+                                  即将提供：粘贴请求、从调用日志填充、运行试匹配（不调用 Mock 面）。
+                                </Typography.Text>
+                                <Typography.Text type="secondary">即将提供</Typography.Text>
+                              </Flex>
+                            }
+                          />
+                        </div>
+                      ),
+                    },
+                  ]}
+                />
               </Card>
               </div>
               )
