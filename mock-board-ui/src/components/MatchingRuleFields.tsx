@@ -1,5 +1,5 @@
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
-import { Button, Flex, Form, Input, Select, Tabs, Typography } from 'antd'
+import { Alert, Button, Flex, Form, Input, Segmented, Select, Tabs, Typography } from 'antd'
 import type {
   BodyAssert,
   BodyMatchType,
@@ -8,7 +8,7 @@ import type {
   JsonAssertOp,
   QueryMatchType,
 } from '../api/endpoints'
-import { needsAssertValueField } from '../matching/matchSummaries'
+import { needsAssertValueField, summarizeBodyAssert } from '../matching/matchSummaries'
 
 export type BodyMode =
   | 'JSON_EQUAL'
@@ -35,10 +35,20 @@ export const HEADER_TYPE_OPTIONS = QUERY_TYPE_OPTIONS
 export const BODY_MODE_OPTIONS = [
   { value: 'JSON_EQUAL', label: 'JSON 完全相等' },
   { value: 'JSON_SUBSET', label: 'JSON 子集/包含结构' },
-  { value: 'JSON_PATH', label: 'JSONPath' },
+  { value: 'JSON_PATH', label: '(旧) JSONPath 路径非空' },
   { value: 'CONTAINS', label: '包含子串' },
   { value: 'REGEX', label: '正则' },
   { value: 'EMPTY_BODY', label: '匹配空 Body' },
+]
+
+export const ASSERT_OP_OPTIONS: Array<{ value: JsonAssertOp; label: string }> = [
+  { value: 'EXISTS', label: '存在' },
+  { value: 'NOT_EXISTS', label: '不存在' },
+  { value: 'EMPTY', label: '为空' },
+  { value: 'NOT_EMPTY', label: '非空' },
+  { value: 'EQ', label: '等于' },
+  { value: 'CONTAINS', label: '包含' },
+  { value: 'REGEX', label: '正则' },
 ]
 
 export function needsValueField(type?: QueryMatchType | HeaderMatchType) {
@@ -185,67 +195,283 @@ export function BodyRuleFields({
   disabled?: boolean
 }) {
   const form = Form.useFormInstance()
+  const bodyTierPath = [...prefix, 'bodyTier']
   const bodyModePath = [...prefix, 'bodyMode']
+  const bodyValuePath = [...prefix, 'bodyValue']
+  const bodyAssertsPath = [...prefix, 'bodyAsserts']
+  const bodyTier = Form.useWatch(bodyTierPath, form) as BodyTier | undefined
   const bodyMode = Form.useWatch(bodyModePath, form) as BodyMode | '' | undefined
+
+  const clearBodyCondition = () => {
+    form.setFieldValue(bodyTierPath, '')
+    form.setFieldValue(bodyModePath, '')
+    form.setFieldValue(bodyValuePath, undefined)
+    form.setFieldValue(bodyAssertsPath, [])
+  }
+
+  const onTierChange = (next: BodyTier) => {
+    form.setFieldValue(bodyTierPath, next)
+    if (next === 'whole') {
+      form.setFieldValue(bodyAssertsPath, [])
+    } else if (next === 'path_assert') {
+      form.setFieldValue(bodyModePath, '')
+      form.setFieldValue(bodyValuePath, undefined)
+    }
+  }
+
+  const convertLegacyJsonPath = () => {
+    const pathExpr = (form.getFieldValue(bodyValuePath) as string | undefined) ?? ''
+    form.setFieldValue(bodyTierPath, 'path_assert')
+    form.setFieldValue(bodyAssertsPath, [{ path: pathExpr, op: 'NOT_EMPTY' as JsonAssertOp }])
+    form.setFieldValue(bodyModePath, '')
+    form.setFieldValue(bodyValuePath, undefined)
+  }
 
   return (
     <>
-      <Typography.Paragraph type="secondary">
+      <Typography.Paragraph type="secondary" style={{ marginBottom: 16 }}>
         未配置 Body 条件时不按 Body 过滤；multipart 请求不支持 Body 匹配
       </Typography.Paragraph>
-      <Form.Item name={bodyModePath} label="匹配方式">
-        <Select
-          allowClear
-          placeholder="不配置 Body 条件"
-          options={BODY_MODE_OPTIONS}
+
+      <Form.Item label="Body 匹配方式" style={{ marginBottom: 8 }}>
+        <Segmented
+          data-testid="body-tier-segmented"
+          aria-label="Body 匹配方式"
+          value={bodyTier || undefined}
+          options={[
+            { label: '整段 Body', value: 'whole' },
+            { label: '路径断言', value: 'path_assert' },
+          ]}
           disabled={disabled}
+          onChange={(v) => onTierChange(v as BodyTier)}
         />
       </Form.Item>
-      {bodyMode === 'JSON_EQUAL' || bodyMode === 'JSON_SUBSET' ? (
+      <Form.Item name={bodyTierPath} hidden>
+        <Input />
+      </Form.Item>
+
+      {bodyTier ? (
+        <Button type="link" onClick={clearBodyCondition} disabled={disabled} style={{ paddingLeft: 0, marginBottom: 8 }}>
+          清除 Body 条件
+        </Button>
+      ) : null}
+
+      {bodyTier === 'whole' ? (
         <>
-          {bodyMode === 'JSON_SUBSET' ? (
-            <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 8 }}>
-              请求 JSON 包含以下结构即命中（忽略 key 顺序）
-            </Typography.Text>
-          ) : null}
-          <Form.Item
-            name={[...prefix, 'bodyValue']}
-            label="期望 JSON"
-            rules={[{ required: true, message: '请输入期望 JSON' }]}
-          >
-            <Input.TextArea rows={4} placeholder='{"status":"ok"}' disabled={disabled} />
+          <Form.Item name={bodyModePath} label="匹配方式">
+            <Select
+              allowClear
+              placeholder="请选择匹配方式"
+              options={BODY_MODE_OPTIONS}
+              disabled={disabled}
+            />
           </Form.Item>
+
+          {bodyMode === 'JSON_PATH' ? (
+            <Alert
+              type="info"
+              showIcon
+              style={{ marginBottom: 16 }}
+              message="(旧) 路径非空"
+              description="当前规则使用旧版 JSONPath 语义：路径解析结果为非 null 且非空字符串/集合/对象时命中。与「存在」「非空」断言含义不同。"
+              action={
+                <Button type="primary" disabled={disabled} onClick={convertLegacyJsonPath}>
+                  转换为路径断言
+                </Button>
+              }
+            />
+          ) : null}
+
+          {bodyMode === 'JSON_EQUAL' || bodyMode === 'JSON_SUBSET' ? (
+            <>
+              {bodyMode === 'JSON_SUBSET' ? (
+                <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 8 }}>
+                  请求 JSON 包含以下结构即命中（忽略 key 顺序）
+                </Typography.Text>
+              ) : null}
+              <Form.Item
+                name={bodyValuePath}
+                label="期望 JSON"
+                rules={[{ required: true, message: '请输入期望 JSON' }]}
+              >
+                <Input.TextArea rows={4} placeholder='{"status":"ok"}' disabled={disabled} />
+              </Form.Item>
+            </>
+          ) : null}
+          {bodyMode === 'JSON_PATH' ? (
+            <Form.Item
+              name={bodyValuePath}
+              label="JSONPath 表达式"
+              rules={[{ required: true, message: '请输入 JSONPath 表达式' }]}
+            >
+              <Input placeholder="$.data.id" disabled={disabled} />
+            </Form.Item>
+          ) : null}
+          {bodyMode === 'CONTAINS' ? (
+            <Form.Item
+              name={bodyValuePath}
+              label="包含子串"
+              rules={[{ required: true, message: '请输入要匹配的文本' }]}
+            >
+              <Input placeholder="要匹配的文本" disabled={disabled} />
+            </Form.Item>
+          ) : null}
+          {bodyMode === 'REGEX' ? (
+            <Form.Item
+              name={bodyValuePath}
+              label="正则表达式"
+              rules={[
+                { required: true, message: '请输入正则表达式' },
+                { max: 512, message: '正则表达式不能超过 512 字符' },
+              ]}
+            >
+              <Input placeholder="^error.*" disabled={disabled} />
+            </Form.Item>
+          ) : null}
         </>
       ) : null}
-      {bodyMode === 'JSON_PATH' ? (
-        <Form.Item
-          name={[...prefix, 'bodyValue']}
-          label="JSONPath 表达式"
-          rules={[{ required: true, message: '请输入 JSONPath 表达式' }]}
-        >
-          <Input placeholder="$.data.id" disabled={disabled} />
-        </Form.Item>
-      ) : null}
-      {bodyMode === 'CONTAINS' ? (
-        <Form.Item
-          name={[...prefix, 'bodyValue']}
-          label="包含子串"
-          rules={[{ required: true, message: '请输入要匹配的文本' }]}
-        >
-          <Input placeholder="要匹配的文本" disabled={disabled} />
-        </Form.Item>
-      ) : null}
-      {bodyMode === 'REGEX' ? (
-        <Form.Item
-          name={[...prefix, 'bodyValue']}
-          label="正则表达式"
-          rules={[
-            { required: true, message: '请输入正则表达式' },
-            { max: 512, message: '正则表达式不能超过 512 字符' },
-          ]}
-        >
-          <Input placeholder="^error.*" disabled={disabled} />
-        </Form.Item>
+
+      {bodyTier === 'path_assert' ? (
+        <Form.List name={bodyAssertsPath}>
+          {(fields, { add, remove }) => (
+            <>
+              {fields.length === 0 ? (
+                <Typography.Text type="secondary">未添加路径断言 — 点击添加</Typography.Text>
+              ) : null}
+              {fields.map((field) => (
+                <div key={field.key} style={{ marginBottom: 16 }}>
+                  <Flex gap={12} align="start">
+                    <Form.Item
+                      {...field}
+                      name={[field.name, 'path']}
+                      label="路径"
+                      rules={[{ required: true, message: '请输入 JSONPath 路径' }]}
+                      style={{ flex: 1, marginBottom: 0, minWidth: 120 }}
+                    >
+                      <Input placeholder="$.user.id" disabled={disabled} />
+                    </Form.Item>
+                    <Form.Item
+                      noStyle
+                      shouldUpdate={(prev, cur) => {
+                        const prevRow =
+                          prev.responses?.[prefix[1] as number]?.bodyAsserts?.[field.name]
+                        const curRow =
+                          cur.responses?.[prefix[1] as number]?.bodyAsserts?.[field.name]
+                        return prevRow?.op !== curRow?.op || prevRow?.path !== curRow?.path || prevRow?.value !== curRow?.value
+                      }}
+                    >
+                      {({ getFieldValue, setFieldValue }) => {
+                        const op = getFieldValue([
+                          ...bodyAssertsPath,
+                          field.name,
+                          'op',
+                        ]) as JsonAssertOp | undefined
+                        const showValue = needsAssertValueField(op)
+                        return (
+                          <>
+                            <Form.Item
+                              {...field}
+                              name={[field.name, 'op']}
+                              label="操作符"
+                              initialValue="EXISTS"
+                              style={{ width: 140, marginBottom: 0 }}
+                            >
+                              <Select
+                                options={ASSERT_OP_OPTIONS}
+                                disabled={disabled}
+                                onChange={(nextOp: JsonAssertOp) => {
+                                  if (!needsAssertValueField(nextOp)) {
+                                    setFieldValue(
+                                      [...bodyAssertsPath, field.name, 'value'],
+                                      undefined,
+                                    )
+                                  }
+                                }}
+                              />
+                            </Form.Item>
+                            {showValue ? (
+                              <Form.Item
+                                {...field}
+                                name={[field.name, 'value']}
+                                label="值"
+                                rules={[
+                                  { required: true, message: '请输入值' },
+                                  ...(op === 'REGEX'
+                                    ? [{ max: 512, message: '正则表达式不能超过 512 字符' }]
+                                    : []),
+                                ]}
+                                extra={
+                                  op === 'EQ'
+                                    ? 'JSON 文本片段：字符串需带引号，如 "u1" 表示字符串 u1（非裸 u1）'
+                                    : undefined
+                                }
+                                style={{ flex: 1, marginBottom: 0 }}
+                              >
+                                <Input
+                                  disabled={disabled}
+                                  placeholder={
+                                    op === 'EQ'
+                                      ? '"u1"、42、true、{"a":1}'
+                                      : op === 'CONTAINS'
+                                        ? '要匹配的子串'
+                                        : '正则表达式（部分匹配）'
+                                  }
+                                />
+                              </Form.Item>
+                            ) : null}
+                          </>
+                        )
+                      }}
+                    </Form.Item>
+                    <Button
+                      type="text"
+                      danger
+                      icon={<DeleteOutlined />}
+                      aria-label="删除条件"
+                      disabled={disabled}
+                      onClick={() => remove(field.name)}
+                      style={{ marginTop: 30 }}
+                    />
+                  </Flex>
+                  <Form.Item
+                    noStyle
+                    shouldUpdate={(prev, cur) => {
+                      const prevRow =
+                        prev.responses?.[prefix[1] as number]?.bodyAsserts?.[field.name]
+                      const curRow =
+                        cur.responses?.[prefix[1] as number]?.bodyAsserts?.[field.name]
+                      return (
+                        prevRow?.path !== curRow?.path ||
+                        prevRow?.op !== curRow?.op ||
+                        prevRow?.value !== curRow?.value
+                      )
+                    }}
+                  >
+                    {({ getFieldValue }) => {
+                      const row = getFieldValue([...bodyAssertsPath, field.name]) as
+                        | { path?: string; op?: JsonAssertOp; value?: string }
+                        | undefined
+                      return (
+                        <Typography.Text type="secondary" style={{ display: 'block', marginTop: 8 }}>
+                          {summarizeBodyAssert(row ?? {})}
+                        </Typography.Text>
+                      )
+                    }}
+                  </Form.Item>
+                </div>
+              ))}
+              <Button
+                type="dashed"
+                block
+                icon={<PlusOutlined />}
+                disabled={disabled}
+                onClick={() => add({ path: '', op: 'EXISTS' })}
+              >
+                添加断言
+              </Button>
+            </>
+          )}
+        </Form.List>
       ) : null}
     </>
   )

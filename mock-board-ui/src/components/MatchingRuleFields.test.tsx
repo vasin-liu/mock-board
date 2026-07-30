@@ -1,8 +1,10 @@
 import { cleanup, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { App as AntApp, ConfigProvider, Form } from 'antd'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { BodyRule } from '../api/endpoints'
 import {
+  BODY_MODE_OPTIONS,
   MatchingRuleFields,
   bodyRuleToForm,
   buildBodyRule,
@@ -13,16 +15,22 @@ afterEach(() => {
   cleanup()
 })
 
-function renderMatching(disabled = false) {
+function renderMatching(disabled = false, initial?: Record<string, unknown>) {
   return render(
     <ConfigProvider theme={{ token: { motion: false } }}>
       <AntApp>
-        <Form initialValues={{ responses: [{ id: 'b1' }] }}>
+        <Form initialValues={{ responses: [{ id: 'b1', ...initial }] }}>
           <MatchingRuleFields prefix={['responses', 0]} disabled={disabled} />
         </Form>
       </AntApp>
     </ConfigProvider>,
   )
+}
+
+async function openBodyTab() {
+  const user = userEvent.setup()
+  await user.click(screen.getByRole('tab', { name: 'Body' }))
+  return user
 }
 
 describe('needsAssertValueField', () => {
@@ -122,5 +130,93 @@ describe('MatchingRuleFields disabled', () => {
       screen.getByText('默认分支不参与条件匹配，仅在其他分支均未命中时返回。'),
     ).toBeInTheDocument()
     expect(screen.queryByTestId('body-tier-segmented')).not.toBeInTheDocument()
+  })
+})
+
+describe('body assert UI', () => {
+  it('body assert: select 路径断言, add row, see Chinese summary', async () => {
+    renderMatching()
+    const user = await openBodyTab()
+    expect(screen.getByTestId('body-tier-segmented')).toBeInTheDocument()
+
+    await user.click(screen.getByText('路径断言'))
+    expect(screen.getByText('未添加路径断言 — 点击添加')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /添加断言/ }))
+    const pathInput = screen.getByPlaceholderText('$.user.id')
+    await user.type(pathInput, '$.items')
+    expect(await screen.findByText('$.items 存在')).toBeInTheDocument()
+  })
+
+  it('body assert: value hidden for EXISTS and shown for EQ', async () => {
+    renderMatching(false, {
+      bodyTier: 'path_assert',
+      bodyAsserts: [{ path: '$.a', op: 'EXISTS' }],
+    })
+    const user = await openBodyTab()
+    expect(screen.queryByLabelText('值')).not.toBeInTheDocument()
+    expect(screen.getByText('$.a 存在')).toBeInTheDocument()
+
+    await user.click(screen.getByText('存在'))
+    await user.click(await screen.findByText('等于'))
+    expect(await screen.findByLabelText('值')).toBeInTheDocument()
+    expect(screen.getByPlaceholderText(/"u1"/)).toBeInTheDocument()
+  })
+
+  it('body assert: switching tier clears opposing fields', async () => {
+    renderMatching(false, {
+      bodyTier: 'whole',
+      bodyMode: 'CONTAINS',
+      bodyValue: 'hello',
+      bodyAsserts: [],
+    })
+    const user = await openBodyTab()
+    expect(screen.getByDisplayValue('hello')).toBeInTheDocument()
+
+    await user.click(screen.getByText('路径断言'))
+    expect(screen.queryByDisplayValue('hello')).not.toBeInTheDocument()
+    expect(screen.getByText('未添加路径断言 — 点击添加')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /添加断言/ }))
+    await user.type(screen.getByPlaceholderText('$.user.id'), '$.x')
+    expect(await screen.findByText('$.x 存在')).toBeInTheDocument()
+
+    await user.click(screen.getByText('整段 Body'))
+    expect(screen.queryByText('$.x 存在')).not.toBeInTheDocument()
+    expect(screen.queryByPlaceholderText('$.user.id')).not.toBeInTheDocument()
+  })
+
+  it('body assert: JSON_ASSERT not listed in whole-body type Select', async () => {
+    renderMatching(false, { bodyTier: 'whole' })
+    await openBodyTab()
+    expect(BODY_MODE_OPTIONS.map((o) => o.value)).not.toContain('JSON_ASSERT')
+    expect(BODY_MODE_OPTIONS.find((o) => o.value === 'JSON_PATH')?.label).toBe(
+      '(旧) JSONPath 路径非空',
+    )
+    // Whole-body Select is present; path assert list is not
+    expect(screen.getByText('请选择匹配方式')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /添加断言/ })).not.toBeInTheDocument()
+  })
+})
+
+describe('JSON_PATH convert', () => {
+  it('JSON_PATH convert: shows Alert and converts to NOT_EMPTY without auto-convert on load', async () => {
+    renderMatching(false, {
+      bodyTier: 'whole',
+      bodyMode: 'JSON_PATH',
+      bodyValue: '$.legacy.path',
+    })
+    const user = await openBodyTab()
+    expect(screen.getByText('(旧) 路径非空')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('$.legacy.path')).toBeInTheDocument()
+    expect(screen.getByTestId('body-tier-segmented')).toBeInTheDocument()
+    // still whole tier — no auto-convert
+    expect(screen.queryByText('添加断言')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: '转换为路径断言' }))
+    expect(await screen.findByRole('button', { name: /添加断言/ })).toBeInTheDocument()
+    expect(screen.getByDisplayValue('$.legacy.path')).toBeInTheDocument()
+    expect(await screen.findByText('$.legacy.path 非空')).toBeInTheDocument()
+    expect(screen.queryByText('(旧) 路径非空')).not.toBeInTheDocument()
   })
 })
