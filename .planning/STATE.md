@@ -2,13 +2,13 @@
 gsd_state_version: 1.0
 milestone: v2.1
 milestone_name: Matching UX + JSON Body Asserts
-current_phase: 14
-current_phase_name: Body Assert UI + In-Editor Help
+current_phase: 15
+current_phase_name: Query/Header MatchingRuleFields Polish
 status: verifying
 stopped_at: Completed 14-04-PLAN.md
-last_updated: "2026-07-30T02:18:52.529Z"
+last_updated: "2026-07-30T02:33:45.327Z"
 last_activity: 2026-07-30
-last_activity_desc: 14-01 foundations shipped (wire types + summaries + help)
+last_activity_desc: Phase 14 complete, transitioned to Phase 15
 progress:
   total_phases: 4
   completed_phases: 2
@@ -28,10 +28,10 @@ See: .planning/PROJECT.md (updated 2026-07-29)
 
 ## Current Position
 
-Phase: 14 of 16 (Body Assert UI + In-Editor Help)
-Plan: 4 of 04 (14-01 complete → next 14-02)
+Phase: 15 of 16 (Query/Header MatchingRuleFields Polish)
+Plan: Not started
 Status: Phase complete — ready for verification
-Last activity: 2026-07-30 — 14-01 foundations shipped (wire types + summaries + help)
+Last activity: 2026-07-30 — Phase 14 complete, transitioned to Phase 15
 
 Progress: [██████░░░░] 63% (v2.1 plans: 5/8 complete; phases: 1/4)
 
