@@ -1,7 +1,7 @@
 ---
 phase: 17-matching-studio-drawer-ia
-verified: 2026-07-31T05:50:00Z
-status: human_needed
+verified: "2026-07-31T05:50:00Z"
+status: passed
 score: 15/15 must-haves verified
 behavior_unverified: 0
 overrides_applied: 0
@@ -9,7 +9,8 @@ re_verification:
   previous_status: gaps_found
   previous_score: 14/15
   gaps_closed:
-    - "Existing delay/fault/script/JSON_ASSERT EndpointDrawer cases pass after openStudioTab helper (D-10)"
+
+    - Existing delay/fault/script/JSON_ASSERT EndpointDrawer cases pass after openStudioTab helper (D-10)
   gaps_remaining: []
   regressions: []
 ---
