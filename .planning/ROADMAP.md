@@ -143,7 +143,7 @@ Plans:
 | 14. Body Assert UI + In-Editor Help | v2.1 | 4/4 | Complete | 2026-07-30 |
 | 15. Query/Header MatchingRuleFields Polish | v2.1 | 4/4 | Complete | 2026-07-30 |
 | 16. Compatibility + Verification Closeout | v2.1 | 4/4 | Complete | 2026-07-30 |
-| 17. Matching Studio Drawer IA | v2.2 | 4/4 | Complete   | 2026-07-31 |
+| 17. Matching Studio Drawer IA | v2.2 | 4/4 | Complete    | 2026-07-31 |
 | 18. Try-match / dry-run | v2.2 | 0/? | Not started | - |
 | 19. OR assert groups | v2.2 | 0/? | Not started | - |
 
