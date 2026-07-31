@@ -4,14 +4,8 @@ import com.mockboard.admin.EndpointMigrationRunner;
 import com.mockboard.domain.GlobalSettings;
 import com.mockboard.domain.MockConfig;
 import com.mockboard.domain.MockEndpoint;
-import com.mockboard.engine.matching.BodyMatchType;
 import com.mockboard.engine.matching.FallbackConfig;
-import com.mockboard.engine.matching.HeaderMatcher;
-import com.mockboard.engine.matching.IndexedBranch;
 import com.mockboard.engine.matching.IndexedEndpoint;
-import com.mockboard.engine.matching.PathPatternClassifier;
-import com.mockboard.engine.matching.PathType;
-import com.mockboard.engine.matching.QueryMatcher;
 import com.mockboard.repository.GlobalSettingsRepository;
 import com.mockboard.repository.MockEndpointRepository;
 import org.slf4j.Logger;
@@ -26,10 +20,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
-import java.util.regex.Pattern;
-import java.util.regex.PatternSyntaxException;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -78,7 +69,16 @@ public class RouteRegistry {
         List<IndexedEndpoint> endpoints = new ArrayList<>();
         for (MockEndpoint endpoint : repository.findByEnabledTrue()) {
             try {
-                toIndexedEndpoint(endpoint).ifPresent(endpoints::add);
+                MockConfig config =
+                        endpoint.getConfig() != null ? endpoint.getConfig() : new MockConfig(null);
+                EndpointIndexer.index(
+                                endpoint.getId(),
+                                endpoint.getVersion(),
+                                endpoint.getMethod(),
+                                endpoint.getPath(),
+                                endpoint.getPriority(),
+                                config)
+                        .ifPresent(endpoints::add);
             } catch (IllegalArgumentException ex) {
                 log.error("Skipping endpoint {} due to invalid path pattern: {}", endpoint.getId(), ex.getMessage());
             }
@@ -98,82 +98,7 @@ public class RouteRegistry {
         scriptRenderService.invalidateForEndpoints(endpointIds);
     }
 
-    private Optional<IndexedEndpoint> toIndexedEndpoint(MockEndpoint endpoint) {
-        MockConfig config = endpoint.getConfig() != null ? endpoint.getConfig() : new MockConfig(null);
-        List<MockConfig.ResponseBranch> responses =
-                config.responses() != null ? config.responses() : List.of();
-        if (responses.isEmpty()) {
-            log.warn("Skipping endpoint {} — no responses[] branches configured", endpoint.getId());
-            return Optional.empty();
-        }
-
-        boolean hasEnabledBranch = responses.stream().anyMatch(MockConfig.ResponseBranch::enabled);
-        if (!hasEnabledBranch) {
-            return Optional.empty();
-        }
-
-        String normalizedPath = PathNormalizer.normalize(endpoint.getPath());
-        PathType pathType = PathPatternClassifier.classify(normalizedPath);
-        PathPatternClassifier.validate(normalizedPath);
-        Object compiled = PathPatternClassifier.compile(normalizedPath, pathType);
-        int pathScore = PathPatternClassifier.specificityScore(normalizedPath, pathType);
-
-        List<IndexedBranch> branches = new ArrayList<>();
-        for (int i = 0; i < responses.size(); i++) {
-            MockConfig.ResponseBranch rb = responses.get(i);
-            branches.add(new IndexedBranch(
-                    rb.id(),
-                    i,
-                    rb.enabled(),
-                    rb.isDefault(),
-                    rb.queryRules() == null
-                            ? List.of()
-                            : rb.queryRules().stream()
-                                    .map(QueryMatcher.CompiledQueryRule::from)
-                                    .toList(),
-                    rb.headerRules() == null
-                            ? List.of()
-                            : rb.headerRules().stream()
-                                    .map(HeaderMatcher.CompiledHeaderRule::from)
-                                    .toList(),
-                    rb.bodyRule(),
-                    compileBodyRegex(rb.bodyRule()),
-                    rb.statusCode() != null ? rb.statusCode() : 200,
-                    rb.contentType(),
-                    rb.headers() != null ? List.copyOf(rb.headers()) : List.of(),
-                    MockConfig.BodyMode.normalize(rb.bodyMode()),
-                    rb.body(),
-                    rb.delayMs(),
-                    rb.faultMode(),
-                    rb.timeoutStyle(),
-                    rb.malformedPreset()));
-        }
-
-        return Optional.of(new IndexedEndpoint(
-                endpoint.getId(),
-                endpoint.getVersion(),
-                endpoint.getMethod(),
-                normalizedPath,
-                pathType,
-                compiled,
-                pathScore,
-                endpoint.getPriority(),
-                endpoint.getId().toString(),
-                branches));
-    }
-
     private FallbackConfig toFallback(GlobalSettings settings) {
         return new FallbackConfig(settings.getFallbackStatus(), settings.getFallbackBody(), settings.getFallbackContentType());
-    }
-
-    private static Pattern compileBodyRegex(MockConfig.BodyRule bodyRule) {
-        if (bodyRule == null || bodyRule.type() != BodyMatchType.REGEX || bodyRule.value() == null) {
-            return null;
-        }
-        try {
-            return Pattern.compile(bodyRule.value());
-        } catch (PatternSyntaxException ex) {
-            throw new IllegalArgumentException("Invalid body regex: " + ex.getDescription());
-        }
     }
 }
