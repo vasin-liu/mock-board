@@ -19,7 +19,7 @@ created: 2026-07-31
 |----------|-------|
 | **Framework** | JUnit Jupiter + failsafe (`*IT.java`); Vitest 4 + RTL + jsdom |
 | **Config file** | `mock-board-ui/vitest.config.ts` (`pool: threads`, `maxWorkers: 1`) |
-| **Quick run command** | `cd mock-board-ui && npx vitest run src/components/TryMatchPanel.test.tsx` / `mvn -Dtest=EndpointIndexerTest,TryMatchServiceTest test` |
+| **Quick run command** | `cd mock-board-ui && npx vitest run src/components/TryMatchPanel.test.tsx` / `mvn -Dtest=EndpointIndexerTest,TryMatchServiceTest,TryMatchApiTest test` |
 | **Full suite command** | `mvn verify` + `cd mock-board-ui && npm test` |
 | **Estimated runtime** | ~120–300 seconds (full); ~15–40s quick FE |
 
@@ -38,13 +38,16 @@ created: 2026-07-31
 
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
-| 18-01-01 | 01 | 1 | D-03 | — | N/A | unit | `mvn -Dtest=EndpointIndexerTest test` | ❌ W0 | ⬜ pending |
-| 18-02-01 | 02 | 2 | TRY-01, TRY-05 | T-18-01 | Cap body; no MockDispatchFilter | IT | RestClient POST `/api/endpoints/try-match` | ❌ W0 | ⬜ pending |
-| 18-02-02 | 02 | 2 | TRY-02 | — | Draft vs endpoint scopes | IT | Draft ephemeral vs endpointId | ❌ W0 | ⬜ pending |
-| 18-02-03 | 02 | 2 | TRY-05 | T-18-02 | No log write; no delay | IT | Log count unchanged; parity branchId | ❌ W0 | ⬜ pending |
-| 18-03-01 | 03 | 3 | TRY-01..04 | — | N/A | Vitest | `vitest run TryMatchPanel.test.tsx` | ⚠️ shell only | ⬜ pending |
-| 18-03-02 | 03 | 3 | TRY-03 | — | Reuse AttributionPayload | Vitest | Result region renders payload fields | ❌ W0 | ⬜ pending |
-| 18-03-03 | 03 | 3 | STUDIO regress | — | Keep tabs/testid | Vitest | EndpointDrawer STUDIO suite | ✅ | ⬜ pending |
+| 18-01-01 | 01 | 1 | D-03 | T-18-02 | Indexer pure compile (no script/template) | unit | `mvn -Dtest=EndpointIndexerTest test` | ❌ W0 | ⬜ pending |
+| 18-01-02 | 01 | 1 | D-03 | T-18-03 | Single compile path for rebuild + draft | unit | `mvn -Dtest=EndpointIndexerTest test` | ❌ W0 | ⬜ pending |
+| 18-02-01 | 02 | 2 | TRY-01, TRY-02, TRY-05 | T-18-01 | Cap body; no dispatch filter / log writer | unit | `mvn -Dtest=TryMatchServiceTest test` | ❌ W0 | ⬜ pending |
+| 18-02-02 | 02 | 2 | TRY-01, TRY-02, TRY-03, TRY-05 | T-18-02 | Match+attribution only; draft/endpoint scopes | unit | `mvn -Dtest=TryMatchServiceTest,EndpointIndexerTest test` | ❌ W0 | ⬜ pending |
+| 18-03-01 | 03 | 3 | TRY-01, TRY-05 | T-18-01 | Cap body; RestClient POST try-match | IT | `mvn -Dtest=TryMatchApiTest test` | ❌ W0 | ⬜ pending |
+| 18-03-02 | 03 | 3 | TRY-02, TRY-03, TRY-05 | T-18-04, T-18-05 | No log write; branchId parity vs mock.port | IT | `mvn -Dtest=TryMatchApiTest,TryMatchServiceTest,EndpointIndexerTest test` | ❌ W0 | ⬜ pending |
+| 18-04-01 | 04 | 4 | TRY-01..03 | T-18-03 | Server-only match; no live send | Vitest | `vitest run TryMatchPanel.test.tsx` | ⚠️ shell only | ⬜ pending |
+| 18-04-02 | 04 | 4 | TRY-01..03 | T-18-02 | AttributionPayload display only; no preview | Vitest | `vitest run TryMatchPanel.test.tsx` | ❌ W0 | ⬜ pending |
+| 18-05-01 | 05 | 5 | TRY-04 | T-18-04 | Incomplete seed warning always | Vitest | `vitest run TryMatchPanel.test.tsx EndpointDrawer.test.tsx` | ❌ W0 | ⬜ pending |
+| 18-05-02 | 05 | 5 | TRY-01, TRY-02, TRY-04 | T-18-05 | Draft props; GET /api/logs only for seed | Vitest | `vitest run TryMatchPanel.test.tsx EndpointDrawer.test.tsx` | ✅ STUDIO | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -52,11 +55,11 @@ created: 2026-07-31
 
 ## Wave 0 Requirements
 
-- [ ] `EndpointIndexer` (+ `EndpointIndexerTest`) — extract before/with API
-- [ ] `TryMatchController` / `TryMatchService` / DTOs + RestClient IT (parity + no log write)
-- [ ] `mock-board-ui/src/api/tryMatch.ts`
-- [ ] Expand `TryMatchPanel.test.tsx` (paste/run/seed/warning; keep locked title + testid)
-- [ ] EndpointDrawer props wiring tests — keep STUDIO gates green
+- [ ] `EndpointIndexer` (+ `EndpointIndexerTest`) — plan 18-01
+- [ ] `TryMatchController` / `TryMatchService` / DTOs + RestClient `TryMatchApiTest` (parity + no log write) — plans 18-02 / 18-03
+- [ ] `mock-board-ui/src/api/tryMatch.ts` — plan 18-04
+- [ ] Expand `TryMatchPanel.test.tsx` (paste/run/seed/warning; keep locked title + testid) — plans 18-04 / 18-05
+- [ ] EndpointDrawer props wiring tests — keep STUDIO gates green — plan 18-05
 
 *Existing infrastructure (Vitest config, failsafe, AttributionBuilderTest) covers frameworks — Wave 0 is new phase files only.*
 

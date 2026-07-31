@@ -108,7 +108,28 @@ Plans:
   4. User can seed try-match from a recent call-log entry (at least method + path) and sees a warning when body/query/headers are unavailable for full replay
   5. Try-match never sends to the mock plane, never writes call logs, and does not execute fault delays/timeouts as dry-run side effects
 
-**Plans**: TBD
+**Plans**: 5 plans
+Plans:
+**Wave 1**
+
+- [ ] 18-01-PLAN.md — Extract EndpointIndexer + unit parity tests (D-03)
+
+**Wave 2** *(blocked on Wave 1)*
+
+- [ ] 18-02-PLAN.md — TryMatch DTOs + match-only TryMatchService (TRY-01/02/03/05)
+
+**Wave 3** *(blocked on Wave 2)*
+
+- [ ] 18-03-PLAN.md — TryMatchController + RestClient IT (parity, no log write)
+
+**Wave 4** *(blocked on Wave 3)*
+
+- [ ] 18-04-PLAN.md — tryMatch.ts + TryMatchPanel paste/run/result (TRY-01..03)
+
+**Wave 5** *(blocked on Wave 4)*
+
+- [ ] 18-05-PLAN.md — Log seed + EndpointDrawer props + STUDIO regress (TRY-04)
+
 **UI hint**: yes
 
 ### Phase 19: OR assert groups
@@ -144,7 +165,7 @@ Plans:
 | 15. Query/Header MatchingRuleFields Polish | v2.1 | 4/4 | Complete | 2026-07-30 |
 | 16. Compatibility + Verification Closeout | v2.1 | 4/4 | Complete | 2026-07-30 |
 | 17. Matching Studio Drawer IA | v2.2 | 4/4 | Complete    | 2026-07-31 |
-| 18. Try-match / dry-run | v2.2 | 0/? | Not started | - |
+| 18. Try-match / dry-run | v2.2 | 0/5 | Planned | - |
 | 19. OR assert groups | v2.2 | 0/? | Not started | - |
 
 ## Coverage
@@ -168,4 +189,4 @@ Plans:
 **Mapped:** 13/13 ✓ — Phase 20 closeout not needed (coverage complete in 17–19)
 
 ---
-*Last updated: 2026-07-31 — Phase 17 complete (UAT 2/2 pass; D-10 gate green)*
+*Last updated: 2026-07-31 — Phase 18 planned (5 plans, waves 1–5)*
