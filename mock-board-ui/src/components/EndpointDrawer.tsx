@@ -415,7 +415,12 @@ export function EndpointDrawer({
     return () => mq.removeEventListener('change', handler)
   }, [])
 
+  const prevBranchIndexRef = useRef(selectedBranchIndex)
   useEffect(() => {
+    if (prevBranchIndexRef.current === selectedBranchIndex) {
+      return
+    }
+    prevBranchIndexRef.current = selectedBranchIndex
     setStudioTab('matching')
   }, [selectedBranchIndex])
 

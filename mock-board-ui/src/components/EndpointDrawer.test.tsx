@@ -70,7 +70,7 @@ function renderDrawer(
     onSaved,
     onClose,
     ...render(
-      <ConfigProvider theme={{ token: { motion: false } }}>
+      <ConfigProvider theme={{ token: { motion: false } }} wave={{ disabled: true }}>
         <AntApp>
           <EndpointDrawer
             mode="create"
@@ -90,12 +90,38 @@ function drawerRoot() {
   return within(screen.getByRole('dialog'))
 }
 
+function visibleStudioTabs(drawer: ReturnType<typeof within>) {
+  const nodes = drawer.getAllByTestId('matching-studio-tabs')
+  return nodes.find((el: Element) => el.closest('[aria-hidden="true"]') == null) ?? nodes[0]
+}
+
+/** Top-level studio tab chrome only (excludes nested MatchingRuleFields Query/Header/Body). */
+function studioTabChrome(studio: HTMLElement, name: string): HTMLElement {
+  const nav =
+    studio.querySelector<HTMLElement>(':scope > .ant-tabs-nav') ??
+    studio.querySelector<HTMLElement>('.ant-tabs-nav')
+  if (!nav) {
+    throw new Error(`openStudioTab("${name}"): matching-studio-tabs nav not found`)
+  }
+  const chrome = Array.from(nav.querySelectorAll<HTMLElement>('.ant-tabs-tab')).find((el) =>
+    (el.textContent ?? '').includes(name),
+  )
+  if (!chrome) {
+    throw new Error(`openStudioTab("${name}"): tab chrome not found in visible studio Tabs`)
+  }
+  return chrome
+}
+
 async function openStudioTab(
-  user: ReturnType<typeof userEvent.setup>,
+  _user: ReturnType<typeof userEvent.setup>,
   drawer: ReturnType<typeof within>,
   name: '匹配' | '响应' | '故障' | '试匹配',
 ) {
-  await user.click(drawer.getByRole('tab', { name }))
+  const studio = visibleStudioTabs(drawer) as HTMLElement
+  const chrome = studioTabChrome(studio, name)
+  // fireEvent on Ant tab button — userEvent.click on unscoped getByRole('tab') hangs (D-10).
+  const btn = chrome.querySelector<HTMLElement>('.ant-tabs-tab-btn') ?? chrome
+  fireEvent.click(btn)
 }
 
 function saveButton() {
@@ -321,21 +347,30 @@ describe('EndpointDrawer', () => {
   })
 
   describe('delayMs (06-03)', () => {
-    it('renders delay field with label, presets, and clear in create mode', async () => {
-      const user = userEvent.setup()
-      renderDrawer()
-      const drawer = drawerRoot()
-      await openStudioTab(user, drawer, '故障')
-      expect(drawer.getByText('响应延迟 (ms)')).toBeInTheDocument()
-      expect(drawer.getByPlaceholderText('例如 500')).toBeInTheDocument()
-      expect(drawer.getByRole('button', { name: '设置延迟 500 毫秒' })).toBeInTheDocument()
-      expect(drawer.getByRole('button', { name: '设置延迟 1000 毫秒' })).toBeInTheDocument()
-      expect(drawer.getByRole('button', { name: '设置延迟 3000 毫秒' })).toBeInTheDocument()
-      expect(drawer.getByRole('button', { name: '清除响应延迟' })).toBeInTheDocument()
-      expect(
-        drawer.getByText('保存后 Mock 面按配置等待再返回响应；留空表示无延迟'),
-      ).toBeInTheDocument()
-    })
+    it(
+      'renders delay field with label, presets, and clear in create mode',
+      () => {
+        // Pure fireEvent path: userEvent.setup/click leaves open handles or hangs under
+        // create-mode 故障 open (D-10). Allow headroom for Ant Design timer drain.
+        renderDrawer()
+        const drawer = drawerRoot()
+        const studio = visibleStudioTabs(drawer) as HTMLElement
+        const tabBtn =
+          studioTabChrome(studio, '故障').querySelector<HTMLElement>('.ant-tabs-tab-btn') ??
+          studioTabChrome(studio, '故障')
+        fireEvent.click(tabBtn)
+        expect(drawer.getByText('响应延迟 (ms)')).toBeInTheDocument()
+        expect(drawer.getByPlaceholderText('例如 500')).toBeInTheDocument()
+        expect(drawer.getByRole('button', { name: '设置延迟 500 毫秒' })).toBeInTheDocument()
+        expect(drawer.getByRole('button', { name: '设置延迟 1000 毫秒' })).toBeInTheDocument()
+        expect(drawer.getByRole('button', { name: '设置延迟 3000 毫秒' })).toBeInTheDocument()
+        expect(drawer.getByRole('button', { name: '清除响应延迟' })).toBeInTheDocument()
+        expect(
+          drawer.getByText('保存后 Mock 面按配置等待再返回响应；留空表示无延迟'),
+        ).toBeInTheDocument()
+      },
+      120_000,
+    )
 
     it('preset 500 sets delay value and shows orange sidebar tag', async () => {
       const user = userEvent.setup()
