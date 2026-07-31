@@ -2,9 +2,9 @@
 gsd_state_version: 1.0
 milestone: v2.2
 milestone_name: Matching Studio
-status: executing
-stopped_at: Gap-closure plan 17-04 ready to execute
-last_updated: "2026-07-31T10:06:06.245Z"
+status: ready_to_plan
+stopped_at: null
+last_updated: "2026-07-31T10:10:00.000Z"
 last_activity: 2026-07-31
 progress:
   total_phases: 3
@@ -12,8 +12,8 @@ progress:
   total_plans: 4
   completed_plans: 4
   percent: 33
-current_phase: 17
-current_phase_name: matching-studio-drawer-ia
+current_phase: 18
+current_phase_name: try-match-/-dry-run
 ---
 
 # Project State
@@ -23,16 +23,16 @@ current_phase_name: matching-studio-drawer-ia
 See: .planning/PROJECT.md (updated 2026-07-30)
 
 **Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
-**Current focus:** Phase 17 — matching-studio-drawer-ia
+**Current focus:** Phase 18 — try-match / dry-run
 
 ## Current Position
 
 Phase: 18
 Plan: Not started
-Status: Executing Phase 17
-Last activity: 2026-07-31
+Status: Ready to plan
+Last activity: 2026-07-31 — Phase 17 UAT complete (2/2 pass)
 
-Progress: [███░░░░░░░] 33% (1/3 milestone phases; Phase 17 plans 3/4 complete, 17-04 pending)
+Progress: [███░░░░░░░] 33% (1/3 milestone phases; Phase 17 complete)
 
 ## Accumulated Context
 
@@ -81,9 +81,8 @@ Phase 17 plan locks (2026-07-30):
 
 ## Next Actions
 
-1. Execute **17-04** (stabilize openStudioTab / D-10)
-2. Re-verify Phase 17
-3. Then Phase 18 Try-match → Phase 19 OR assert groups
+1. Discuss / plan **Phase 18** Try-match / dry-run
+2. Then Phase 19 OR assert groups
 
 ## Session
 

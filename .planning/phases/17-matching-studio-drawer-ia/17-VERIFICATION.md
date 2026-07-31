@@ -19,8 +19,8 @@ re_verification:
 
 **Phase Goal:** Users can scan Matching / Responses / Faults (and branch list) in a reorganized EndpointDrawer, with a dedicated Try-match panel shell ready for dry-run wiring
 **Verified:** 2026-07-31T05:50:00Z
-**Status:** human_needed
-**Re-verification:** Yes — after 17-04 gap closure (`openStudioTab` stabilize)
+**Status:** passed
+**Re-verification:** Yes — after 17-04 gap closure (`openStudioTab` stabilize) + UAT 2/2 pass
 
 ## Goal Achievement
 

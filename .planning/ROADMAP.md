@@ -57,7 +57,7 @@ Phase artifacts: [milestones/v2.1-phases/](milestones/v2.1-phases/)
 
 ### v2.2 Matching Studio (Phases 17–19)
 
-- [x] **Phase 17: Matching Studio Drawer IA** - Reorganize EndpointDrawer into scannable Matching / Responses / Faults with Try-match panel shell (verifying — D-10 delayMs gate gaps) (completed 2026-07-31)
+- [x] **Phase 17: Matching Studio Drawer IA** - Reorganize EndpointDrawer into scannable Matching / Responses / Faults with Try-match panel shell (completed 2026-07-31)
 - [ ] **Phase 18: Try-match / dry-run** - Paste or log-seed evaluate-only try-match with hit branch + attribution
 - [ ] **Phase 19: OR assert groups** - Engine/API/UI OR-of-AND for JSON_ASSERT plus attribution and IMEX
 
@@ -168,4 +168,4 @@ Plans:
 **Mapped:** 13/13 ✓ — Phase 20 closeout not needed (coverage complete in 17–19)
 
 ---
-*Last updated: 2026-07-31 — Phase 17 gap-closure plan 17-04 added (D-10 openStudioTab / delayMs create-mode)*
+*Last updated: 2026-07-31 — Phase 17 complete (UAT 2/2 pass; D-10 gate green)*
