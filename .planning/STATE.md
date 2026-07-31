@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v2.2
 milestone_name: Matching Studio
 current_phase: 17
-status: gaps_found
-stopped_at: Phase 17 verification gaps_found (D-10 delayMs timeout)
-last_updated: "2026-07-30T17:56:41.394Z"
-last_activity: 2026-07-30
-last_activity_desc: Phase 17 verification gaps_found — D-10 delayMs timeout
+status: Ready to execute
+stopped_at: null
+last_updated: "2026-07-31T02:50:00.000Z"
+last_activity: 2026-07-31
+last_activity_desc: Phase 17 gap-closure planning complete — 17-04 ready
 progress:
   total_phases: 3
   completed_phases: 0
-  total_plans: 3
+  total_plans: 4
   completed_plans: 3
   percent: 0
 current_phase_name: matching-studio-drawer-ia
@@ -24,16 +24,16 @@ current_phase_name: matching-studio-drawer-ia
 See: .planning/PROJECT.md (updated 2026-07-30)
 
 **Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
-**Current focus:** Phase 17 — matching-studio-drawer-ia (gaps_found)
+**Current focus:** Phase 17 — matching-studio-drawer-ia (gap-closure plan ready)
 
 ## Current Position
 
 Phase: 17
-Plan: 3 of 3
-Status: gaps_found — D-10 delayMs create-mode timeout (66/67)
-Last activity: 2026-07-30 — Verification gaps_found; re-run gate after openStudioTab fix
+Plan: 4 of 4 (execute 17-04 gap closure)
+Status: Ready to execute — 17-04 closes D-10 openStudioTab / delayMs create-mode timeout
+Last activity: 2026-07-31 — Gap-closure planning complete (17-04)
 
-Progress: [███░░░░░░░] 33% (1/3 milestone phases; Phase 17 plans 3/3)
+Progress: [███░░░░░░░] 33% (1/3 milestone phases; Phase 17 plans 3/4 complete, 17-04 pending)
 
 ## Accumulated Context
 
@@ -82,13 +82,14 @@ Phase 17 plan locks (2026-07-30):
 
 ## Next Actions
 
-1. Execute **17-03** (TryMatchPanel shell + EndpointDrawer.test D-10 Vitest)
-2. Then Phase 18 Try-match → Phase 19 OR assert groups
+1. Execute **17-04** (stabilize openStudioTab / D-10)
+2. Re-verify Phase 17
+3. Then Phase 18 Try-match → Phase 19 OR assert groups
 
 ## Session
 
-**Last session:** 2026-07-30T16:54:32.605Z
-**Stopped at:** Completed 17-03-PLAN.md
+**Last session:** 2026-07-31
+**Stopped at:** Gap-closure plan 17-04 ready to execute
 **Resume file:** None
 
 ## Performance Metrics

@@ -75,12 +75,23 @@ Phase artifacts: [milestones/v2.1-phases/](milestones/v2.1-phases/)
   3. User sees a dedicated Try-match area/panel shell integrated into the Matching Studio layout (dry-run wiring may still be pending)
   4. Endpoint identity (method/path) remains visible while editing across the reorganized sections
 
-**Plans**: 3/3 plans complete
+**Plans**: 4 plans (3 complete + 1 gap-closure pending)
 Plans:
+**Wave 1**
 
 - [x] 17-01-PLAN.md — Tabs chrome + sticky method/path + branch rail (STUDIO-01)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
 - [x] 17-02-PLAN.md — Split Matching/Responses/Faults; MatchingRuleFields compose (STUDIO-02)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+
 - [x] 17-03-PLAN.md — Try-match panel shell + Vitest gates (STUDIO-03 + D-10)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+
+- [ ] 17-04-PLAN.md — Stabilize openStudioTab for 故障 create-mode / D-10 gate (gap closure)
 
 **UI hint**: yes
 
@@ -157,4 +168,4 @@ Plans:
 **Mapped:** 13/13 ✓ — Phase 20 closeout not needed (coverage complete in 17–19)
 
 ---
-*Last updated: 2026-07-30 — Phase 17 verification gaps_found (D-10 delayMs timeout); plans 3/3 complete*
+*Last updated: 2026-07-31 — Phase 17 gap-closure plan 17-04 added (D-10 openStudioTab / delayMs create-mode)*
