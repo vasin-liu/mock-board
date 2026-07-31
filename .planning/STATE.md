@@ -2,18 +2,17 @@
 gsd_state_version: 1.0
 milestone: v2.2
 milestone_name: Matching Studio
-current_phase: 17
-status: Ready to execute
-stopped_at: null
-last_updated: "2026-07-31T02:50:00.000Z"
-last_activity: 2026-07-31
-last_activity_desc: Phase 17 gap-closure planning complete — 17-04 ready
+status: executing
+stopped_at: Gap-closure plan 17-04 ready to execute
+last_updated: "2026-07-31T03:16:10.157Z"
+last_activity: 2026-07-31 -- Phase 17 execution started
 progress:
   total_phases: 3
   completed_phases: 0
   total_plans: 4
   completed_plans: 3
   percent: 0
+current_phase: 17
 current_phase_name: matching-studio-drawer-ia
 ---
 
@@ -24,14 +23,14 @@ current_phase_name: matching-studio-drawer-ia
 See: .planning/PROJECT.md (updated 2026-07-30)
 
 **Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
-**Current focus:** Phase 17 — matching-studio-drawer-ia (gap-closure plan ready)
+**Current focus:** Phase 17 — matching-studio-drawer-ia
 
 ## Current Position
 
-Phase: 17
-Plan: 4 of 4 (execute 17-04 gap closure)
-Status: Ready to execute — 17-04 closes D-10 openStudioTab / delayMs create-mode timeout
-Last activity: 2026-07-31 — Gap-closure planning complete (17-04)
+Phase: 17 (matching-studio-drawer-ia) — EXECUTING
+Plan: 1 of 4
+Status: Executing Phase 17
+Last activity: 2026-07-31 -- Phase 17 execution started
 
 Progress: [███░░░░░░░] 33% (1/3 milestone phases; Phase 17 plans 3/4 complete, 17-04 pending)
 
