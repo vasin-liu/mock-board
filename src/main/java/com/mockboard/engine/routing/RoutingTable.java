@@ -34,6 +34,11 @@ public final class RoutingTable {
         return fallback;
     }
 
+    /** Immutable snapshot of indexed endpoints (for scoped try-match filtering). */
+    public List<IndexedEndpoint> endpoints() {
+        return endpoints;
+    }
+
     public Optional<MatchResult> match(MatchRequest request) {
         return matchContext(request).map(ctx -> MatchResult.from(ctx.endpoint(), ctx.branch(), ctx.urlParams()));
     }

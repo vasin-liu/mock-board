@@ -1,0 +1,228 @@
+package com.mockboard.admin;
+
+import com.mockboard.admin.dto.TryMatchRequest;
+import com.mockboard.admin.dto.TryMatchResponse;
+import com.mockboard.dispatch.RequestBodyReader.BodySnapshot;
+import com.mockboard.domain.MockConfig;
+import com.mockboard.engine.matching.FallbackConfig;
+import com.mockboard.engine.matching.IndexedBranch;
+import com.mockboard.engine.matching.IndexedEndpoint;
+import com.mockboard.engine.matching.MatchContext;
+import com.mockboard.engine.matching.MatchRequest;
+import com.mockboard.engine.routing.EndpointIndexer;
+import com.mockboard.engine.routing.PathNormalizer;
+import com.mockboard.engine.routing.RouteRegistry;
+import com.mockboard.engine.routing.RoutingTable;
+import com.mockboard.logging.AttributionBuilder;
+import com.mockboard.logging.AttributionPayload;
+import com.mockboard.logging.LogOutcome;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import tools.jackson.databind.ObjectMapper;
+
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Match-only try-match orchestration (D-02, TRY-01/02/03/05).
+ *
+ * <p>Builds {@link MatchRequest}, scopes a {@link RoutingTable}, calls {@code matchContext}, and
+ * returns {@link AttributionPayload}. Never enters mock dispatch, delay scheduling, template/script
+ * render, or request-log persistence.
+ */
+@Service
+public class TryMatchService {
+
+    private final RouteRegistry routeRegistry;
+    private final ObjectMapper objectMapper;
+    private final int maxBytes;
+
+    public TryMatchService(
+            RouteRegistry routeRegistry,
+            ObjectMapper objectMapper,
+            @Value("${mock.matching.request-body-max-bytes:1048576}") int maxBytes) {
+        this.routeRegistry = routeRegistry;
+        this.objectMapper = objectMapper;
+        this.maxBytes = maxBytes;
+    }
+
+    public TryMatchResponse evaluate(TryMatchRequest request) {
+        if (request == null || request.sample() == null) {
+            throw new IllegalArgumentException("试匹配样本缺少 method 或 path");
+        }
+        TryMatchRequest.Sample sample = request.sample();
+        String method = sample.method();
+        String path = sample.path();
+        if (method == null || method.isBlank() || path == null || path.isBlank()) {
+            throw new IllegalArgumentException("试匹配样本缺少 method 或 path");
+        }
+
+        String body = sample.body();
+        if (body != null) {
+            int bodyBytes = body.getBytes(StandardCharsets.UTF_8).length;
+            if (bodyBytes > maxBytes) {
+                throw new IllegalArgumentException(
+                        "试匹配请求体超过大小限制（最大 " + maxBytes + " 字节）");
+            }
+        }
+
+        String scope = normalizeScope(request.scope());
+        String normalizedPath = PathNormalizer.normalizeDecode(path);
+        MatchRequest matchRequest = buildMatchRequest(method, normalizedPath, sample);
+        ScopedTable scoped = resolveTable(scope, request);
+
+        Optional<MatchContext> hit = scoped.table().matchContext(matchRequest);
+        if (hit.isEmpty()) {
+            AttributionPayload attribution =
+                    AttributionBuilder.buildStatic(LogOutcome.NO_MATCH, method, normalizedPath);
+            return new TryMatchResponse(
+                    false,
+                    scoped.scopeUsed(),
+                    scoped.endpointId(),
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    attribution,
+                    List.of());
+        }
+
+        MatchContext context = hit.get();
+        IndexedBranch branch = context.branch();
+        AttributionPayload attribution = AttributionBuilder.build(context, matchRequest);
+        String branchName = resolveBranchName(scoped.draftConfig(), branch.branchId());
+        UUID responseEndpointId =
+                "live".equals(scoped.scopeUsed())
+                        ? context.endpoint().endpointId()
+                        : scoped.endpointId();
+
+        return new TryMatchResponse(
+                true,
+                scoped.scopeUsed(),
+                responseEndpointId,
+                branch.branchId(),
+                branch.listIndex(),
+                branchName,
+                branch.isDefault(),
+                branch.statusCode(),
+                attribution,
+                List.of());
+    }
+
+    private static String normalizeScope(String scope) {
+        if (scope == null || scope.isBlank()) {
+            throw new IllegalArgumentException("试匹配 scope 无效，须为 draft、endpoint 或 live");
+        }
+        String normalized = scope.trim().toLowerCase(Locale.ROOT);
+        return switch (normalized) {
+            case "draft", "endpoint", "live" -> normalized;
+            default -> throw new IllegalArgumentException(
+                    "试匹配 scope 无效，须为 draft、endpoint 或 live");
+        };
+    }
+
+    private ScopedTable resolveTable(String scope, TryMatchRequest request) {
+        return switch (scope) {
+            case "draft" -> draftTable(request);
+            case "endpoint" -> endpointTable(request);
+            case "live" -> liveTable();
+            default -> throw new IllegalArgumentException(
+                    "试匹配 scope 无效，须为 draft、endpoint 或 live");
+        };
+    }
+
+    private ScopedTable draftTable(TryMatchRequest request) {
+        TryMatchRequest.Draft draft = request.draft();
+        if (draft == null
+                || draft.method() == null
+                || draft.method().isBlank()
+                || draft.path() == null
+                || draft.path().isBlank()) {
+            throw new IllegalArgumentException("试匹配草稿缺少 method 或 path");
+        }
+        UUID id = request.endpointId() != null ? request.endpointId() : UUID.randomUUID();
+        int priority = draft.priority() != null ? draft.priority() : 5;
+        Optional<IndexedEndpoint> indexed =
+                EndpointIndexer.index(id, 0L, draft.method(), draft.path(), priority, draft.config());
+        if (indexed.isEmpty()) {
+            throw new IllegalArgumentException("试匹配草稿没有可启用的响应分支");
+        }
+        RoutingTable table =
+                new RoutingTable(
+                        List.of(indexed.get()), new FallbackConfig(null, null, null), objectMapper);
+        return new ScopedTable("draft", table, request.endpointId(), draft.config());
+    }
+
+    private ScopedTable endpointTable(TryMatchRequest request) {
+        UUID endpointId = request.endpointId();
+        if (endpointId == null) {
+            throw new IllegalArgumentException("试匹配 endpoint 范围缺少 endpointId");
+        }
+        RoutingTable current = routeRegistry.current();
+        List<IndexedEndpoint> filtered =
+                current.endpoints().stream()
+                        .filter(ep -> endpointId.equals(ep.endpointId()))
+                        .toList();
+        if (filtered.isEmpty()) {
+            throw new IllegalArgumentException("试匹配未找到已索引的接口：" + endpointId);
+        }
+        RoutingTable table =
+                new RoutingTable(filtered, current.fallback(), objectMapper);
+        return new ScopedTable("endpoint", table, endpointId, null);
+    }
+
+    private ScopedTable liveTable() {
+        return new ScopedTable("live", routeRegistry.current(), null, null);
+    }
+
+    private static MatchRequest buildMatchRequest(
+            String method, String normalizedPath, TryMatchRequest.Sample sample) {
+        Map<String, List<String>> query =
+                sample.query() != null ? Map.copyOf(sample.query()) : Map.of();
+        Map<String, String> headers = lowercaseHeaders(sample.headers());
+        BodySnapshot bodySnapshot = toBodySnapshot(sample.body(), headers);
+        return new MatchRequest(method, normalizedPath, query, headers, bodySnapshot);
+    }
+
+    private static Map<String, String> lowercaseHeaders(Map<String, String> headers) {
+        if (headers == null || headers.isEmpty()) {
+            return Map.of();
+        }
+        Map<String, String> lower = new HashMap<>();
+        for (Map.Entry<String, String> entry : headers.entrySet()) {
+            if (entry.getKey() != null) {
+                lower.put(entry.getKey().toLowerCase(Locale.ROOT), entry.getValue());
+            }
+        }
+        return Map.copyOf(lower);
+    }
+
+    private static BodySnapshot toBodySnapshot(String body, Map<String, String> headers) {
+        if (body == null) {
+            return null;
+        }
+        byte[] raw = body.getBytes(StandardCharsets.UTF_8);
+        String contentType = headers.get("content-type");
+        return new BodySnapshot(raw, body, contentType);
+    }
+
+    private static String resolveBranchName(MockConfig config, String branchId) {
+        if (config == null || config.responses() == null || branchId == null) {
+            return null;
+        }
+        return config.responses().stream()
+                .filter(b -> branchId.equals(b.id()))
+                .map(MockConfig.ResponseBranch::name)
+                .findFirst()
+                .orElse(null);
+    }
+
+    private record ScopedTable(
+            String scopeUsed, RoutingTable table, UUID endpointId, MockConfig draftConfig) {}
+}
