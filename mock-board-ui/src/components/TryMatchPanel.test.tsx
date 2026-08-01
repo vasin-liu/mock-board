@@ -1,10 +1,12 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { ConfigProvider } from 'antd'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { RequestLogPage } from '../api/logs'
 import type { TryMatchResponse } from '../api/tryMatch'
 import { TryMatchPanel, type TryMatchPanelProps } from './TryMatchPanel'
 
 const postTryMatch = vi.hoisted(() => vi.fn())
+const listLogs = vi.hoisted(() => vi.fn())
 
 vi.mock('../api/tryMatch', () => ({
   postTryMatch,
@@ -20,12 +22,18 @@ vi.mock('../api/tryMatch', () => ({
   },
 }))
 
+vi.mock('../api/logs', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../api/logs')>()
+  return { ...actual, listLogs }
+})
+
 afterEach(() => {
   cleanup()
 })
 
 beforeEach(() => {
   postTryMatch.mockReset()
+  listLogs.mockReset()
 })
 
 function renderPanel(props: TryMatchPanelProps = {}) {
@@ -212,5 +220,77 @@ describe('TryMatchPanel', () => {
       expect(screen.getByText('默认分支兜底')).toBeInTheDocument()
     })
     expect(screen.getByText('兜底说明')).toBeInTheDocument()
+  })
+
+  it('hides log-seed control when endpointId is absent', () => {
+    renderPanel()
+    expect(screen.queryByTestId('try-match-log-seed')).not.toBeInTheDocument()
+  })
+
+  it('seeds method/path from newest log and shows incomplete warning Alert', async () => {
+    const page: RequestLogPage = {
+      content: [
+        {
+          id: 'log-1',
+          timestamp: '2026-08-01T00:00:00Z',
+          method: 'POST',
+          normalizedPath: '/api/pay/checkout',
+          statusCode: 200,
+          outcome: 'matched',
+          durationMs: 12,
+          endpointId: 'ep-1',
+        },
+      ],
+      totalElements: 1,
+      page: 0,
+      size: 20,
+      retentionLimit: 1000,
+    }
+    listLogs.mockResolvedValue(page)
+
+    renderPanel({ endpointId: 'ep-1' })
+
+    expect(screen.getByTestId('try-match-log-seed')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /从最近调用日志填充/ })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByTestId('try-match-log-seed'))
+
+    await waitFor(() => {
+      expect(listLogs).toHaveBeenCalledWith(expect.objectContaining({ endpointId: 'ep-1' }))
+    })
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('方法')).toHaveValue('POST')
+      expect(screen.getByLabelText('路径')).toHaveValue('/api/pay/checkout')
+    })
+
+    const warning = screen.getByTestId('try-match-log-seed-warning')
+    expect(warning).toBeInTheDocument()
+    expect(warning).toHaveTextContent(
+      '调用日志仅保存方法与路径，未包含 Query / Header / Body。',
+    )
+    expect(warning).toHaveTextContent('完整分支规则请手动粘贴后运行试匹配。')
+    expect(screen.getByTestId('try-match-run')).toBeEnabled()
+  })
+
+  it('shows empty-logs message and keeps editors usable when list has no rows', async () => {
+    listLogs.mockResolvedValue({
+      content: [],
+      totalElements: 0,
+      page: 0,
+      size: 20,
+      retentionLimit: 1000,
+    } satisfies RequestLogPage)
+
+    renderPanel({ endpointId: 'ep-empty' })
+
+    fireEvent.click(screen.getByTestId('try-match-log-seed'))
+
+    await waitFor(() => {
+      expect(screen.getByText('该接口暂无调用日志可填充')).toBeInTheDocument()
+    })
+    expect(screen.queryByTestId('try-match-log-seed-warning')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('方法')).toBeEnabled()
+    expect(screen.getByLabelText('路径')).toBeEnabled()
   })
 })

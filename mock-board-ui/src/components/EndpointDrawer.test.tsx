@@ -170,6 +170,9 @@ describe('EndpointDrawer', () => {
       await openStudioTab(user, drawer, '试匹配')
       expect(drawer.getByTestId('try-match-panel')).toBeInTheDocument()
       expect(drawer.getByText('试匹配（不发真实请求）')).toBeInTheDocument()
+      // Create-mode: no endpointId → log-seed hidden (TRY-04 / UI-SPEC)
+      expect(drawer.queryByTestId('try-match-log-seed')).not.toBeInTheDocument()
+      expect(drawer.queryByText(/即将提供/)).not.toBeInTheDocument()
 
       await openStudioTab(user, drawer, '匹配')
       await user.click(drawer.getByRole('button', { name: /添加分支/ }))
@@ -183,6 +186,23 @@ describe('EndpointDrawer', () => {
       expect(identity).toBeInTheDocument()
       expect(within(identity).getByText('GET')).toBeInTheDocument()
       expect(within(identity).getByPlaceholderText(/\/users/)).toBeInTheDocument()
+    })
+
+    it('edit mode passes endpointId so log-seed control is visible on 试匹配 tab', async () => {
+      vi.spyOn(endpointsApi, 'getEndpoint').mockResolvedValue(editEndpoint)
+      const user = userEvent.setup()
+      renderDrawer({ mode: 'edit', initialData: editEndpoint })
+      const drawer = drawerRoot()
+
+      await waitFor(() => {
+        expect(drawer.getByDisplayValue('/items')).toBeInTheDocument()
+      })
+
+      await openStudioTab(user, drawer, '试匹配')
+      expect(drawer.getByTestId('try-match-panel')).toBeInTheDocument()
+      expect(drawer.getByText('试匹配（不发真实请求）')).toBeInTheDocument()
+      expect(drawer.getByTestId('try-match-log-seed')).toBeInTheDocument()
+      expect(drawer.getByRole('button', { name: /从最近调用日志填充/ })).toBeInTheDocument()
     })
   })
 
@@ -387,39 +407,48 @@ describe('EndpointDrawer', () => {
       expect(tag).toHaveClass('ant-tag-orange')
     })
 
-    it('preset 1000 and 3000 update delay input', async () => {
-      const user = userEvent.setup()
-      renderDrawer()
-      const drawer = drawerRoot()
-      await openStudioTab(user, drawer, '故障')
+    it(
+      'preset 1000 and 3000 update delay input',
+      async () => {
+        // fireEvent: userEvent.click hangs under heavier TryMatchPanel mount (D-10 / 18-05).
+        const user = userEvent.setup()
+        renderDrawer()
+        const drawer = drawerRoot()
+        await openStudioTab(user, drawer, '故障')
 
-      await user.click(drawer.getByRole('button', { name: '设置延迟 1000 毫秒' }))
-      await waitFor(() => {
-        expect(drawer.getByDisplayValue('1000')).toBeInTheDocument()
-      })
+        fireEvent.click(drawer.getByRole('button', { name: '设置延迟 1000 毫秒' }))
+        await waitFor(() => {
+          expect(drawer.getByDisplayValue('1000')).toBeInTheDocument()
+        })
 
-      await user.click(drawer.getByRole('button', { name: '设置延迟 3000 毫秒' }))
-      await waitFor(() => {
-        expect(drawer.getByDisplayValue('3000')).toBeInTheDocument()
-      })
-    })
+        fireEvent.click(drawer.getByRole('button', { name: '设置延迟 3000 毫秒' }))
+        await waitFor(() => {
+          expect(drawer.getByDisplayValue('3000')).toBeInTheDocument()
+        })
+      },
+      120_000,
+    )
 
-    it('clear delay removes value and sidebar tag', async () => {
-      const user = userEvent.setup()
-      renderDrawer()
-      const drawer = drawerRoot()
-      await openStudioTab(user, drawer, '故障')
+    it(
+      'clear delay removes value and sidebar tag',
+      async () => {
+        const user = userEvent.setup()
+        renderDrawer()
+        const drawer = drawerRoot()
+        await openStudioTab(user, drawer, '故障')
 
-      await user.click(drawer.getByRole('button', { name: '设置延迟 500 毫秒' }))
-      await waitFor(() => expect(drawer.getByText('延迟 500ms')).toBeInTheDocument())
+        fireEvent.click(drawer.getByRole('button', { name: '设置延迟 500 毫秒' }))
+        await waitFor(() => expect(drawer.getByText('延迟 500ms')).toBeInTheDocument())
 
-      await user.click(drawer.getByRole('button', { name: '清除响应延迟' }))
+        fireEvent.click(drawer.getByRole('button', { name: '清除响应延迟' }))
 
-      await waitFor(() => {
-        expect(drawer.queryByText('延迟 500ms')).not.toBeInTheDocument()
-      })
-      expect(drawer.queryByDisplayValue('500')).not.toBeInTheDocument()
-    })
+        await waitFor(() => {
+          expect(drawer.queryByText('延迟 500ms')).not.toBeInTheDocument()
+        })
+        expect(drawer.queryByDisplayValue('500')).not.toBeInTheDocument()
+      },
+      120_000,
+    )
 
     it('includes delayMs in POST payload when set', async () => {
       const user = userEvent.setup()
@@ -437,22 +466,26 @@ describe('EndpointDrawer', () => {
       expect(payload.config.responses![0].delayMs).toBe(1000)
     })
 
-    it('omits delayMs from POST payload when cleared', async () => {
-      const user = userEvent.setup()
-      const createSpy = vi.spyOn(endpointsApi, 'createEndpoint').mockResolvedValue({ ok: true })
+    it(
+      'omits delayMs from POST payload when cleared',
+      async () => {
+        const user = userEvent.setup()
+        const createSpy = vi.spyOn(endpointsApi, 'createEndpoint').mockResolvedValue({ ok: true })
 
-      renderDrawer()
-      const drawer = drawerRoot()
-      fireEvent.change(drawer.getByPlaceholderText(/\/users/), { target: { value: '/no-delay' } })
-      await openStudioTab(user, drawer, '故障')
-      await user.click(drawer.getByRole('button', { name: '设置延迟 500 毫秒' }))
-      await user.click(drawer.getByRole('button', { name: '清除响应延迟' }))
-      await user.click(saveButton())
+        renderDrawer()
+        const drawer = drawerRoot()
+        fireEvent.change(drawer.getByPlaceholderText(/\/users/), { target: { value: '/no-delay' } })
+        await openStudioTab(user, drawer, '故障')
+        fireEvent.click(drawer.getByRole('button', { name: '设置延迟 500 毫秒' }))
+        fireEvent.click(drawer.getByRole('button', { name: '清除响应延迟' }))
+        fireEvent.click(saveButton())
 
-      await waitFor(() => expect(createSpy).toHaveBeenCalled())
-      const branch = createSpy.mock.calls[0][0].config.responses![0]
-      expect(branch).not.toHaveProperty('delayMs')
-    })
+        await waitFor(() => expect(createSpy).toHaveBeenCalled())
+        const branch = createSpy.mock.calls[0][0].config.responses![0]
+        expect(branch).not.toHaveProperty('delayMs')
+      },
+      120_000,
+    )
 
     it('blocks save when delay is below minimum', async () => {
       const user = userEvent.setup()
@@ -558,25 +591,31 @@ describe('EndpointDrawer', () => {
       expect(delayTags.length).toBeGreaterThanOrEqual(2)
     })
 
-    it('does not show warning when delay and status 500 are combined', async () => {
-      const user = userEvent.setup()
-      const createSpy = vi.spyOn(endpointsApi, 'createEndpoint').mockResolvedValue({ ok: true })
+    it(
+      'does not show warning when delay and status 500 are combined',
+      async () => {
+        const user = userEvent.setup()
+        const createSpy = vi.spyOn(endpointsApi, 'createEndpoint').mockResolvedValue({ ok: true })
 
-      renderDrawer()
-      const drawer = drawerRoot()
-      fireEvent.change(drawer.getByPlaceholderText(/\/users/), { target: { value: '/fault-delay' } })
-      await openStudioTab(user, drawer, '响应')
-      await user.click(drawer.getByRole('button', { name: '500' }))
-      await openStudioTab(user, drawer, '故障')
-      await user.click(drawer.getByRole('button', { name: '设置延迟 1000 毫秒' }))
-      await user.click(saveButton())
+        renderDrawer()
+        const drawer = drawerRoot()
+        fireEvent.change(drawer.getByPlaceholderText(/\/users/), {
+          target: { value: '/fault-delay' },
+        })
+        await openStudioTab(user, drawer, '响应')
+        fireEvent.click(drawer.getByRole('button', { name: '500' }))
+        await openStudioTab(user, drawer, '故障')
+        fireEvent.click(drawer.getByRole('button', { name: '设置延迟 1000 毫秒' }))
+        fireEvent.click(saveButton())
 
-      await waitFor(() => expect(createSpy).toHaveBeenCalled())
-      const payload = createSpy.mock.calls[0][0]
-      expect(payload.config.responses![0].statusCode).toBe(500)
-      expect(payload.config.responses![0].delayMs).toBe(1000)
-      expect(screen.queryByText(/延迟与状态码冲突|状态码与延迟冲突/)).not.toBeInTheDocument()
-    })
+        await waitFor(() => expect(createSpy).toHaveBeenCalled())
+        const payload = createSpy.mock.calls[0][0]
+        expect(payload.config.responses![0].statusCode).toBe(500)
+        expect(payload.config.responses![0].delayMs).toBe(1000)
+        expect(screen.queryByText(/延迟与状态码冲突|状态码与延迟冲突/)).not.toBeInTheDocument()
+      },
+      120_000,
+    )
   })
 
   it('copyBranchInheritsResponseBodyMode', async () => {

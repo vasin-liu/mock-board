@@ -397,6 +397,8 @@ export function EndpointDrawer({
   )
 
   const watchedResponses = Form.useWatch('responses', form) as BranchFormValues[] | undefined
+  const watchedMethod = Form.useWatch('method', form) as string | undefined
+  const watchedPath = Form.useWatch('path', form) as string | undefined
   const branchList =
     (watchedResponses?.length ?? 0) >= responsesState.length
       ? (watchedResponses ?? responsesState)
@@ -406,6 +408,22 @@ export function EndpointDrawer({
     const formResponses = form.getFieldValue('responses') as BranchFormValues[] | undefined
     return formResponses?.length ? formResponses : responsesState
   }, [form, responsesState])
+
+  /** Draft-first try-match payload from unsaved Form (D-04 / D-10). Never scope=live. */
+  const getDraftConfig = useCallback(() => {
+    const values = form.getFieldsValue(true) as FormValues
+    const responses = currentResponses()
+    const merged: FormValues = { ...values, responses }
+    if (!merged.method?.trim() || !merged.path?.trim()) {
+      return null
+    }
+    return {
+      method: merged.method,
+      path: merged.path,
+      priority: resolvePriority(merged, showCustomPriority),
+      config: buildConfig(merged),
+    }
+  }, [form, currentResponses, showCustomPriority])
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 767px)')
@@ -1439,7 +1457,15 @@ export function EndpointDrawer({
                     {
                       key: 'try-match',
                       label: '试匹配',
-                      children: <TryMatchPanel />,
+                      children: (
+                        <TryMatchPanel
+                          getDraftConfig={getDraftConfig}
+                          endpointId={mode === 'edit' ? initialData?.id : undefined}
+                          isDraftPreferred
+                          defaultMethod={watchedMethod ?? initialData?.method}
+                          defaultPath={watchedPath ?? initialData?.path}
+                        />
+                      ),
                     },
                   ]}
                 />

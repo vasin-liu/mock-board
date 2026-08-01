@@ -1,4 +1,4 @@
-import { MinusCircleOutlined, PlusOutlined } from '@ant-design/icons'
+import { HistoryOutlined, MinusCircleOutlined, PlusOutlined } from '@ant-design/icons'
 import {
   Alert,
   Button,
@@ -11,14 +11,17 @@ import {
   Tag,
   Typography,
 } from 'antd'
-import { useState } from 'react'
-import type { AttributionPayload } from '../api/logs'
+import { useEffect, useState } from 'react'
+import { listLogs, type AttributionPayload } from '../api/logs'
 import {
   TryMatchApiError,
   postTryMatch,
   type TryMatchDraft,
   type TryMatchResponse,
 } from '../api/tryMatch'
+
+const LOG_SEED_INCOMPLETE_DESCRIPTION =
+  '调用日志仅保存方法与路径，未包含 Query / Header / Body。\n完整分支规则请手动粘贴后运行试匹配。'
 
 type KvRow = { name?: string; value?: string }
 
@@ -33,8 +36,10 @@ type SampleFormValues = {
 export type TryMatchPanelProps = {
   /** Draft-first: when present and mappable, POST scope=draft (D-04). */
   getDraftConfig?: () => TryMatchDraft | null | undefined
-  /** Saved fallback + future log-seed filter (D-05, D-08). */
+  /** Saved fallback + log-seed filter (D-05, D-08). Hide seed when absent. */
   endpointId?: string
+  /** Drawer always prefers draft when Form is mappable (D-04 / D-10). */
+  isDraftPreferred?: boolean
   defaultMethod?: string
   defaultPath?: string
 }
@@ -159,10 +164,11 @@ function KvList({
   )
 }
 
-/** Matching Studio try-match: paste sample → dry-run → attribution (TRY-01..03). */
+/** Matching Studio try-match: paste/seed sample → dry-run → attribution (TRY-01..04). */
 export function TryMatchPanel({
   getDraftConfig,
   endpointId,
+  isDraftPreferred: _isDraftPreferred = false,
   defaultMethod,
   defaultPath,
 }: TryMatchPanelProps) {
@@ -171,6 +177,9 @@ export function TryMatchPanel({
     () => Boolean(defaultMethod?.trim() && defaultPath?.trim()),
   )
   const [loading, setLoading] = useState(false)
+  const [seedLoading, setSeedLoading] = useState(false)
+  const [seedWarningVisible, setSeedWarningVisible] = useState(false)
+  const [emptyLogsMessage, setEmptyLogsMessage] = useState<string | null>(null)
   const [result, setResult] = useState<TryMatchResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [ran, setRan] = useState(false)
@@ -179,6 +188,50 @@ export function TryMatchPanel({
 
   function syncSampleReady(values: SampleFormValues) {
     setSampleReady(Boolean(values.method?.trim() && values.path?.trim()))
+  }
+
+  // Prefill method/path from Form identity when sample fields are still empty (D-10).
+  useEffect(() => {
+    const values = form.getFieldsValue(true) as SampleFormValues
+    const updates: Partial<SampleFormValues> = {}
+    if (!values.method?.trim() && defaultMethod?.trim()) {
+      updates.method = defaultMethod
+    }
+    if (!values.path?.trim() && defaultPath?.trim()) {
+      updates.path = defaultPath
+    }
+    if (Object.keys(updates).length === 0) return
+    const next = { ...values, ...updates }
+    form.setFieldsValue(updates)
+    syncSampleReady(next)
+  }, [defaultMethod, defaultPath, form])
+
+  async function handleLogSeed() {
+    if (!endpointId) return
+    setSeedLoading(true)
+    setEmptyLogsMessage(null)
+    try {
+      const page = await listLogs({ endpointId, page: 1, size: 20 })
+      const newest = page.content[0]
+      if (!newest) {
+        setSeedWarningVisible(false)
+        setEmptyLogsMessage('该接口暂无调用日志可填充')
+        return
+      }
+      const next: SampleFormValues = {
+        ...(form.getFieldsValue(true) as SampleFormValues),
+        method: newest.method,
+        path: newest.normalizedPath,
+      }
+      form.setFieldsValue({ method: newest.method, path: newest.normalizedPath })
+      syncSampleReady(next)
+      setSeedWarningVisible(true)
+    } catch {
+      setEmptyLogsMessage('该接口暂无调用日志可填充')
+      setSeedWarningVisible(false)
+    } finally {
+      setSeedLoading(false)
+    }
   }
 
   async function handleRun() {
@@ -283,6 +336,37 @@ export function TryMatchPanel({
           <Input.TextArea rows={4} placeholder="可选；JSON 或其他原文" aria-label="Body" />
         </Form.Item>
       </Form>
+
+      {endpointId ? (
+        <div style={{ marginBottom: 16 }}>
+          <Button
+            data-testid="try-match-log-seed"
+            aria-label="从最近调用日志填充"
+            icon={<HistoryOutlined />}
+            loading={seedLoading}
+            onClick={() => void handleLogSeed()}
+          >
+            从最近调用日志填充
+          </Button>
+          {emptyLogsMessage ? (
+            <Typography.Text type="secondary" style={{ display: 'block', marginTop: 8 }}>
+              {emptyLogsMessage}
+            </Typography.Text>
+          ) : null}
+          {seedWarningVisible ? (
+            <Alert
+              type="warning"
+              showIcon
+              data-testid="try-match-log-seed-warning"
+              message="日志填充不完整"
+              description={
+                <span style={{ whiteSpace: 'pre-line' }}>{LOG_SEED_INCOMPLETE_DESCRIPTION}</span>
+              }
+              style={{ marginTop: 8, marginBottom: 0 }}
+            />
+          ) : null}
+        </div>
+      ) : null}
 
       <div style={{ marginBottom: 16 }}>
         <Button
