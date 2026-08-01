@@ -58,7 +58,7 @@ Phase artifacts: [milestones/v2.1-phases/](milestones/v2.1-phases/)
 ### v2.2 Matching Studio (Phases 17–19)
 
 - [x] **Phase 17: Matching Studio Drawer IA** - Reorganize EndpointDrawer into scannable Matching / Responses / Faults with Try-match panel shell (completed 2026-07-31)
-- [x] **Phase 18: Try-match / dry-run** - Paste or log-seed evaluate-only try-match with hit branch + attribution (completed 2026-08-01)
+- [ ] **Phase 18: Try-match / dry-run** - Paste or log-seed evaluate-only try-match with hit branch + attribution (plans 5/5 done; pending UAT)
 - [ ] **Phase 19: OR assert groups** - Engine/API/UI OR-of-AND for JSON_ASSERT plus attribution and IMEX
 
 ## Phase Details
@@ -165,7 +165,7 @@ Plans:
 | 15. Query/Header MatchingRuleFields Polish | v2.1 | 4/4 | Complete | 2026-07-30 |
 | 16. Compatibility + Verification Closeout | v2.1 | 4/4 | Complete | 2026-07-30 |
 | 17. Matching Studio Drawer IA | v2.2 | 4/4 | Complete    | 2026-07-31 |
-| 18. Try-match / dry-run | v2.2 | 5/5 | Complete   | 2026-08-01 |
+| 18. Try-match / dry-run | v2.2 | 5/5 | Pending UAT | - |
 | 19. OR assert groups | v2.2 | 0/? | Not started | - |
 
 ## Coverage

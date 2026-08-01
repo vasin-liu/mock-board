@@ -3,17 +3,17 @@ gsd_state_version: 1.0
 milestone: v2.2
 milestone_name: Matching Studio
 current_phase: 18
-status: ready_to_plan
+status: pending_verification
 stopped_at: Completed 18-05-PLAN.md; Phase 18 plans done — verify next
-last_updated: "2026-08-01T07:54:01.592Z"
-last_activity: 2026-07-31
-last_activity_desc: Phase 17 UAT complete (2/2 pass)
+last_updated: "2026-08-01T08:00:00.000Z"
+last_activity: 2026-08-01
+last_activity_desc: Phase 18 plans 5/5 complete; awaiting verification/UAT
 progress:
   total_phases: 3
-  completed_phases: 2
+  completed_phases: 1
   total_plans: 9
   completed_plans: 9
-  percent: 67
+  percent: 33
 current_phase_name: try-match-/-dry-run
 ---
 
@@ -24,16 +24,16 @@ current_phase_name: try-match-/-dry-run
 See: .planning/PROJECT.md (updated 2026-07-30)
 
 **Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
-**Current focus:** Phase 18 — try-match / dry-run
+**Current focus:** Phase 18 — try-match / dry-run (plans done; verify/UAT)
 
 ## Current Position
 
 Phase: 18
-Plan: Not started
-Status: Ready to plan
-Last activity: 2026-07-31 — Phase 17 UAT complete (2/2 pass)
+Plan: 5/5 complete
+Status: Pending verification
+Last activity: 2026-08-01 — Plan 18-05 committed; Vitest 50/50 green
 
-Progress: [███░░░░░░░] 33% (1/3 milestone phases; Phase 17 complete)
+Progress: [███░░░░░░░] 33% (1/3 milestone phases complete; Phase 18 awaiting UAT)
 
 ## Accumulated Context
 
@@ -83,8 +83,8 @@ Phase 17 plan locks (2026-07-30):
 
 ## Next Actions
 
-1. Discuss / plan **Phase 18** Try-match / dry-run
-2. Then Phase 19 OR assert groups
+1. `/gsd-verify-work 18` — conversational UAT for try-match
+2. Then discuss / plan **Phase 19** OR assert groups
 
 ## Session
 
