@@ -4,16 +4,16 @@ milestone: v2.2
 milestone_name: Matching Studio
 current_phase: 18
 status: ready_to_plan
-stopped_at: Phase 18 context gathered
-last_updated: "2026-07-31T14:25:18.102Z"
+stopped_at: Completed 18-05-PLAN.md; Phase 18 plans done — verify next
+last_updated: "2026-08-01T07:54:01.592Z"
 last_activity: 2026-07-31
 last_activity_desc: Phase 17 UAT complete (2/2 pass)
 progress:
   total_phases: 3
-  completed_phases: 1
-  total_plans: 4
-  completed_plans: 4
-  percent: 33
+  completed_phases: 2
+  total_plans: 9
+  completed_plans: 9
+  percent: 67
 current_phase_name: try-match-/-dry-run
 ---
 
@@ -62,6 +62,7 @@ Phase 17 plan locks (2026-07-30):
 - [Phase 17]: Field ownership split complete (17-02) — MatchingRuleFields under 匹配; Responses/Faults owned; TryMatch Empty stub until plan 03
 - [Phase 17]: In-place Tabs children for Matching/Responses/Faults; FAULT_ALERT references 响应 tab + muted reminder on 响应 — D-04/D-05 LOCKED research — no Response/Fault section modules; Alert continuity after split
 - [Phase 17]: TryMatchPanel sole CREATE with locked 试匹配（不发真实请求） + disabled run CTA — D-08/D-09 Phase 18 mount contract; no try-match API in Phase 17
+- [Phase 18]: TRY-04 partial log seed only (method+path) with mandatory incomplete Alert; no Flyway snapshots (D-09)
 
 ### Deferred Items
 
@@ -87,9 +88,9 @@ Phase 17 plan locks (2026-07-30):
 
 ## Session
 
-**Last session:** 2026-07-31T14:25:17.808Z
-**Stopped at:** Phase 18 context gathered
-**Resume file:** .planning/phases/18-try-match-dry-run/18-CONTEXT.md
+**Last session:** 2026-08-01T07:54:01.420Z
+**Stopped at:** Completed 18-05-PLAN.md; Phase 18 plans done — verify next
+**Resume file:** None
 
 ## Performance Metrics
 
@@ -98,3 +99,4 @@ Phase 17 plan locks (2026-07-30):
 | Phase 17 P01 | 12min | 2 tasks | 2 files |
 | Phase 17 P02 | 10 min | 2 tasks | 1 files |
 | Phase 17 P03 | 37min | 3 tasks | 4 files |
+| Phase 18 P05 | resume session | 2 tasks | 4 files |

@@ -14,11 +14,11 @@
 
 ### Try-match (TRY)
 
-- [ ] **TRY-01**: User can paste a sample request (method, path, query, headers, body as applicable) and run evaluate-only try-match against the endpoint under edit
-- [ ] **TRY-02**: Try-match prefers unsaved drawer draft config when present; otherwise uses last-saved endpoint config
-- [ ] **TRY-03**: Try-match result shows predicted hit branch (or miss/default as applicable) plus attribution vocabulary consistent with call logs
-- [ ] **TRY-04**: User can seed try-match from a recent call-log entry (at least method + path); UI warns when body/query/headers are unavailable for full replay
-- [ ] **TRY-05**: Try-match never sends to the mock plane, never writes call logs, and does not execute fault delays/timeouts as side effects of the dry-run
+- [x] **TRY-01**: User can paste a sample request (method, path, query, headers, body as applicable) and run evaluate-only try-match against the endpoint under edit
+- [x] **TRY-02**: Try-match prefers unsaved drawer draft config when present; otherwise uses last-saved endpoint config
+- [x] **TRY-03**: Try-match result shows predicted hit branch (or miss/default as applicable) plus attribution vocabulary consistent with call logs
+- [x] **TRY-04**: User can seed try-match from a recent call-log entry (at least method + path); UI warns when body/query/headers are unavailable for full replay
+- [x] **TRY-05**: Try-match never sends to the mock plane, never writes call logs, and does not execute fault delays/timeouts as side effects of the dry-run
 
 ### OR assert groups (OR)
 
@@ -65,11 +65,11 @@ Deferred beyond v2.2.
 | STUDIO-01 | Phase 17 | Complete |
 | STUDIO-02 | Phase 17 | Complete |
 | STUDIO-03 | Phase 17 | Complete |
-| TRY-01 | Phase 18 | Pending |
-| TRY-02 | Phase 18 | Pending |
-| TRY-03 | Phase 18 | Pending |
-| TRY-04 | Phase 18 | Pending |
-| TRY-05 | Phase 18 | Pending |
+| TRY-01 | Phase 18 | Complete |
+| TRY-02 | Phase 18 | Complete |
+| TRY-03 | Phase 18 | Complete |
+| TRY-04 | Phase 18 | Complete |
+| TRY-05 | Phase 18 | Complete |
 | OR-01 | Phase 19 | Pending |
 | OR-02 | Phase 19 | Pending |
 | OR-03 | Phase 19 | Pending |

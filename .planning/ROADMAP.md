@@ -58,7 +58,7 @@ Phase artifacts: [milestones/v2.1-phases/](milestones/v2.1-phases/)
 ### v2.2 Matching Studio (Phases 17–19)
 
 - [x] **Phase 17: Matching Studio Drawer IA** - Reorganize EndpointDrawer into scannable Matching / Responses / Faults with Try-match panel shell (completed 2026-07-31)
-- [ ] **Phase 18: Try-match / dry-run** - Paste or log-seed evaluate-only try-match with hit branch + attribution
+- [x] **Phase 18: Try-match / dry-run** - Paste or log-seed evaluate-only try-match with hit branch + attribution (completed 2026-08-01)
 - [ ] **Phase 19: OR assert groups** - Engine/API/UI OR-of-AND for JSON_ASSERT plus attribution and IMEX
 
 ## Phase Details
@@ -108,27 +108,27 @@ Plans:
   4. User can seed try-match from a recent call-log entry (at least method + path) and sees a warning when body/query/headers are unavailable for full replay
   5. Try-match never sends to the mock plane, never writes call logs, and does not execute fault delays/timeouts as dry-run side effects
 
-**Plans**: 5 plans
+**Plans**: 5/5 plans complete
 Plans:
 **Wave 1**
 
-- [ ] 18-01-PLAN.md — Extract EndpointIndexer + unit parity tests (D-03)
+- [x] 18-01-PLAN.md — Extract EndpointIndexer + unit parity tests (D-03)
 
 **Wave 2** *(blocked on Wave 1)*
 
-- [ ] 18-02-PLAN.md — TryMatch DTOs + match-only TryMatchService (TRY-01/02/03/05)
+- [x] 18-02-PLAN.md — TryMatch DTOs + match-only TryMatchService (TRY-01/02/03/05)
 
 **Wave 3** *(blocked on Wave 2)*
 
-- [ ] 18-03-PLAN.md — TryMatchController + RestClient IT (parity, no log write)
+- [x] 18-03-PLAN.md — TryMatchController + RestClient IT (parity, no log write)
 
 **Wave 4** *(blocked on Wave 3)*
 
-- [ ] 18-04-PLAN.md — tryMatch.ts + TryMatchPanel paste/run/result (TRY-01..03)
+- [x] 18-04-PLAN.md — tryMatch.ts + TryMatchPanel paste/run/result (TRY-01..03)
 
 **Wave 5** *(blocked on Wave 4)*
 
-- [ ] 18-05-PLAN.md — Log seed + EndpointDrawer props + STUDIO regress (TRY-04)
+- [x] 18-05-PLAN.md — Log seed + EndpointDrawer props + STUDIO regress (TRY-04)
 
 **UI hint**: yes
 
@@ -165,7 +165,7 @@ Plans:
 | 15. Query/Header MatchingRuleFields Polish | v2.1 | 4/4 | Complete | 2026-07-30 |
 | 16. Compatibility + Verification Closeout | v2.1 | 4/4 | Complete | 2026-07-30 |
 | 17. Matching Studio Drawer IA | v2.2 | 4/4 | Complete    | 2026-07-31 |
-| 18. Try-match / dry-run | v2.2 | 0/5 | Planned | - |
+| 18. Try-match / dry-run | v2.2 | 5/5 | Complete   | 2026-08-01 |
 | 19. OR assert groups | v2.2 | 0/? | Not started | - |
 
 ## Coverage
