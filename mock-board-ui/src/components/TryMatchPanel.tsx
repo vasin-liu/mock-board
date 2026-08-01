@@ -1,24 +1,390 @@
-import { Button, Empty, Flex, Typography } from 'antd'
+import { MinusCircleOutlined, PlusOutlined } from '@ant-design/icons'
+import {
+  Alert,
+  Button,
+  Descriptions,
+  Empty,
+  Flex,
+  Form,
+  Input,
+  Space,
+  Tag,
+  Typography,
+} from 'antd'
+import { useState } from 'react'
+import type { AttributionPayload } from '../api/logs'
+import {
+  TryMatchApiError,
+  postTryMatch,
+  type TryMatchDraft,
+  type TryMatchResponse,
+} from '../api/tryMatch'
 
-/** Presentational try-match shell for Phase 17 — Phase 18 wires paste/log/run. */
-export function TryMatchPanel() {
+type KvRow = { name?: string; value?: string }
+
+type SampleFormValues = {
+  method?: string
+  path?: string
+  query?: KvRow[]
+  headers?: KvRow[]
+  body?: string
+}
+
+export type TryMatchPanelProps = {
+  /** Draft-first: when present and mappable, POST scope=draft (D-04). */
+  getDraftConfig?: () => TryMatchDraft | null | undefined
+  /** Saved fallback + future log-seed filter (D-05, D-08). */
+  endpointId?: string
+  defaultMethod?: string
+  defaultPath?: string
+}
+
+function rowsToQuery(rows: KvRow[] | undefined): Record<string, string[]> | undefined {
+  if (!rows?.length) return undefined
+  const out: Record<string, string[]> = {}
+  for (const row of rows) {
+    const name = row.name?.trim()
+    if (!name) continue
+    const list = out[name] ?? (out[name] = [])
+    list.push(row.value ?? '')
+  }
+  return Object.keys(out).length > 0 ? out : undefined
+}
+
+function rowsToHeaders(rows: KvRow[] | undefined): Record<string, string> | undefined {
+  if (!rows?.length) return undefined
+  const out: Record<string, string> = {}
+  for (const row of rows) {
+    const name = row.name?.trim()
+    if (!name) continue
+    out[name] = row.value ?? ''
+  }
+  return Object.keys(out).length > 0 ? out : undefined
+}
+
+function matchedRuleLines(attr?: AttributionPayload | null): string[] {
+  if (!attr) return []
+  return [
+    ...(attr.matchedQueryRules ?? []).map((r) => `Query: ${r}`),
+    ...(attr.matchedHeaderRules ?? []).map((r) => `Header: ${r}`),
+    ...(attr.matchedBodyRule ? [`Body: ${attr.matchedBodyRule}`] : []),
+  ]
+}
+
+function isMappableDraft(draft: TryMatchDraft | null | undefined): draft is TryMatchDraft {
+  return Boolean(draft?.method?.trim() && draft?.path?.trim() && draft.config != null)
+}
+
+function formatTryMatchError(err: unknown): string {
+  if (err instanceof TryMatchApiError) {
+    if (err.detail) return err.detail
+    if (err.status === 0 || err.status >= 500) return '试匹配请求失败，请稍后重试'
+    if (err.message.includes('大小') || err.message.includes('超过')) {
+      return '试匹配请求体超过大小限制，请缩小 Body 后重试'
+    }
+    return '试匹配失败：样本或草稿配置无效，请检查方法、路径与分支后重试'
+  }
+  if (err instanceof Error && err.message) return err.message
+  return '试匹配请求失败，请稍后重试'
+}
+
+function OutcomeTags({ result }: { result: TryMatchResponse }) {
+  if (!result.matched && !result.defaultBranch) {
+    return <Tag>无接口匹配</Tag>
+  }
+  if (result.defaultBranch) {
+    return (
+      <Space wrap size={4}>
+        <Tag color="gold">默认分支兜底</Tag>
+        {(result.branchName || result.branchId) && (
+          <Tag>
+            {result.branchName ?? result.branchId}
+            {result.branchListIndex != null ? ` (#${result.branchListIndex})` : ''}
+          </Tag>
+        )}
+      </Space>
+    )
+  }
+  const label = result.branchName ?? result.branchId ?? '—'
+  return (
+    <Space wrap size={4}>
+      <Tag color="success">命中分支</Tag>
+      <Tag>
+        {label}
+        {result.branchListIndex != null ? ` (#${result.branchListIndex})` : ''}
+      </Tag>
+    </Space>
+  )
+}
+
+function KvList({
+  name,
+  addLabel,
+}: {
+  name: 'query' | 'headers'
+  addLabel: string
+}) {
+  return (
+    <Form.List name={name}>
+      {(fields, { add, remove }) => (
+        <>
+          {fields.map((field) => (
+            <Flex key={field.key} gap={8} align="center" style={{ marginBottom: 8 }}>
+              <Form.Item {...field} name={[field.name, 'name']} style={{ flex: 1, marginBottom: 0 }}>
+                <Input placeholder="名称" aria-label="名称" />
+              </Form.Item>
+              <Form.Item {...field} name={[field.name, 'value']} style={{ flex: 1, marginBottom: 0 }}>
+                <Input placeholder="值" aria-label="值" />
+              </Form.Item>
+              <Button
+                type="text"
+                danger
+                icon={<MinusCircleOutlined />}
+                aria-label="删除该行"
+                onClick={() => remove(field.name)}
+              />
+            </Flex>
+          ))}
+          <Button
+            type="dashed"
+            onClick={() => add({ name: '', value: '' })}
+            icon={<PlusOutlined />}
+            style={{ marginBottom: 8 }}
+          >
+            {addLabel}
+          </Button>
+        </>
+      )}
+    </Form.List>
+  )
+}
+
+/** Matching Studio try-match: paste sample → dry-run → attribution (TRY-01..03). */
+export function TryMatchPanel({
+  getDraftConfig,
+  endpointId,
+  defaultMethod,
+  defaultPath,
+}: TryMatchPanelProps) {
+  const [form] = Form.useForm<SampleFormValues>()
+  const [sampleReady, setSampleReady] = useState(
+    () => Boolean(defaultMethod?.trim() && defaultPath?.trim()),
+  )
+  const [loading, setLoading] = useState(false)
+  const [result, setResult] = useState<TryMatchResponse | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [ran, setRan] = useState(false)
+
+  const canRun = sampleReady && !loading
+
+  function syncSampleReady(values: SampleFormValues) {
+    setSampleReady(Boolean(values.method?.trim() && values.path?.trim()))
+  }
+
+  async function handleRun() {
+    const values = form.getFieldsValue(true) as SampleFormValues
+    const sampleMethod = values.method?.trim() ?? ''
+    const samplePath = values.path?.trim() ?? ''
+    if (!sampleMethod || !samplePath) {
+      return
+    }
+
+    const draft = getDraftConfig?.()
+    const useDraft = isMappableDraft(draft)
+
+    setLoading(true)
+    setError(null)
+    try {
+      const response = await postTryMatch({
+        sample: {
+          method: sampleMethod,
+          path: samplePath,
+          query: rowsToQuery(values.query),
+          headers: rowsToHeaders(values.headers),
+          body: values.body?.trim() ? values.body : undefined,
+        },
+        ...(useDraft
+          ? { scope: 'draft' as const, draft }
+          : { scope: 'endpoint' as const, endpointId }),
+      })
+      setResult(response)
+      setRan(true)
+    } catch (err) {
+      setError(formatTryMatchError(err))
+      setRan(true)
+      setResult(null)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const attr = result?.attribution
+  const rules = matchedRuleLines(attr)
+  const showFallback =
+    Boolean(attr?.explanation) &&
+    (Boolean(result?.defaultBranch) || !result?.matched || Boolean(attr?.defaultBranch))
+
   return (
     <div data-testid="try-match-panel" style={{ minHeight: 160, paddingTop: 8 }}>
       <Typography.Title level={5} style={{ marginTop: 0 }}>
         试匹配（不发真实请求）
       </Typography.Title>
-      <Empty
-        description={
-          <Flex vertical gap={8} align="center">
-            <Typography.Text type="secondary">
-              即将提供：粘贴请求、从调用日志填充、运行试匹配（不调用 Mock 面）。
-            </Typography.Text>
-            <Button type="primary" disabled>
-              运行试匹配
-            </Button>
+      <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 16 }}>
+        评估匹配规则与归因；不发送真实 Mock 请求。
+      </Typography.Text>
+
+      <Typography.Title level={5} style={{ marginTop: 0 }}>
+        样本请求
+      </Typography.Title>
+
+      <Form
+        form={form}
+        layout="vertical"
+        initialValues={{
+          method: defaultMethod ?? '',
+          path: defaultPath ?? '',
+          query: [],
+          headers: [],
+          body: '',
+        }}
+        onValuesChange={(_, all) => syncSampleReady(all)}
+        style={{ marginBottom: 16 }}
+      >
+        <Flex gap={8} wrap="wrap" style={{ marginBottom: 0 }}>
+          <Form.Item
+            name="method"
+            label="方法"
+            style={{ marginBottom: 8, minWidth: 120, flex: '0 0 120px' }}
+            rules={[{ required: true, message: '请填写方法和路径后再运行试匹配' }]}
+          >
+            <Input placeholder="GET" aria-label="方法" />
+          </Form.Item>
+          <Form.Item
+            name="path"
+            label="路径"
+            style={{ marginBottom: 8, flex: 1, minWidth: 200 }}
+            rules={[{ required: true, message: '请填写方法和路径后再运行试匹配' }]}
+          >
+            <Input placeholder="/api/example" aria-label="路径" />
+          </Form.Item>
+        </Flex>
+
+        <Typography.Text strong style={{ display: 'block', marginBottom: 8 }}>
+          Query
+        </Typography.Text>
+        <KvList name="query" addLabel="添加 Query" />
+
+        <Typography.Text strong style={{ display: 'block', marginBottom: 8, marginTop: 8 }}>
+          Header
+        </Typography.Text>
+        <KvList name="headers" addLabel="添加 Header" />
+
+        <Form.Item name="body" label="Body" style={{ marginBottom: 8, marginTop: 8 }}>
+          <Input.TextArea rows={4} placeholder="可选；JSON 或其他原文" aria-label="Body" />
+        </Form.Item>
+      </Form>
+
+      <div style={{ marginBottom: 16 }}>
+        <Button
+          type="primary"
+          data-testid="try-match-run"
+          loading={loading}
+          disabled={!canRun}
+          onClick={() => void handleRun()}
+        >
+          运行试匹配
+        </Button>
+      </div>
+
+      {error ? (
+        <Alert
+          type="error"
+          showIcon
+          message={error}
+          style={{ marginBottom: 16 }}
+        />
+      ) : null}
+
+      {!ran && !result ? (
+        <Empty
+          description={
+            <Flex vertical gap={8} align="center">
+              <Typography.Text>尚未运行试匹配</Typography.Text>
+              <Typography.Text type="secondary">
+                粘贴或填充样本请求后，点击「运行试匹配」。仅评估匹配，不会调用 Mock
+                面，也不会写入调用日志。
+              </Typography.Text>
+            </Flex>
+          }
+        />
+      ) : null}
+
+      {result ? (
+        <div
+          data-testid="try-match-result"
+          style={{
+            borderLeft: '2px solid #1677ff',
+            paddingLeft: 16,
+            marginTop: 8,
+          }}
+        >
+          <Flex align="center" gap={8} wrap="wrap" style={{ marginBottom: 8 }}>
+            <Typography.Title level={5} style={{ margin: 0 }}>
+              试匹配结果
+            </Typography.Title>
+            {result.scopeUsed === 'draft' ? (
+              <Tag color="processing" data-testid="try-match-source-draft">
+                未保存草稿
+              </Tag>
+            ) : (
+              <Tag color="success" data-testid="try-match-source-saved">
+                已保存
+              </Tag>
+            )}
           </Flex>
-        }
-      />
+
+          <div style={{ marginBottom: 16 }}>
+            <OutcomeTags result={result} />
+          </div>
+
+          <Descriptions bordered size="small" column={1}>
+            {result.statusCode != null ? (
+              <Descriptions.Item label="配置状态码">{result.statusCode}</Descriptions.Item>
+            ) : null}
+            {attr?.scoringNarrative ? (
+              <Descriptions.Item label="计分说明">
+                <Typography.Paragraph style={{ marginBottom: 0 }}>
+                  {attr.scoringNarrative}
+                </Typography.Paragraph>
+              </Descriptions.Item>
+            ) : null}
+            {rules.length > 0 || result.matched ? (
+              <Descriptions.Item label="命中规则">
+                {rules.length > 0 ? (
+                  <ul style={{ margin: 0, paddingLeft: 20 }}>
+                    {rules.map((rule) => (
+                      <li key={rule}>
+                        <span style={{ fontFamily: 'monospace' }}>{rule}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : result.defaultBranch ? (
+                  '默认分支兜底 — 所有非默认分支均未命中。'
+                ) : (
+                  '—'
+                )}
+              </Descriptions.Item>
+            ) : null}
+            {showFallback && attr?.explanation ? (
+              <Descriptions.Item label="兜底说明">
+                <Typography.Paragraph style={{ marginBottom: 0 }}>
+                  {attr.explanation}
+                </Typography.Paragraph>
+              </Descriptions.Item>
+            ) : null}
+          </Descriptions>
+        </div>
+      ) : null}
     </div>
   )
 }

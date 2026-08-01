@@ -1,0 +1,91 @@
+import type { AttributionPayload } from './logs'
+import type { EndpointConfig } from './endpoints'
+
+export type TryMatchScope = 'draft' | 'endpoint' | 'live'
+
+export type TryMatchSample = {
+  method: string
+  path: string
+  query?: Record<string, string[]>
+  headers?: Record<string, string>
+  body?: string | null
+}
+
+export type TryMatchDraft = {
+  method: string
+  path: string
+  priority: number
+  config: EndpointConfig
+}
+
+export type TryMatchRequestBody = {
+  sample: TryMatchSample
+  scope: TryMatchScope
+  draft?: TryMatchDraft
+  endpointId?: string
+}
+
+export type TryMatchResponse = {
+  matched: boolean
+  scopeUsed: string
+  endpointId?: string | null
+  branchId?: string | null
+  branchListIndex?: number | null
+  branchName?: string | null
+  defaultBranch?: boolean | null
+  statusCode?: number | null
+  attribution?: AttributionPayload | null
+  warnings?: string[]
+}
+
+type ProblemDetail = {
+  detail?: string
+  title?: string
+}
+
+export class TryMatchApiError extends Error {
+  readonly status: number
+  readonly detail?: string
+
+  constructor(status: number, detail?: string) {
+    const message =
+      detail ??
+      (status >= 500
+        ? '试匹配请求失败，请稍后重试'
+        : '试匹配失败：样本或草稿配置无效，请检查方法、路径与分支后重试')
+    super(message)
+    this.name = 'TryMatchApiError'
+    this.status = status
+    this.detail = detail
+  }
+}
+
+async function parseProblemDetail(res: Response): Promise<string | undefined> {
+  try {
+    const body = (await res.json()) as ProblemDetail
+    return body.detail ?? body.title
+  } catch {
+    return undefined
+  }
+}
+
+/** POST /api/endpoints/try-match — evaluate-only dry-run (TRY-01). */
+export async function postTryMatch(body: TryMatchRequestBody): Promise<TryMatchResponse> {
+  let res: Response
+  try {
+    res = await fetch('/api/endpoints/try-match', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  } catch {
+    throw new TryMatchApiError(0, '试匹配请求失败，请稍后重试')
+  }
+
+  if (!res.ok) {
+    const detail = await parseProblemDetail(res)
+    throw new TryMatchApiError(res.status, detail)
+  }
+
+  return res.json() as Promise<TryMatchResponse>
+}
