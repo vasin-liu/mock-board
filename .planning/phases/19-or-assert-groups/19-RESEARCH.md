@@ -426,19 +426,13 @@ private static String joinGroup(List<MockConfig.BodyAssert> group) {
 
 **If A3 wrong:** Would require indexer changes — grep `BodyRule` in `engine/routing` during implementation.
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **Named `AssertGroup` type vs raw nested list**
-   - What we know: Discretion prefers minimal churn; JSON wire is `assertGroups: [[{...}]]`.
-   - Recommendation: Use `List<List<BodyAssert>>` unless ProblemDetail helpers benefit from a wrapper.
+1. **Named `AssertGroup` type vs raw nested list** — **RESOLVED:** Use raw `List<List<BodyAssert>> assertGroups` on `BodyRule` (D-01). No wrapper type; minimal domain churn; ProblemDetail paths use indexed `assertGroups[g][i]` strings (D-05).
 
-2. **Try-match Vitest OR fixture**
-   - What we know: Panel displays `AttributionPayload.matchedBodyRule`; builder unit test may suffice.
-   - Recommendation: Add one try-match IT or Vitest only if panel formatting differs from raw string.
+2. **Try-match Vitest OR fixture** — **RESOLVED:** Rely on `AttributionBuilderTest` grouped `||` golden (Plan 03). No separate try-match Vitest OR fixture unless panel formatting diverges from builder output during implementation.
 
-3. **Attribution on miss — show all failed groups?**
-   - What we know: D-08 specifies join form for configured rules, not per-request miss diagnostics (MATCH-F08 deferred).
-   - Recommendation: Summarize configured groups (same as today for AND); no near-miss ranking.
+3. **Attribution on miss — show all failed groups?** — **RESOLVED:** No per-request miss diagnostics (MATCH-F08 deferred). `AttributionBuilder.summarizeBodyRule` summarizes **configured** groups only — same mental model as flat AND today (D-08/D-09).
 
 ## Environment Availability
 
