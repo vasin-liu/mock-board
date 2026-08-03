@@ -281,7 +281,7 @@ class BranchDispatchIT {
     void templateBodyJsonPathEcho() {
         String path = "/tpl-body-" + UUID.randomUUID();
         MockConfig.BodyRule bodyRule =
-                new MockConfig.BodyRule(BodyMatchType.JSON_PATH, "$.user.id", JsonSemanticMode.EQUAL, null);
+                new MockConfig.BodyRule(BodyMatchType.JSON_PATH, "$.user.id", JsonSemanticMode.EQUAL, null, null);
         MockConfig.ResponseBranch branch =
                 new MockConfig.ResponseBranch(
                         UUID.randomUUID().toString(),
@@ -325,7 +325,7 @@ class BranchDispatchIT {
                         null,
                         List.of(
                                 new MockConfig.BodyAssert("$.user", JsonAssertOp.EXISTS, null),
-                                new MockConfig.BodyAssert("$.id", JsonAssertOp.EQ, "\"u1\"")));
+                                new MockConfig.BodyAssert("$.id", JsonAssertOp.EQ, "\"u1\"")), null);
         MockConfig.ResponseBranch matchBranch =
                 new MockConfig.ResponseBranch(
                         UUID.randomUUID().toString(),
@@ -395,7 +395,7 @@ class BranchDispatchIT {
                         BodyMatchType.JSON_ASSERT,
                         null,
                         null,
-                        List.of(new MockConfig.BodyAssert("$.items", JsonAssertOp.EMPTY, null)));
+                        List.of(new MockConfig.BodyAssert("$.items", JsonAssertOp.EMPTY, null)), null);
         MockConfig.ResponseBranch matchBranch =
                 new MockConfig.ResponseBranch(
                         UUID.randomUUID().toString(),
@@ -465,7 +465,7 @@ class BranchDispatchIT {
                         BodyMatchType.JSON_ASSERT,
                         null,
                         null,
-                        List.of(new MockConfig.BodyAssert("$.id", JsonAssertOp.EXISTS, null)));
+                        List.of(new MockConfig.BodyAssert("$.id", JsonAssertOp.EXISTS, null)), null);
         MockConfig.ResponseBranch matchBranch =
                 new MockConfig.ResponseBranch(
                         UUID.randomUUID().toString(),

@@ -84,7 +84,7 @@ class ScriptRequestContextTest {
                 HeaderMatcher.CompiledHeaderRule.from(
                         new MockConfig.HeaderRule("X-Trace", HeaderMatchType.PRESENT, null));
         MockConfig.BodyRule bodyRule =
-                new MockConfig.BodyRule(BodyMatchType.JSON_PATH, "$.active", JsonSemanticMode.EQUAL, null);
+                new MockConfig.BodyRule(BodyMatchType.JSON_PATH, "$.active", JsonSemanticMode.EQUAL, null, null);
         IndexedBranch branch =
                 new IndexedBranch(
                         "branch-a",

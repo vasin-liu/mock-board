@@ -259,7 +259,8 @@ public record MockConfig(
             BodyMatchType type,
             @Size(max = 1_048_576) String value,
             JsonSemanticMode semanticMode,
-            List<BodyAssert> asserts) {}
+            List<BodyAssert> asserts,
+            List<List<BodyAssert>> assertGroups) {}
 
     /**
      * Single path assertion for {@link BodyMatchType#JSON_ASSERT} (D-01, D-03).

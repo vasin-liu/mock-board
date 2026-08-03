@@ -203,7 +203,7 @@ class ImportExportRoundTripIT {
                         null,
                         List.of(
                                 new MockConfig.BodyAssert("$.user", JsonAssertOp.EXISTS, null),
-                                new MockConfig.BodyAssert("$.id", JsonAssertOp.EQ, "\"u1\"")));
+                                new MockConfig.BodyAssert("$.id", JsonAssertOp.EQ, "\"u1\"")), null);
         MockConfig.ResponseBranch matchBranch =
                 new MockConfig.ResponseBranch(
                         UUID.randomUUID().toString(),
@@ -258,7 +258,7 @@ class ImportExportRoundTripIT {
         UUID endpointA = createdA.getBody().endpoint().id();
 
         MockConfig.BodyRule legacyRule =
-                new MockConfig.BodyRule(BodyMatchType.JSON_PATH, "$.legacy", null, null);
+                new MockConfig.BodyRule(BodyMatchType.JSON_PATH, "$.legacy", null, null, null);
         MockConfig.ResponseBranch legacyBranch =
                 new MockConfig.ResponseBranch(
                         UUID.randomUUID().toString(),

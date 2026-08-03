@@ -49,7 +49,7 @@ class AttributionBuilderTest {
         var headerRule = HeaderMatcher.CompiledHeaderRule.from(
                 new MockConfig.HeaderRule("X-Trace", HeaderMatchType.PRESENT, null));
         MockConfig.BodyRule bodyRule =
-                new MockConfig.BodyRule(BodyMatchType.JSON_PATH, "$.active", JsonSemanticMode.EQUAL, null);
+                new MockConfig.BodyRule(BodyMatchType.JSON_PATH, "$.active", JsonSemanticMode.EQUAL, null, null);
         IndexedBranch branch =
                 branch("branch-a", false, List.of(queryRule), List.of(headerRule), bodyRule, "pro-body");
         IndexedEndpoint endpoint = endpoint("POST", "/api/items", PathType.EXACT, 0, 5);
@@ -74,7 +74,7 @@ class AttributionBuilderTest {
                         null,
                         List.of(
                                 new MockConfig.BodyAssert("$.items", JsonAssertOp.EMPTY, null),
-                                new MockConfig.BodyAssert("$.id", JsonAssertOp.EQ, "\"u1\"")));
+                                new MockConfig.BodyAssert("$.id", JsonAssertOp.EQ, "\"u1\"")), null);
         IndexedBranch branch =
                 branch("branch-ja", false, List.of(), List.of(), bodyRule, "ja-body");
         IndexedEndpoint endpoint = endpoint("POST", "/api/ja", PathType.EXACT, 0, 5);
@@ -90,9 +90,9 @@ class AttributionBuilderTest {
     @Test
     void jsonAssertNullOrEmptyAssertsFallsBackToStableSummary() {
         MockConfig.BodyRule nullAsserts =
-                new MockConfig.BodyRule(BodyMatchType.JSON_ASSERT, null, null, null);
+                new MockConfig.BodyRule(BodyMatchType.JSON_ASSERT, null, null, null, null);
         MockConfig.BodyRule emptyAsserts =
-                new MockConfig.BodyRule(BodyMatchType.JSON_ASSERT, null, null, List.of());
+                new MockConfig.BodyRule(BodyMatchType.JSON_ASSERT, null, null, List.of(), null);
         IndexedEndpoint endpoint = endpoint("POST", "/api/ja-empty", PathType.EXACT, 0, 5);
 
         AttributionPayload withNull =

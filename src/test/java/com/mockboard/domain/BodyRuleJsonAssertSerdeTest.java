@@ -25,7 +25,7 @@ class BodyRuleJsonAssertSerdeTest {
                 null,
                 List.of(
                         new MockConfig.BodyAssert("$.items", JsonAssertOp.EMPTY, null),
-                        new MockConfig.BodyAssert("$.user.id", JsonAssertOp.EQ, "\"u1\"")));
+                        new MockConfig.BodyAssert("$.user.id", JsonAssertOp.EQ, "\"u1\"")), null);
 
         String json = MAPPER.writeValueAsString(rule);
         MockConfig.BodyRule restored = MAPPER.readValue(json, MockConfig.BodyRule.class);
