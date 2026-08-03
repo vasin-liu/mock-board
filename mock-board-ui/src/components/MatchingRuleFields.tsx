@@ -2,6 +2,7 @@ import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import {
   Alert,
   Button,
+  Card,
   Flex,
   Form,
   Input,
@@ -34,6 +35,7 @@ import {
 import {
   needsAssertValueField,
   summarizeBodyAssert,
+  summarizeBodyAssertGroup,
   summarizeHeaderRule,
   summarizeQueryRule,
 } from '../matching/matchSummaries'
@@ -109,6 +111,42 @@ export const BODY_MODE_OPTIONS = [
 ]
 
 export const ASSERT_OP_OPTIONS = optionsFromHelp(ASSERT_OP_ORDER, JSON_ASSERT_OP_HELP)
+
+const MAX_ASSERT_GROUPS = 8
+const MAX_ASSERT_ROWS = 32
+
+type AssertRowForm = { path?: string; op?: JsonAssertOp; value?: string }
+
+function normalizeAssertGroups(
+  groups?: Array<Array<AssertRowForm>>,
+): BodyAssert[][] {
+  return (groups ?? [])
+    .map((group) =>
+      (group ?? [])
+        .filter((row) => row.path?.trim())
+        .map((row) => {
+          const op = row.op ?? 'EXISTS'
+          const assert: BodyAssert = { path: row.path!.trim(), op }
+          if (needsAssertValueField(op) && row.value !== undefined) {
+            assert.value = row.value
+          }
+          return assert
+        }),
+    )
+    .filter((group) => group.length > 0)
+}
+
+function bodyAssertGroupsFormChanged(
+  prefix: (string | number)[],
+  prev: Record<string, unknown>,
+  cur: Record<string, unknown>,
+): boolean {
+  const idx = prefix[1] as number
+  type BranchSlice = { bodyAssertGroups?: unknown }
+  const prevGroups = (prev.responses as BranchSlice[] | undefined)?.[idx]?.bodyAssertGroups
+  const curGroups = (cur.responses as BranchSlice[] | undefined)?.[idx]?.bodyAssertGroups
+  return JSON.stringify(prevGroups) !== JSON.stringify(curGroups)
+}
 
 export function needsValueField(type?: QueryMatchType | HeaderMatchType) {
   return type !== 'PRESENT' && type !== 'ABSENT'
@@ -339,21 +377,29 @@ export function BodyRuleFields({
   const bodyTierPath = [...prefix, 'bodyTier']
   const bodyModePath = [...prefix, 'bodyMode']
   const bodyValuePath = [...prefix, 'bodyValue']
-  const bodyAssertsPath = [...prefix, 'bodyAsserts']
+  const bodyAssertGroupsPath = [...prefix, 'bodyAssertGroups']
   const bodyTier = Form.useWatch(bodyTierPath, form) as BodyTier | undefined
   const bodyMode = Form.useWatch(bodyModePath, form) as BodyMode | '' | undefined
+  const bodyAssertGroups = Form.useWatch(bodyAssertGroupsPath, form) as
+    | Array<Array<AssertRowForm>>
+    | undefined
+  const groupCount = bodyAssertGroups?.length ?? 0
+  const totalAssertRows = (bodyAssertGroups ?? []).reduce(
+    (sum, group) => sum + (group?.length ?? 0),
+    0,
+  )
 
   const clearBodyCondition = () => {
     form.setFieldValue(bodyTierPath, '')
     form.setFieldValue(bodyModePath, '')
     form.setFieldValue(bodyValuePath, undefined)
-    form.setFieldValue(bodyAssertsPath, [])
+    form.setFieldValue(bodyAssertGroupsPath, [])
   }
 
   const onTierChange = (next: BodyTier) => {
     form.setFieldValue(bodyTierPath, next)
     if (next === 'whole') {
-      form.setFieldValue(bodyAssertsPath, [])
+      form.setFieldValue(bodyAssertGroupsPath, [])
     } else if (next === 'path_assert') {
       form.setFieldValue(bodyModePath, '')
       form.setFieldValue(bodyValuePath, undefined)
@@ -363,7 +409,9 @@ export function BodyRuleFields({
   const convertLegacyJsonPath = () => {
     const pathExpr = (form.getFieldValue(bodyValuePath) as string | undefined) ?? ''
     form.setFieldValue(bodyTierPath, 'path_assert')
-    form.setFieldValue(bodyAssertsPath, [{ path: pathExpr, op: 'NOT_EMPTY' as JsonAssertOp }])
+    form.setFieldValue(bodyAssertGroupsPath, [
+      [{ path: pathExpr, op: 'NOT_EMPTY' as JsonAssertOp }],
+    ])
     form.setFieldValue(bodyModePath, '')
     form.setFieldValue(bodyValuePath, undefined)
   }
@@ -478,147 +526,262 @@ export function BodyRuleFields({
       ) : null}
 
       {bodyTier === 'path_assert' ? (
-        <Form.List name={bodyAssertsPath}>
-          {(fields, { add, remove }) => (
-            <>
-              {fields.length === 0 ? (
-                <Typography.Text type="secondary">未添加路径断言 — 点击添加</Typography.Text>
-              ) : null}
-              {fields.map((field) => (
-                <div key={field.key} style={{ marginBottom: 16 }}>
-                  <Flex gap={12} align="start">
-                    <Form.Item
-                      {...field}
-                      name={[field.name, 'path']}
-                      label="路径"
-                      rules={[{ required: true, message: '请输入 JSONPath 路径' }]}
-                      style={{ flex: 1, marginBottom: 0, minWidth: 120 }}
-                    >
-                      <Input placeholder="$.user.id" disabled={disabled} />
-                    </Form.Item>
-                    <Form.Item
-                      noStyle
-                      shouldUpdate={(prev, cur) => {
-                        const prevRow =
-                          prev.responses?.[prefix[1] as number]?.bodyAsserts?.[field.name]
-                        const curRow =
-                          cur.responses?.[prefix[1] as number]?.bodyAsserts?.[field.name]
-                        return prevRow?.op !== curRow?.op || prevRow?.path !== curRow?.path || prevRow?.value !== curRow?.value
-                      }}
-                    >
-                      {({ getFieldValue, setFieldValue }) => {
-                        const op = getFieldValue([
-                          ...bodyAssertsPath,
-                          field.name,
-                          'op',
-                        ]) as JsonAssertOp | undefined
-                        const showValue = needsAssertValueField(op)
-                        return (
-                          <>
-                            <Form.Item
-                              {...field}
-                              name={[field.name, 'op']}
-                              label="操作符"
-                              initialValue="EXISTS"
-                              style={{ width: 140, marginBottom: 0 }}
+        <>
+          <Typography.Paragraph type="secondary" style={{ marginBottom: 16 }}>
+            同组内多条断言为「且」；不同组之间为「或」（组内且、组间或）。
+            <br />
+            最多 8 个 OR 组，全部组合计最多 32 条断言（与后台校验一致）。
+          </Typography.Paragraph>
+          <div data-testid="body-assert-groups">
+            <Form.List name={bodyAssertGroupsPath}>
+              {(groupFields, { add: addGroup, remove: removeGroup }) => (
+                <>
+                  {groupFields.length === 0 ? (
+                    <Typography.Text type="secondary">
+                      未添加路径断言 — 点击下方添加断言或添加 OR 组
+                    </Typography.Text>
+                  ) : null}
+                  {groupFields.map((groupField, groupIndex) => (
+                    <div key={groupField.key}>
+                      {groupIndex > 0 ? (
+                        <Flex
+                          justify="center"
+                          style={{ margin: '8px 0' }}
+                          data-testid={`body-assert-or-divider-${groupIndex - 1}`}
+                        >
+                          <Typography.Text type="secondary">或</Typography.Text>
+                        </Flex>
+                      ) : null}
+                      <Card
+                        size="small"
+                        data-testid={`body-assert-group-${groupIndex}`}
+                        title={`断言组 ${groupIndex + 1}（组内且）`}
+                        style={{ marginBottom: 24 }}
+                        extra={
+                          groupFields.length >= 2 ? (
+                            <Button
+                              type="link"
+                              danger
+                              disabled={disabled}
+                              data-testid={`body-assert-delete-group-${groupIndex}`}
+                              onClick={() => removeGroup(groupField.name)}
                             >
-                              <Select
-                                options={ASSERT_OP_OPTIONS}
-                                optionRender={helpOptionRender}
-                                disabled={disabled}
-                                onChange={(nextOp: JsonAssertOp) => {
-                                  if (!needsAssertValueField(nextOp)) {
-                                    setFieldValue(
-                                      [...bodyAssertsPath, field.name, 'value'],
-                                      undefined,
-                                    )
-                                  }
-                                }}
-                              />
-                            </Form.Item>
-                            {showValue ? (
+                              删除组
+                            </Button>
+                          ) : null
+                        }
+                      >
+                        <Form.List name={[groupField.name]}>
+                          {(rowFields, { add: addRow, remove: removeRow }) => (
+                            <>
+                              {rowFields.length === 0 ? (
+                                <Typography.Text type="secondary">
+                                  本组暂无断言 — 点击「添加断言」
+                                </Typography.Text>
+                              ) : null}
+                              {rowFields.map((field) => (
+                                <div key={field.key} style={{ marginBottom: 16 }}>
+                                  <Flex gap={12} align="start">
+                                    <Form.Item
+                                      {...field}
+                                      name={[field.name, 'path']}
+                                      label="路径"
+                                      rules={[{ required: true, message: '请输入 JSONPath 路径' }]}
+                                      style={{ flex: 1, marginBottom: 0, minWidth: 120 }}
+                                    >
+                                      <Input placeholder="$.user.id" disabled={disabled} />
+                                    </Form.Item>
+                                    <Form.Item
+                                      noStyle
+                                      shouldUpdate={(prev, cur) =>
+                                        bodyAssertGroupsFormChanged(prefix, prev, cur)
+                                      }
+                                    >
+                                      {({ getFieldValue, setFieldValue }) => {
+                                        const op = (getFieldValue([
+                                          ...bodyAssertGroupsPath,
+                                          groupField.name,
+                                          field.name,
+                                          'op',
+                                        ]) ?? 'EXISTS') as JsonAssertOp
+                                        const showValue = needsAssertValueField(op)
+                                        return (
+                                          <>
+                                            <Form.Item
+                                              {...field}
+                                              name={[field.name, 'op']}
+                                              label="操作符"
+                                              initialValue="EXISTS"
+                                              style={{ width: 140, marginBottom: 0 }}
+                                            >
+                                              <Select
+                                                options={ASSERT_OP_OPTIONS}
+                                                optionRender={helpOptionRender}
+                                                disabled={disabled}
+                                                onChange={(nextOp: JsonAssertOp) => {
+                                                  if (!needsAssertValueField(nextOp)) {
+                                                    setFieldValue(
+                                                      [
+                                                        ...bodyAssertGroupsPath,
+                                                        groupField.name,
+                                                        field.name,
+                                                        'value',
+                                                      ],
+                                                      undefined,
+                                                    )
+                                                  }
+                                                }}
+                                              />
+                                            </Form.Item>
+                                            {showValue ? (
+                                              <Form.Item
+                                                {...field}
+                                                name={[field.name, 'value']}
+                                                label="值"
+                                                rules={[
+                                                  { required: true, message: '请输入值' },
+                                                  ...(op === 'REGEX'
+                                                    ? [
+                                                        {
+                                                          max: 512,
+                                                          message: '正则表达式不能超过 512 字符',
+                                                        },
+                                                      ]
+                                                    : []),
+                                                ]}
+                                                extra={
+                                                  op === 'EQ'
+                                                    ? 'JSON 文本片段：字符串需带引号，如 "u1" 表示字符串 u1（非裸 u1）'
+                                                    : undefined
+                                                }
+                                                style={{ flex: 1, marginBottom: 0 }}
+                                              >
+                                                <Input
+                                                  disabled={disabled}
+                                                  placeholder={
+                                                    op === 'EQ'
+                                                      ? '"u1"、42、true、{"a":1}'
+                                                      : op === 'CONTAINS'
+                                                        ? '要匹配的子串'
+                                                        : '正则表达式（部分匹配）'
+                                                  }
+                                                />
+                                              </Form.Item>
+                                            ) : null}
+                                          </>
+                                        )
+                                      }}
+                                    </Form.Item>
+                                    <Button
+                                      type="text"
+                                      danger
+                                      icon={<DeleteOutlined />}
+                                      aria-label="删除条件"
+                                      disabled={disabled}
+                                      onClick={() => removeRow(field.name)}
+                                      style={{ marginTop: 30 }}
+                                    />
+                                  </Flex>
+                                  <Form.Item
+                                    noStyle
+                                    shouldUpdate={(prev, cur) =>
+                                      bodyAssertGroupsFormChanged(prefix, prev, cur)
+                                    }
+                                  >
+                                    {({ getFieldValue }) => {
+                                      const row = getFieldValue([
+                                        ...bodyAssertGroupsPath,
+                                        groupField.name,
+                                        field.name,
+                                      ]) as AssertRowForm | undefined
+                                      return (
+                                        <Typography.Text
+                                          type="secondary"
+                                          style={{ display: 'block', marginTop: 8 }}
+                                        >
+                                          {summarizeBodyAssert(row ?? {})}
+                                        </Typography.Text>
+                                      )
+                                    }}
+                                  </Form.Item>
+                                </div>
+                              ))}
                               <Form.Item
-                                {...field}
-                                name={[field.name, 'value']}
-                                label="值"
-                                rules={[
-                                  { required: true, message: '请输入值' },
-                                  ...(op === 'REGEX'
-                                    ? [{ max: 512, message: '正则表达式不能超过 512 字符' }]
-                                    : []),
-                                ]}
-                                extra={
-                                  op === 'EQ'
-                                    ? 'JSON 文本片段：字符串需带引号，如 "u1" 表示字符串 u1（非裸 u1）'
+                                noStyle
+                                shouldUpdate={(prev, cur) =>
+                                  bodyAssertGroupsFormChanged(prefix, prev, cur)
+                                }
+                              >
+                                {({ getFieldValue }) => {
+                                  const groupRows = (getFieldValue([
+                                    ...bodyAssertGroupsPath,
+                                    groupField.name,
+                                  ]) ?? []) as AssertRowForm[]
+                                  if (groupRows.length < 2) {
+                                    return null
+                                  }
+                                  const groupSummary = summarizeBodyAssertGroup(groupRows)
+                                  return groupSummary ? (
+                                    <Typography.Text
+                                      type="secondary"
+                                      style={{ display: 'block', marginBottom: 8 }}
+                                    >
+                                      {groupSummary}
+                                    </Typography.Text>
+                                  ) : null
+                                }}
+                              </Form.Item>
+                              <Button
+                                type="dashed"
+                                block
+                                icon={<PlusOutlined />}
+                                disabled={disabled || totalAssertRows >= MAX_ASSERT_ROWS}
+                                data-testid={`body-assert-add-row-${groupIndex}`}
+                                title={
+                                  totalAssertRows >= MAX_ASSERT_ROWS
+                                    ? '已达 32 条断言上限'
                                     : undefined
                                 }
-                                style={{ flex: 1, marginBottom: 0 }}
+                                onClick={() => addRow({ path: '', op: 'EXISTS' })}
                               >
-                                <Input
-                                  disabled={disabled}
-                                  placeholder={
-                                    op === 'EQ'
-                                      ? '"u1"、42、true、{"a":1}'
-                                      : op === 'CONTAINS'
-                                        ? '要匹配的子串'
-                                        : '正则表达式（部分匹配）'
-                                  }
-                                />
-                              </Form.Item>
-                            ) : null}
-                          </>
-                        )
-                      }}
-                    </Form.Item>
+                                添加断言
+                              </Button>
+                            </>
+                          )}
+                        </Form.List>
+                      </Card>
+                    </div>
+                  ))}
+                  {groupFields.length === 0 ? (
                     <Button
-                      type="text"
-                      danger
-                      icon={<DeleteOutlined />}
-                      aria-label="删除条件"
+                      type="dashed"
+                      block
+                      icon={<PlusOutlined />}
                       disabled={disabled}
-                      onClick={() => remove(field.name)}
-                      style={{ marginTop: 30 }}
-                    />
-                  </Flex>
-                  <Form.Item
-                    noStyle
-                    shouldUpdate={(prev, cur) => {
-                      const prevRow =
-                        prev.responses?.[prefix[1] as number]?.bodyAsserts?.[field.name]
-                      const curRow =
-                        cur.responses?.[prefix[1] as number]?.bodyAsserts?.[field.name]
-                      return (
-                        prevRow?.path !== curRow?.path ||
-                        prevRow?.op !== curRow?.op ||
-                        prevRow?.value !== curRow?.value
-                      )
-                    }}
+                      style={{ marginBottom: 8 }}
+                      onClick={() => addGroup([{ path: '', op: 'EXISTS' }])}
+                    >
+                      添加断言
+                    </Button>
+                  ) : null}
+                  <Button
+                    type="dashed"
+                    block
+                    icon={<PlusOutlined />}
+                    disabled={disabled || groupCount >= MAX_ASSERT_GROUPS}
+                    data-testid="body-assert-add-or-group"
+                    title={
+                      groupCount >= MAX_ASSERT_GROUPS ? '已达 8 个 OR 组上限' : undefined
+                    }
+                    onClick={() => addGroup([{ path: '', op: 'EXISTS' }])}
                   >
-                    {({ getFieldValue }) => {
-                      const row = getFieldValue([...bodyAssertsPath, field.name]) as
-                        | { path?: string; op?: JsonAssertOp; value?: string }
-                        | undefined
-                      return (
-                        <Typography.Text type="secondary" style={{ display: 'block', marginTop: 8 }}>
-                          {summarizeBodyAssert(row ?? {})}
-                        </Typography.Text>
-                      )
-                    }}
-                  </Form.Item>
-                </div>
-              ))}
-              <Button
-                type="dashed"
-                block
-                icon={<PlusOutlined />}
-                disabled={disabled}
-                onClick={() => add({ path: '', op: 'EXISTS' })}
-              >
-                添加断言
-              </Button>
-            </>
-          )}
-        </Form.List>
+                    添加 OR 组
+                  </Button>
+                </>
+              )}
+            </Form.List>
+          </div>
+        </>
       ) : null}
     </>
   )
@@ -714,23 +877,20 @@ export function buildBodyRule(
   bodyTier?: BodyTier | null,
   bodyMode?: BodyMode | '',
   bodyValue?: string,
-  bodyAsserts?: Array<{ path?: string; op?: JsonAssertOp; value?: string }>,
+  bodyAssertGroups?: Array<Array<AssertRowForm>>,
 ): BodyRule | undefined {
   if (!bodyTier) {
     return undefined
   }
   if (bodyTier === 'path_assert') {
-    const asserts: BodyAssert[] = (bodyAsserts ?? [])
-      .filter((row) => row.path?.trim())
-      .map((row) => {
-        const op = row.op ?? 'EXISTS'
-        const assert: BodyAssert = { path: row.path!.trim(), op }
-        if (needsAssertValueField(op) && row.value !== undefined) {
-          assert.value = row.value
-        }
-        return assert
-      })
-    return { type: 'JSON_ASSERT', asserts }
+    const normalized = normalizeAssertGroups(bodyAssertGroups)
+    if (normalized.length === 0) {
+      return { type: 'JSON_ASSERT', asserts: [] }
+    }
+    if (normalized.length === 1) {
+      return { type: 'JSON_ASSERT', asserts: normalized[0] }
+    }
+    return { type: 'JSON_ASSERT', assertGroups: normalized }
   }
   // whole tier — never emit JSON_ASSERT
   if (!bodyMode) {
@@ -750,17 +910,26 @@ export function bodyRuleToForm(bodyRule?: BodyRule | null): {
   bodyTier?: BodyTier
   bodyMode?: BodyMode | ''
   bodyValue?: string
-  bodyAsserts?: BodyAssert[]
+  bodyAssertGroups?: BodyAssert[][]
 } {
   if (!bodyRule) {
-    return { bodyTier: '', bodyMode: '', bodyValue: undefined, bodyAsserts: undefined }
+    return {
+      bodyTier: '',
+      bodyMode: '',
+      bodyValue: undefined,
+      bodyAssertGroups: undefined,
+    }
   }
   if (bodyRule.type === 'JSON_ASSERT') {
+    const groups =
+      bodyRule.assertGroups != null && bodyRule.assertGroups.length > 0
+        ? bodyRule.assertGroups
+        : [bodyRule.asserts ?? []]
     return {
       bodyTier: 'path_assert',
       bodyMode: '',
       bodyValue: undefined,
-      bodyAsserts: bodyRule.asserts ?? [],
+      bodyAssertGroups: groups,
     }
   }
   if (bodyRule.value === null && bodyRule.type === 'JSON_EQUAL') {

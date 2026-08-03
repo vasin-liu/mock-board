@@ -82,7 +82,9 @@ type BranchFormValues = {
   bodyTier?: BodyTier
   bodyMode?: BodyMode | ''
   bodyValue?: string
-  bodyAsserts?: Array<{ path?: string; op?: import('../api/endpoints').JsonAssertOp; value?: string }>
+  bodyAssertGroups?: Array<
+    Array<{ path?: string; op?: import('../api/endpoints').JsonAssertOp; value?: string }>
+  >
   responseBodyMode?: ResponseBodyMode
   delayMs?: number | null
   faultMode?: FaultMode | null
@@ -234,7 +236,7 @@ function createDefaultBranch(): BranchFormValues {
     headerRules: [],
     bodyTier: '',
     bodyMode: '',
-    bodyAsserts: [],
+    bodyAssertGroups: [],
     responseBodyMode: 'static',
   }
 }
@@ -284,7 +286,7 @@ function branchToForm(branch: ResponseBranch): BranchFormValues {
     bodyTier: bodyForm.bodyTier,
     bodyMode: bodyForm.bodyMode,
     bodyValue: bodyForm.bodyValue,
-    bodyAsserts: bodyForm.bodyAsserts ?? [],
+    bodyAssertGroups: bodyForm.bodyAssertGroups ?? [],
     responseBodyMode: branch.bodyMode ?? 'static',
     delayMs: branch.delayMs ?? undefined,
     faultMode: branch.faultMode ?? undefined,
@@ -324,7 +326,7 @@ function buildBranchPayload(branch: BranchFormValues): ResponseBranch {
       branch.bodyTier,
       branch.bodyMode,
       branch.bodyValue,
-      branch.bodyAsserts,
+      branch.bodyAssertGroups,
     ),
     statusCode: branch.statusCode,
     contentType: branch.contentType,
@@ -547,7 +549,9 @@ export function EndpointDrawer({
         return
       }
       if (branch.bodyTier === 'path_assert') {
-        const hasValidAssert = (branch.bodyAsserts ?? []).some((row) => row.path?.trim())
+        const hasValidAssert = (branch.bodyAssertGroups ?? []).some((group) =>
+          group.some((row) => row.path?.trim()),
+        )
         if (!hasValidAssert) {
           message.error('路径断言模式下至少添加一条有效断言（路径不能为空）')
           return

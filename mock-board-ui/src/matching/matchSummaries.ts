@@ -58,6 +58,26 @@ export function summarizeBodyAssert(row: {
   return `${path} ${verb}`
 }
 
+/** Join assert row summaries within one group with Chinese 且 (D-11). */
+export function summarizeBodyAssertGroup(
+  rows: Array<{ path?: string; op?: JsonAssertOp; value?: string }>,
+): string {
+  if (!rows?.length) {
+    return ''
+  }
+  return rows.map((row) => summarizeBodyAssert(row)).join(' 且 ')
+}
+
+/** Join group summaries with Chinese 或 (D-11). */
+export function summarizeBodyAssertGroups(
+  groups: Array<Array<{ path?: string; op?: JsonAssertOp; value?: string }>>,
+): string {
+  const parts = groups
+    .map((group) => summarizeBodyAssertGroup(group))
+    .filter((s) => s.length > 0)
+  return parts.join(' 或 ')
+}
+
 /**
  * Chinese Query/Header per-row summary (QH-03 / D-07).
  * Blank name → （请填写名称）; EXACT uses 精确 (not Body 等于 / Select 精确值);
