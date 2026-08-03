@@ -34,18 +34,19 @@ blocked: 0
   reason: "User reported: 新增分支设请求头 test=123 精确匹配，试匹配添加 header test=123 后运行报错「试匹配请求失败，请稍后重试」"
   severity: major
   test: 1
-  root_cause: "HeaderMatcher.EXACT called rule.value().equals(value) without null-check. Draft try-match can send headerRules with type=EXACT and value=null (getDraftConfig bypasses Form validate; JSON omits undefined). NPE → HTTP 500 → UI maps to「试匹配请求失败，请稍后重试」。Same pattern in QueryMatcher.EXACT; TryMatchService.lowercaseHeaders Map.copyOf also NPEs on null sample header values."
+  root_cause: "Two NPEs on try-match hit path: (1) HeaderMatcher/QueryMatcher EXACT with null rule value; (2) TryMatchService.resolveBranchName used stream.map(name).findFirst() which NPEs via Optional.of when branch name is null (common for newly added unnamed branches with header rules)."
   artifacts:
     - path: "src/main/java/com/mockboard/engine/matching/HeaderMatcher.java"
       issue: "EXACT NPE when rule.value() is null"
     - path: "src/main/java/com/mockboard/engine/matching/QueryMatcher.java"
       issue: "EXACT NPE when rule.value() is null"
     - path: "src/main/java/com/mockboard/admin/TryMatchService.java"
-      issue: "Map.copyOf rejects null header values"
+      issue: "resolveBranchName NPE on null branch name; Map.copyOf null header values"
     - path: "mock-board-ui/src/components/MatchingRuleFields.tsx"
       issue: "buildHeaderRules/buildQueryRules emitted EXACT/REGEX with undefined value into draft"
   missing:
     - "Null-safe EXACT match (treat null rule value as no-match)"
+    - "resolveBranchName: findFirst then Optional.map(name)"
     - "Skip null sample header values before Map.copyOf"
     - "Filter incomplete EXACT/REGEX rows in buildHeaderRules/buildQueryRules"
   debug_session: ""

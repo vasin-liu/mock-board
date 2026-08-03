@@ -217,10 +217,11 @@ class TryMatchServiceTest {
 
     @Test
     void draftScope_headerExactMatch_returnsHitWithAttribution() {
+        // Unnamed branch (UI default) — resolveBranchName must tolerate null name
         MockConfig.ResponseBranch hit =
                 new MockConfig.ResponseBranch(
                         "hdr",
-                        "带头",
+                        null,
                         true,
                         null,
                         false,
@@ -249,6 +250,7 @@ class TryMatchServiceTest {
 
         assertThat(response.matched()).isTrue();
         assertThat(response.branchId()).isEqualTo("hdr");
+        assertThat(response.branchName()).isNull();
         assertThat(response.defaultBranch()).isFalse();
         assertThat(response.attribution().matchedHeaderRules()).isNotEmpty();
     }

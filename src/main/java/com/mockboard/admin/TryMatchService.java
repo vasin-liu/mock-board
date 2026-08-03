@@ -217,10 +217,11 @@ public class TryMatchService {
         if (config == null || config.responses() == null || branchId == null) {
             return null;
         }
+        // findFirst-then-map: Stream.map(name).findFirst() NPEs when name is null (Optional.of)
         return config.responses().stream()
                 .filter(b -> branchId.equals(b.id()))
-                .map(MockConfig.ResponseBranch::name)
                 .findFirst()
+                .map(MockConfig.ResponseBranch::name)
                 .orElse(null);
     }
 
