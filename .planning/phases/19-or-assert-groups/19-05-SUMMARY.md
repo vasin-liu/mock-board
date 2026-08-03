@@ -111,7 +111,7 @@ Each task was committed atomically:
 1. **Task 1: BodyRuleJsonAssertSerdeTest + ImportExportRoundTripIT assertGroups (D-13)** - `6af6071` (test)
 2. **Task 2: Update docs/imex-compatibility.md operator contract (D-13/D-14)** - `5ad7214` (docs)
 
-**Plan metadata:** `0b12cef` (docs: complete plan)
+**Plan metadata:** `769bc6a` (docs: complete plan)
 
 ## Files Created/Modified
 
