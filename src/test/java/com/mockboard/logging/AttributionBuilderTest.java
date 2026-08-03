@@ -161,6 +161,37 @@ class AttributionBuilderTest {
     }
 
     @Test
+    void buildFlowsGroupedBodyRuleThroughAttributionPayloadWithoutSchemaChange() {
+        var queryRule = QueryMatcher.CompiledQueryRule.from(
+                new MockConfig.QueryRule("tier", QueryMatchType.EXACT, "pro"));
+        var headerRule = HeaderMatcher.CompiledHeaderRule.from(
+                new MockConfig.HeaderRule("X-Trace", HeaderMatchType.PRESENT, null));
+        MockConfig.BodyRule bodyRule =
+                new MockConfig.BodyRule(
+                        BodyMatchType.JSON_ASSERT,
+                        null,
+                        null,
+                        null,
+                        List.of(
+                                List.of(new MockConfig.BodyAssert("$.a", JsonAssertOp.EQ, "\"1\"")),
+                                List.of(new MockConfig.BodyAssert("$.b", JsonAssertOp.EXISTS, null))));
+        IndexedBranch branch =
+                branch("branch-d09", false, List.of(queryRule), List.of(headerRule), bodyRule, "d09-body");
+        IndexedEndpoint endpoint = endpoint("POST", "/api/d09", PathType.EXACT, 0, 5);
+        MatchContext context = new MatchContext(endpoint, branch, Map.of());
+        MatchRequest request =
+                new MatchRequest("POST", "/api/d09", Map.of("tier", List.of("pro")), Map.of(), null);
+
+        AttributionPayload payload = AttributionBuilder.build(context, request);
+
+        assertThat(payload.matchedBodyRule()).contains(" || ");
+        assertThat(payload.matchedQueryRules()).anyMatch(r -> r.contains("query tier"));
+        assertThat(payload.matchedHeaderRules()).anyMatch(r -> r.contains("header X-Trace"));
+        assertThat(payload.matchedQueryRules()).noneMatch(r -> r.contains("||"));
+        assertThat(payload.matchedHeaderRules()).noneMatch(r -> r.contains("||"));
+    }
+
+    @Test
     void defaultBranchLabeledExplicitly() {
         IndexedBranch branch = branch("default", true, List.of(), List.of(), null, "fallback-body");
         IndexedEndpoint endpoint = endpoint("GET", "/health", PathType.EXACT, 0, 5);
