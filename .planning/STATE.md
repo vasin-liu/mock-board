@@ -5,16 +5,16 @@ milestone_name: Matching Studio
 current_phase: 19
 current_phase_name: OR assert groups
 status: verifying
-stopped_at: Phase 19 plans verified
-last_updated: "2026-08-03T09:32:21.883Z"
+stopped_at: Completed 19-01-PLAN.md
+last_updated: "2026-08-03T10:23:20.150Z"
 last_activity: 2026-08-03
 last_activity_desc: Phase 18 complete, transitioned to Phase 19
 progress:
   total_phases: 3
   completed_phases: 2
   total_plans: 14
-  completed_plans: 9
-  percent: 64
+  completed_plans: 10
+  percent: 71
 ---
 
 # Project State
@@ -24,16 +24,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-07-30)
 
 **Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
-**Current focus:** Phase 18 — try-match / dry-run (plans done; verify/UAT)
+**Current focus:** Phase 19 — OR assert groups (Plan 01 complete; Wave 2 validator next)
 
 ## Current Position
 
 Phase: 19 — OR assert groups
-Plan: Not started
-Status: Pending verification
-Last activity: 2026-08-03 — Phase 18 complete, transitioned to Phase 19
+Plan: 01 complete — ready for 19-02 (validator)
+Status: In Progress
+Last activity: 2026-08-03 — Plan 19-01 engine OR-of-AND shipped (OR-01)
 
-Progress: [███░░░░░░░] 33% (1/3 milestone phases complete; Phase 18 awaiting UAT)
+Progress: [███████░░░] 71% (10/14 plans; Phase 19 plan 1/5)
 
 ## Accumulated Context
 
@@ -62,7 +62,7 @@ Phase 17 plan locks (2026-07-30):
 - [Phase 17]: Field ownership split complete (17-02) — MatchingRuleFields under 匹配; Responses/Faults owned; TryMatch Empty stub until plan 03
 - [Phase 17]: In-place Tabs children for Matching/Responses/Faults; FAULT_ALERT references 响应 tab + muted reminder on 响应 — D-04/D-05 LOCKED research — no Response/Fault section modules; Alert continuity after split
 - [Phase 17]: TryMatchPanel sole CREATE with locked 试匹配（不发真实请求） + disabled run CTA — D-08/D-09 Phase 18 mount contract; no try-match API in Phase 17
-- [Phase 18]: TRY-04 partial log seed only (method+path) with mandatory incomplete Alert; no Flyway snapshots (D-09)
+- [Phase 19]: BodyMatcher groups-win OR short-circuit; raw List<List<BodyAssert>> wire shape (19-01)
 
 ### Deferred Items
 
@@ -83,14 +83,14 @@ Phase 17 plan locks (2026-07-30):
 
 ## Next Actions
 
-1. `/gsd-verify-work 18` — conversational UAT for try-match
-2. Then discuss / plan **Phase 19** OR assert groups
+1. Execute **19-02-PLAN.md** — BranchConfigValidator group caps + ProblemDetail pointers (OR-02)
+2. `/gsd-verify-work 19` after all Phase 19 plans complete
 
 ## Session
 
-**Last session:** 2026-08-03T09:32:21.434Z
-**Stopped at:** Phase 19 plans verified
-**Resume file:** .planning/phases/19-or-assert-groups/19-01-PLAN.md
+**Last session:** 2026-08-03T10:23:20.123Z
+**Stopped at:** Completed 19-01-PLAN.md
+**Resume file:** None
 
 ## Performance Metrics
 
@@ -100,3 +100,4 @@ Phase 17 plan locks (2026-07-30):
 | Phase 17 P02 | 10 min | 2 tasks | 1 files |
 | Phase 17 P03 | 37min | 3 tasks | 4 files |
 | Phase 18 P05 | resume session | 2 tasks | 4 files |
+| Phase 19-or-assert-groups P01 | 45min | 3 tasks | 13 files |
