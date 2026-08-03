@@ -23,7 +23,7 @@
 ### OR assert groups (OR)
 
 - [x] **OR-01**: Engine evaluates `JSON_ASSERT` as OR across assert groups and AND within each group; flat `asserts[]` remains a single AND group
-- [ ] **OR-02**: Admin create/update accepts assert groups, validates each group’s asserts (path/op/value rules as v2.1), and returns ProblemDetail pointers into the failing group/index
+- [x] **OR-02**: Admin create/update accepts assert groups, validates each group’s asserts (path/op/value rules as v2.1), and returns ProblemDetail pointers into the failing group/index
 - [ ] **OR-03**: User can edit assert groups in Body MatchingRuleFields (add/remove groups and rows) with Chinese summaries and help copy that states 组内且、组间或
 - [ ] **OR-04**: Call-log attribution summarizes OR groups without implying Query/Header lists became OR
 - [ ] **OR-05**: IMEX round-trips assert groups on schemaVersion 1; documentation states older/unknown shapes must fail loud (not silently strip); automated round-trip coverage exists
@@ -71,7 +71,7 @@ Deferred beyond v2.2.
 | TRY-04 | Phase 18 | Complete |
 | TRY-05 | Phase 18 | Complete |
 | OR-01 | Phase 19 | Complete |
-| OR-02 | Phase 19 | Pending |
+| OR-02 | Phase 19 | Complete |
 | OR-03 | Phase 19 | Pending |
 | OR-04 | Phase 19 | Pending |
 | OR-05 | Phase 19 | Pending |

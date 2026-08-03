@@ -84,8 +84,9 @@ Phase 17 plan locks (2026-07-30):
 
 ## Next Actions
 
-1. Execute **19-02-PLAN.md** — BranchConfigValidator group caps + ProblemDetail pointers (OR-02)
-2. `/gsd-verify-work 19` after all Phase 19 plans complete
+1. Execute **19-03-PLAN.md** — AttributionBuilder OR group summaries (OR-04)
+2. Execute **19-04-PLAN.md** — MatchingRuleFields assert groups UI (OR-03)
+3. `/gsd-verify-work 19` after all Phase 19 plans complete
 
 ## Session
 
