@@ -193,6 +193,14 @@ public final class AttributionBuilder {
             return null;
         }
         if (bodyRule.type() == BodyMatchType.JSON_ASSERT) {
+            List<List<MockConfig.BodyAssert>> groups = bodyRule.assertGroups();
+            if (groups != null && !groups.isEmpty()) {
+                String groupParts =
+                        groups.stream()
+                                .map(AttributionBuilder::summarizeAssertGroup)
+                                .collect(Collectors.joining(" || "));
+                return "body json_assert " + groupParts;
+            }
             List<MockConfig.BodyAssert> asserts = bodyRule.asserts();
             if (asserts == null || asserts.isEmpty()) {
                 return "body json_assert";
@@ -208,6 +216,15 @@ public final class AttributionBuilder {
                 "body %s %s",
                 bodyRule.type().name().toLowerCase(Locale.ROOT),
                 bodyRule.value());
+    }
+
+    private static String summarizeAssertGroup(List<MockConfig.BodyAssert> group) {
+        if (group == null || group.isEmpty()) {
+            return "";
+        }
+        return group.stream()
+                .map(a -> a.path() + " " + a.op().name())
+                .collect(Collectors.joining(" && "));
     }
 
     private static String pathTypeLabel(PathType pathType) {
