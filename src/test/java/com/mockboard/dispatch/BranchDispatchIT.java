@@ -458,6 +458,81 @@ class BranchDispatchIT {
     }
 
     @Test
+    void jsonAssertGroupsOrHitsBranchWhenSecondGroupMatches() {
+        String path = "/ja-groups-or-" + UUID.randomUUID();
+        MockConfig.BodyRule assertRule =
+                new MockConfig.BodyRule(
+                        BodyMatchType.JSON_ASSERT,
+                        null,
+                        null,
+                        null,
+                        List.of(
+                                List.of(new MockConfig.BodyAssert("$.a", JsonAssertOp.EQ, "\"miss\"")),
+                                List.of(
+                                        new MockConfig.BodyAssert("$.b", JsonAssertOp.EXISTS, null),
+                                        new MockConfig.BodyAssert("$.c", JsonAssertOp.NOT_EMPTY, null))));
+        MockConfig.ResponseBranch matchBranch =
+                new MockConfig.ResponseBranch(
+                        UUID.randomUUID().toString(),
+                        null,
+                        true,
+                        null,
+                        false,
+                        null,
+                        null,
+                        assertRule,
+                        200,
+                        "text/plain",
+                        null,
+                        MockConfig.BodyMode.STATIC,
+                        "matched-groups-or",
+                        null,
+                        null,
+                        null,
+                        null);
+        MockConfig.ResponseBranch defaultBranch =
+                new MockConfig.ResponseBranch(
+                        UUID.randomUUID().toString(),
+                        null,
+                        true,
+                        null,
+                        true,
+                        null,
+                        null,
+                        null,
+                        200,
+                        "text/plain",
+                        null,
+                        MockConfig.BodyMode.STATIC,
+                        "default",
+                        null,
+                        null,
+                        null,
+                        null);
+        postEndpointWithBranches("POST", path, List.of(matchBranch, defaultBranch));
+
+        Hit hit =
+                mockClient()
+                        .post()
+                        .uri(path)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .body("{\"b\":1,\"c\":\"x\"}")
+                        .exchange((req, res) -> new Hit(res.getStatusCode(), res.bodyTo(String.class)));
+        assertThat(hit.status().value()).isEqualTo(200);
+        assertThat(hit.body()).isEqualTo("matched-groups-or");
+
+        Hit miss =
+                mockClient()
+                        .post()
+                        .uri(path)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .body("{\"a\":\"miss\",\"b\":1}")
+                        .exchange((req, res) -> new Hit(res.getStatusCode(), res.bodyTo(String.class)));
+        assertThat(miss.status().value()).isEqualTo(200);
+        assertThat(miss.body()).isEqualTo("default");
+    }
+
+    @Test
     void jsonAssertMalformedBodySoftMissNo500() {
         String path = "/ja-soft-" + UUID.randomUUID();
         MockConfig.BodyRule assertRule =
