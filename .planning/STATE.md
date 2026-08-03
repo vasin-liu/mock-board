@@ -2,19 +2,19 @@
 gsd_state_version: 1.0
 milestone: v2.2
 milestone_name: Matching Studio
-current_phase: 18
-status: pending_verification
-stopped_at: Completed 18-05-PLAN.md; Phase 18 plans done — verify next
-last_updated: "2026-08-01T08:00:00.000Z"
-last_activity: 2026-08-01
-last_activity_desc: Phase 18 plans 5/5 complete; awaiting verification/UAT
+current_phase: 19
+current_phase_name: OR assert groups
+status: verifying
+stopped_at: Phase 19 context gathered
+last_updated: "2026-08-03T08:30:41.628Z"
+last_activity: 2026-08-03
+last_activity_desc: Phase 18 complete, transitioned to Phase 19
 progress:
   total_phases: 3
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 9
   completed_plans: 9
-  percent: 33
-current_phase_name: try-match-/-dry-run
+  percent: 67
 ---
 
 # Project State
@@ -28,10 +28,10 @@ See: .planning/PROJECT.md (updated 2026-07-30)
 
 ## Current Position
 
-Phase: 18
-Plan: 5/5 complete
+Phase: 19 — OR assert groups
+Plan: Not started
 Status: Pending verification
-Last activity: 2026-08-01 — Plan 18-05 committed; Vitest 50/50 green
+Last activity: 2026-08-03 — Phase 18 complete, transitioned to Phase 19
 
 Progress: [███░░░░░░░] 33% (1/3 milestone phases complete; Phase 18 awaiting UAT)
 
@@ -88,9 +88,9 @@ Phase 17 plan locks (2026-07-30):
 
 ## Session
 
-**Last session:** 2026-08-01T07:54:01.420Z
-**Stopped at:** Completed 18-05-PLAN.md; Phase 18 plans done — verify next
-**Resume file:** None
+**Last session:** 2026-08-03T08:30:41.615Z
+**Stopped at:** Phase 19 context gathered
+**Resume file:** .planning/phases/19-or-assert-groups/19-CONTEXT.md
 
 ## Performance Metrics
 
