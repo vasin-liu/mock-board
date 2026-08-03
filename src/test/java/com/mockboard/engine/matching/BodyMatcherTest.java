@@ -182,6 +182,73 @@ class BodyMatcherTest {
                 .isFalse();
     }
 
+    // --- JSON_ASSERT OR assertGroups (OR-01 / D-02 / D-06) ---
+
+    @Test
+    void jsonAssertGroupsOrMatchesWhenSecondGroupAndMatches() {
+        var rule = assertGroupsRule(
+                List.of(eq("$.a", "\"miss\"")),
+                List.of(exists("$.b"), notEmpty("$.c")));
+        assertThat(BodyMatcher.matches(rule, snapshot("{\"b\":1,\"c\":\"x\"}", "application/json"), MAPPER))
+                .isTrue();
+    }
+
+    @Test
+    void jsonAssertGroupsOrShortCircuitsOnFirstMatchingGroup() {
+        var rule = assertGroupsRule(
+                List.of(exists("$.hit")),
+                List.of(exists("$.never-evaluated-if-first-wins")));
+        assertThat(BodyMatcher.matches(rule, snapshot("{\"hit\":true}", "application/json"), MAPPER)).isTrue();
+    }
+
+    @Test
+    void jsonAssertGroupsOrFalseWhenAllGroupsFail() {
+        var rule = assertGroupsRule(
+                List.of(eq("$.a", "\"1\"")),
+                List.of(eq("$.b", "\"2\"")));
+        assertThat(BodyMatcher.matches(rule, snapshot("{\"a\":\"x\",\"b\":\"y\"}", "application/json"), MAPPER))
+                .isFalse();
+    }
+
+    @Test
+    void jsonAssertGroupsWinIgnoresFlatAsserts() {
+        var rule = new MockConfig.BodyRule(
+                BodyMatchType.JSON_ASSERT,
+                null,
+                null,
+                List.of(eq("$.flat", "\"only-if-groups-absent\"")),
+                List.of(
+                        List.of(exists("$.grouped")),
+                        List.of(exists("$.other"))));
+        assertThat(BodyMatcher.matches(rule, snapshot("{\"grouped\":true}", "application/json"), MAPPER)).isTrue();
+        assertThat(BodyMatcher.matches(rule, snapshot("{\"flat\":\"only-if-groups-absent\"}", "application/json"), MAPPER))
+                .isFalse();
+    }
+
+    @Test
+    void jsonAssertGroupsAbsentUsesFlatAssertsAndBehaviorUnchanged() {
+        var rule = assertRule(exists("$.legacy"));
+        assertThat(BodyMatcher.matches(rule, snapshot("{\"legacy\":1}", "application/json"), MAPPER)).isTrue();
+        assertThat(BodyMatcher.matches(rule, snapshot("{}", "application/json"), MAPPER)).isFalse();
+    }
+
+    @Test
+    void jsonAssertGroupsSoftMissOnNonJsonBody() {
+        var rule = assertGroupsRule(List.of(exists("$.a")));
+        assertThat(BodyMatcher.matches(rule, snapshot("not-json", "text/plain"), MAPPER)).isFalse();
+        assertThatCode(() -> BodyMatcher.matches(rule, snapshot("not-json", "text/plain"), MAPPER))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    void jsonAssertGroupsEmptyInnerGroupFailsAndOrContinues() {
+        var rule = assertGroupsRule(
+                List.of(),
+                List.of(exists("$.ok")));
+        assertThat(BodyMatcher.matches(rule, snapshot("{\"ok\":1}", "application/json"), MAPPER)).isTrue();
+        assertThat(BodyMatcher.matches(rule, snapshot("{}", "application/json"), MAPPER)).isFalse();
+    }
+
     // --- Soft miss (ASSERT-03 / D-09) ---
 
     @Test
@@ -224,6 +291,10 @@ class BodyMatcherTest {
 
     private static MockConfig.BodyRule assertRule(MockConfig.BodyAssert... asserts) {
         return new MockConfig.BodyRule(BodyMatchType.JSON_ASSERT, null, null, List.of(asserts), null);
+    }
+
+    private static MockConfig.BodyRule assertGroupsRule(List<MockConfig.BodyAssert>... groups) {
+        return new MockConfig.BodyRule(BodyMatchType.JSON_ASSERT, null, null, null, List.of(groups));
     }
 
     private static MockConfig.BodyAssert exists(String path) {
