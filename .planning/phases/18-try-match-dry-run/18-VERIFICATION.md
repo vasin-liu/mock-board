@@ -1,8 +1,8 @@
 ---
 phase: 18-try-match-dry-run
-verified: "2026-08-01T08:15:00Z"
-status: human_needed
-score: 10/10 must-haves verified (automated); 1 human visual item pending
+verified: "2026-08-03T08:15:00Z"
+status: passed
+score: 10/10 must-haves verified; human UAT passed after NPE gap fixes
 behavior_unverified: 0
 overrides_applied: 0
 ---
@@ -72,12 +72,14 @@ overrides_applied: 0
 
 | # | Item | Why human | Instructions |
 |---|------|-----------|--------------|
-| 1 | Visual density of paste form in 试匹配 tab | Pure layout (18-VALIDATION) | Open edit drawer → 试匹配 → confirm sample editors feel scannable vs Matching tab; not sparse Empty-shell |
+| 1 | Visual density + try-match header EXACT flow | Layout + functional UAT | Open edit drawer → 试匹配; also branch header EXACT + sample header |
+
+**Result:** passed (2026-08-03). Initial failure (NPE on EXACT null value + null branch name) fixed and retested — user confirmed pass.
 
 ## Gaps
 
-None for automation. Human visual item pending UAT.
+None open. Prior try-match header NPE gap resolved (HeaderMatcher/QueryMatcher EXACT, resolveBranchName, buildHeaderRules).
 
 ## Next Action
 
-`/gsd-verify-work 18` — complete the one human layout check, then mark phase complete.
+Phase 18 verification complete — proceed to Phase 19 (OR assert groups).
