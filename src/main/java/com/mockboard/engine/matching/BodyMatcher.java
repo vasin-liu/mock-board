@@ -100,10 +100,28 @@ public final class BodyMatcher {
     }
 
     /**
-     * AND-fold over {@link MockConfig.BodyAssert} rows (D-04..D-09 / ASSERT-01, ASSERT-03).
-     * Soft-miss on empty asserts, non-JSON, bad path, type mismatch, or regex compile failure.
+     * OR across assert groups (AND within group) when assertGroups is non-empty (D-02/D-06);
+     * otherwise AND-fold over flat asserts (v2.1 compat).
      */
     private static boolean jsonAssert(MockConfig.BodyRule rule, BodySnapshot snapshot, ObjectMapper objectMapper) {
+        List<List<MockConfig.BodyAssert>> groups = rule.assertGroups();
+        if (groups != null && !groups.isEmpty()) {
+            try {
+                objectMapper.readTree(snapshot.decodedText());
+                for (List<MockConfig.BodyAssert> group : groups) {
+                    if (group == null || group.isEmpty()) {
+                        continue;
+                    }
+                    if (andGroup(group, snapshot.decodedText(), objectMapper)) {
+                        return true;
+                    }
+                }
+                return false;
+            } catch (JacksonException | JsonPathException | IllegalArgumentException ex) {
+                return false;
+            }
+        }
+
         List<MockConfig.BodyAssert> asserts = rule.asserts();
         if (asserts == null || asserts.isEmpty()) {
             return false;
@@ -121,6 +139,16 @@ public final class BodyMatcher {
             // PatternSyntaxException extends IllegalArgumentException — covered here (T-13-03)
             return false;
         }
+    }
+
+    private static boolean andGroup(
+            List<MockConfig.BodyAssert> group, String body, ObjectMapper objectMapper) {
+        for (MockConfig.BodyAssert row : group) {
+            if (!evalOne(row, body, objectMapper)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static boolean evalOne(MockConfig.BodyAssert assertRow, String body, ObjectMapper objectMapper) {
