@@ -345,6 +345,82 @@ class BranchConfigValidatorTest {
                 .doesNotThrowAnyException();
     }
 
+    @Test
+    void groupedBlankPathUsesNestedPointerGolden() {
+        MockConfig.BodyRule rule =
+                groupedRule(
+                        null,
+                        List.of(
+                                List.of(
+                                        new MockConfig.BodyAssert("$.ok", JsonAssertOp.EXISTS, null)),
+                                List.of(new MockConfig.BodyAssert("  ", JsonAssertOp.EMPTY, null))));
+
+        assertThatThrownBy(() -> validator.validate(List.of(defaultBranch(rule))))
+                .isInstanceOf(ImportValidationException.class)
+                .satisfies(
+                        ex -> {
+                            ImportValidationException ive = (ImportValidationException) ex;
+                            assertThat(ive.getErrors())
+                                    .anySatisfy(
+                                            e ->
+                                                    assertThat(e.path())
+                                                            .isEqualTo(
+                                                                    "responses[0].bodyRule.assertGroups[1][0].path"));
+                        });
+    }
+
+    @Test
+    void groupedNullOpAndMissingValueUseNestedPointers() {
+        MockConfig.BodyRule rule =
+                groupedRule(
+                        null,
+                        List.of(
+                                List.of(
+                                        new MockConfig.BodyAssert("$.ok", JsonAssertOp.EXISTS, null)),
+                                List.of(
+                                        new MockConfig.BodyAssert("$.x", null, null),
+                                        new MockConfig.BodyAssert("$.eq", JsonAssertOp.EQ, null))));
+
+        assertThatThrownBy(() -> validator.validate(List.of(defaultBranch(rule))))
+                .isInstanceOf(ImportValidationException.class)
+                .satisfies(
+                        ex -> {
+                            ImportValidationException ive = (ImportValidationException) ex;
+                            List<String> paths =
+                                    ive.getErrors().stream()
+                                            .map(ImportValidationException.ErrorEntry::path)
+                                            .toList();
+                            assertThat(paths)
+                                    .contains(
+                                            "responses[0].bodyRule.assertGroups[1][0].op",
+                                            "responses[0].bodyRule.assertGroups[1][1].value");
+                        });
+    }
+
+    @Test
+    void flatAssertsPointerRegressionStillPasses() {
+        MockConfig.BodyRule rule =
+                new MockConfig.BodyRule(
+                        BodyMatchType.JSON_ASSERT,
+                        null,
+                        null,
+                        List.of(new MockConfig.BodyAssert("  ", JsonAssertOp.EXISTS, null)),
+                        null);
+
+        assertThatThrownBy(() -> validator.validate(List.of(defaultBranch(rule))))
+                .isInstanceOf(ImportValidationException.class)
+                .satisfies(
+                        ex -> {
+                            ImportValidationException ive = (ImportValidationException) ex;
+                            assertThat(ive.getErrors())
+                                    .anySatisfy(
+                                            e ->
+                                                    assertThat(e.path())
+                                                            .isEqualTo(
+                                                                    "responses[0].bodyRule.asserts[0].path"));
+                        });
+    }
+
     private static MockConfig.BodyRule groupedRule(
             List<MockConfig.BodyAssert> flatAsserts,
             List<List<MockConfig.BodyAssert>> assertGroups) {
