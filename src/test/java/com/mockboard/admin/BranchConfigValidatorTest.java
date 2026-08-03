@@ -215,6 +215,143 @@ class BranchConfigValidatorTest {
                 .hasMessageContaining("At least one response branch");
     }
 
+    @Test
+    void groupsWinIgnoresInvalidFlatAsserts() {
+        MockConfig.BodyRule rule =
+                groupedRule(
+                        List.of(new MockConfig.BodyAssert("  ", JsonAssertOp.EQ, null)),
+                        List.of(
+                                List.of(
+                                        new MockConfig.BodyAssert("$.a", JsonAssertOp.EXISTS, null)),
+                                List.of(
+                                        new MockConfig.BodyAssert("$.b", JsonAssertOp.EXISTS, null))));
+
+        assertThatCode(() -> validator.validate(List.of(defaultBranch(rule))))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    void groupsWinFailsOnGroupErrorsOnly() {
+        MockConfig.BodyRule rule =
+                groupedRule(
+                        List.of(new MockConfig.BodyAssert("  ", JsonAssertOp.EQ, null)),
+                        List.of(
+                                List.of(
+                                        new MockConfig.BodyAssert("$.ok", JsonAssertOp.EXISTS, null)),
+                                List.of(new MockConfig.BodyAssert("  ", JsonAssertOp.EMPTY, null))));
+
+        assertThatThrownBy(() -> validator.validate(List.of(defaultBranch(rule))))
+                .isInstanceOf(ImportValidationException.class)
+                .satisfies(
+                        ex -> {
+                            ImportValidationException ive = (ImportValidationException) ex;
+                            List<String> paths =
+                                    ive.getErrors().stream()
+                                            .map(ImportValidationException.ErrorEntry::path)
+                                            .toList();
+                            assertThat(paths)
+                                    .contains("responses[0].bodyRule.assertGroups[1][0].path");
+                            assertThat(paths).noneMatch(p -> p.contains(".asserts["));
+                        });
+    }
+
+    @Test
+    void emptyInnerGroupRejected() {
+        MockConfig.BodyRule rule =
+                groupedRule(
+                        null,
+                        List.of(
+                                List.of(
+                                        new MockConfig.BodyAssert("$.a", JsonAssertOp.EXISTS, null)),
+                                List.of()));
+
+        assertThatThrownBy(() -> validator.validate(List.of(defaultBranch(rule))))
+                .isInstanceOf(ImportValidationException.class)
+                .satisfies(
+                        ex -> {
+                            ImportValidationException ive = (ImportValidationException) ex;
+                            assertThat(ive.getErrors())
+                                    .anySatisfy(
+                                            e ->
+                                                    assertThat(e.path())
+                                                            .isEqualTo(
+                                                                    "responses[0].bodyRule.assertGroups"));
+                        });
+    }
+
+    @Test
+    void moreThan8GroupsRejected() {
+        List<List<MockConfig.BodyAssert>> groups = new ArrayList<>();
+        for (int i = 0; i < 9; i++) {
+            groups.add(
+                    List.of(new MockConfig.BodyAssert("$.a" + i, JsonAssertOp.EXISTS, null)));
+        }
+        MockConfig.BodyRule rule = groupedRule(null, groups);
+
+        assertThatThrownBy(() -> validator.validate(List.of(defaultBranch(rule))))
+                .isInstanceOf(ImportValidationException.class)
+                .satisfies(
+                        ex -> {
+                            ImportValidationException ive = (ImportValidationException) ex;
+                            assertThat(ive.getErrors())
+                                    .anySatisfy(
+                                            e ->
+                                                    assertThat(e.path())
+                                                            .isEqualTo(
+                                                                    "responses[0].bodyRule.assertGroups"));
+                        });
+    }
+
+    @Test
+    void moreThan32TotalRowsAcrossGroupsRejected() {
+        List<List<MockConfig.BodyAssert>> groups = new ArrayList<>();
+        for (int g = 0; g < 8; g++) {
+            List<MockConfig.BodyAssert> rows = new ArrayList<>();
+            int rowCount = g < 7 ? 4 : 5;
+            for (int j = 0; j < rowCount; j++) {
+                rows.add(new MockConfig.BodyAssert("$.g" + g + "r" + j, JsonAssertOp.EXISTS, null));
+            }
+            groups.add(rows);
+        }
+        MockConfig.BodyRule rule = groupedRule(null, groups);
+
+        assertThatThrownBy(() -> validator.validate(List.of(defaultBranch(rule))))
+                .isInstanceOf(ImportValidationException.class)
+                .satisfies(
+                        ex -> {
+                            ImportValidationException ive = (ImportValidationException) ex;
+                            assertThat(ive.getErrors())
+                                    .anySatisfy(
+                                            e ->
+                                                    assertThat(e.path())
+                                                            .isEqualTo(
+                                                                    "responses[0].bodyRule.assertGroups"));
+                        });
+    }
+
+    @Test
+    void validGroupedAssertsPass() {
+        MockConfig.BodyRule rule =
+                groupedRule(
+                        null,
+                        List.of(
+                                List.of(
+                                        new MockConfig.BodyAssert("$.a", JsonAssertOp.EQ, "\"1\""),
+                                        new MockConfig.BodyAssert("$.b", JsonAssertOp.EXISTS, null)),
+                                List.of(
+                                        new MockConfig.BodyAssert("$.c", JsonAssertOp.NOT_EMPTY, null))));
+
+        assertThatCode(() -> validator.validate(List.of(defaultBranch(rule))))
+                .doesNotThrowAnyException();
+    }
+
+    private static MockConfig.BodyRule groupedRule(
+            List<MockConfig.BodyAssert> flatAsserts,
+            List<List<MockConfig.BodyAssert>> assertGroups) {
+        return new MockConfig.BodyRule(
+                BodyMatchType.JSON_ASSERT, null, null, flatAsserts, assertGroups);
+    }
+
     private static MockConfig.ResponseBranch defaultBranch(MockConfig.BodyRule bodyRule) {
         return new MockConfig.ResponseBranch(
                 "b1",
