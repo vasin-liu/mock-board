@@ -58,7 +58,7 @@ Phase artifacts: [milestones/v2.1-phases/](milestones/v2.1-phases/)
 ### v2.2 Matching Studio (Phases 17–19)
 
 - [x] **Phase 17: Matching Studio Drawer IA** - Reorganize EndpointDrawer into scannable Matching / Responses / Faults with Try-match panel shell (completed 2026-07-31)
-- [ ] **Phase 18: Try-match / dry-run** - Paste or log-seed evaluate-only try-match with hit branch + attribution (plans 5/5 done; pending UAT)
+- [x] **Phase 18: Try-match / dry-run** - Paste or log-seed evaluate-only try-match with hit branch + attribution (plans 5/5 done; pending UAT) (completed 2026-08-03)
 - [ ] **Phase 19: OR assert groups** - Engine/API/UI OR-of-AND for JSON_ASSERT plus attribution and IMEX
 
 ## Phase Details
@@ -145,8 +145,24 @@ Plans:
   4. Call-log attribution summarizes OR groups without implying Query/Header lists became OR
   5. IMEX round-trips assert groups on schemaVersion 1; documentation states older/unknown shapes must fail loud; automated round-trip coverage exists
 
-**Plans**: TBD
-**UI hint**: yes
+**Plans**: 5 plans
+Plans:
+**Wave 1**
+
+- [ ] 19-01-PLAN.md — BodyRule assertGroups + BodyMatcher OR-of-AND (OR-01 / D-01/D-02/D-06)
+
+**Wave 2** *(blocked on Wave 1)*
+
+- [ ] 19-02-PLAN.md — BranchConfigValidator group caps + ProblemDetail pointers (OR-02 / D-04/D-05)
+
+**Wave 3** *(blocked on Wave 2 for UI; 03 parallel with 04 after Wave 1)*
+
+- [ ] 19-03-PLAN.md — AttributionBuilder OR group summaries (OR-04 / D-08/D-09)
+- [ ] 19-04-PLAN.md — MatchingRuleFields assert groups UI + help/summaries (OR-03 / D-03/D-10/D-11)
+
+**Wave 4** *(blocked on Wave 2)*
+
+- [ ] 19-05-PLAN.md — IMEX assertGroups round-trip + fail-loud docs (OR-05 / D-13)
 
 ## Progress
 
@@ -165,8 +181,8 @@ Plans:
 | 15. Query/Header MatchingRuleFields Polish | v2.1 | 4/4 | Complete | 2026-07-30 |
 | 16. Compatibility + Verification Closeout | v2.1 | 4/4 | Complete | 2026-07-30 |
 | 17. Matching Studio Drawer IA | v2.2 | 4/4 | Complete    | 2026-07-31 |
-| 18. Try-match / dry-run | v2.2 | 5/5 | Pending UAT | - |
-| 19. OR assert groups | v2.2 | 0/? | Not started | - |
+| 18. Try-match / dry-run | v2.2 | 5/5 | Complete    | 2026-08-03 |
+| 19. OR assert groups | v2.2 | 0/5 | Not started | - |
 
 ## Coverage
 
@@ -189,4 +205,4 @@ Plans:
 **Mapped:** 13/13 ✓ — Phase 20 closeout not needed (coverage complete in 17–19)
 
 ---
-*Last updated: 2026-07-31 — Phase 18 planned (5 plans, waves 1–5)*
+*Last updated: 2026-08-03 — Phase 19 planned (5 plans, waves 1–4)*
