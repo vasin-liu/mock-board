@@ -25,7 +25,8 @@ class BodyRuleJsonAssertSerdeTest {
                 null,
                 List.of(
                         new MockConfig.BodyAssert("$.items", JsonAssertOp.EMPTY, null),
-                        new MockConfig.BodyAssert("$.user.id", JsonAssertOp.EQ, "\"u1\"")), null);
+                        new MockConfig.BodyAssert("$.user.id", JsonAssertOp.EQ, "\"u1\"")),
+                null);
 
         String json = MAPPER.writeValueAsString(rule);
         MockConfig.BodyRule restored = MAPPER.readValue(json, MockConfig.BodyRule.class);
@@ -33,6 +34,7 @@ class BodyRuleJsonAssertSerdeTest {
         assertThat(restored.type()).isEqualTo(BodyMatchType.JSON_ASSERT);
         assertThat(restored.value()).isNull();
         assertThat(restored.semanticMode()).isNull();
+        assertThat(restored.assertGroups()).isNull();
         assertThat(restored.asserts()).hasSize(2);
         assertThat(restored.asserts().get(0).path()).isEqualTo("$.items");
         assertThat(restored.asserts().get(0).op()).isEqualTo(JsonAssertOp.EMPTY);
@@ -40,6 +42,44 @@ class BodyRuleJsonAssertSerdeTest {
         assertThat(restored.asserts().get(1).path()).isEqualTo("$.user.id");
         assertThat(restored.asserts().get(1).op()).isEqualTo(JsonAssertOp.EQ);
         assertThat(restored.asserts().get(1).value()).isEqualTo("\"u1\"");
+    }
+
+    /** OR-05 / D-01 / D-13: multi-group assertGroups wire shape round-trips on schemaVersion 1 packages. */
+    @Test
+    void jsonAssertGroupsRoundTripsFromD01Example() throws Exception {
+        String d01 =
+                """
+                {
+                  "type": "JSON_ASSERT",
+                  "assertGroups": [
+                    [{ "path": "$.a", "op": "EQ", "value": "\\"1\\"" }],
+                    [
+                      { "path": "$.b", "op": "EXISTS" },
+                      { "path": "$.c", "op": "NOT_EMPTY" }
+                    ]
+                  ]
+                }
+                """;
+
+        MockConfig.BodyRule restored = MAPPER.readValue(d01, MockConfig.BodyRule.class);
+
+        assertThat(restored.type()).isEqualTo(BodyMatchType.JSON_ASSERT);
+        assertThat(restored.asserts()).isNull();
+        assertThat(restored.assertGroups()).hasSize(2);
+        assertThat(restored.assertGroups().get(0)).hasSize(1);
+        assertThat(restored.assertGroups().get(0).get(0).path()).isEqualTo("$.a");
+        assertThat(restored.assertGroups().get(0).get(0).op()).isEqualTo(JsonAssertOp.EQ);
+        assertThat(restored.assertGroups().get(0).get(0).value()).isEqualTo("\"1\"");
+        assertThat(restored.assertGroups().get(1)).hasSize(2);
+        assertThat(restored.assertGroups().get(1).get(0).path()).isEqualTo("$.b");
+        assertThat(restored.assertGroups().get(1).get(0).op()).isEqualTo(JsonAssertOp.EXISTS);
+        assertThat(restored.assertGroups().get(1).get(1).path()).isEqualTo("$.c");
+        assertThat(restored.assertGroups().get(1).get(1).op()).isEqualTo(JsonAssertOp.NOT_EMPTY);
+
+        MockConfig.BodyRule reserialized =
+                MAPPER.readValue(MAPPER.writeValueAsString(restored), MockConfig.BodyRule.class);
+        assertThat(reserialized.assertGroups()).isEqualTo(restored.assertGroups());
+        assertThat(reserialized.type()).isEqualTo(BodyMatchType.JSON_ASSERT);
     }
 
     @Test

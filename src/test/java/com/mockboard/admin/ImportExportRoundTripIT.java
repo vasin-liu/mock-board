@@ -399,6 +399,246 @@ class ImportExportRoundTripIT {
         assertThat(live.body()).isEqualTo(matchBody);
     }
 
+    /**
+     * OR-05 / D-13: assertGroups survives export → REPLACE wipe → import on schemaVersion 1 and
+     * live mock-plane OR dispatch hits when the second group matches.
+     */
+    @Test
+    void jsonAssertGroupsRoundTrip() {
+        String assertPath = "/imex-ag-" + UUID.randomUUID();
+        String matchBody = "imex-groups-or-hit";
+
+        MockConfig.BodyRule assertRule =
+                new MockConfig.BodyRule(
+                        BodyMatchType.JSON_ASSERT,
+                        null,
+                        null,
+                        null,
+                        List.of(
+                                List.of(new MockConfig.BodyAssert("$.a", JsonAssertOp.EQ, "\"miss\"")),
+                                List.of(
+                                        new MockConfig.BodyAssert("$.b", JsonAssertOp.EXISTS, null),
+                                        new MockConfig.BodyAssert("$.c", JsonAssertOp.NOT_EMPTY, null))));
+        MockConfig.ResponseBranch matchBranch =
+                new MockConfig.ResponseBranch(
+                        UUID.randomUUID().toString(),
+                        "match",
+                        true,
+                        null,
+                        false,
+                        null,
+                        null,
+                        assertRule,
+                        200,
+                        "text/plain",
+                        null,
+                        MockConfig.BodyMode.STATIC,
+                        matchBody,
+                        null,
+                        null,
+                        null,
+                        null);
+        MockConfig.ResponseBranch defaultBranch =
+                new MockConfig.ResponseBranch(
+                        UUID.randomUUID().toString(),
+                        "default",
+                        true,
+                        null,
+                        true,
+                        null,
+                        null,
+                        null,
+                        200,
+                        "text/plain",
+                        null,
+                        MockConfig.BodyMode.STATIC,
+                        "default",
+                        null,
+                        null,
+                        null,
+                        null);
+        MockConfig assertConfig =
+                new MockConfig("imex-json-assert-groups", List.of(matchBranch, defaultBranch), null, null, null, null, null);
+
+        ResponseEntity<MockEndpointCreateResponse> created =
+                adminClient()
+                        .post()
+                        .uri(endpointsBase())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(new CreateMockEndpointRequest("POST", assertPath, assertConfig, 5, true))
+                        .retrieve()
+                        .toEntity(MockEndpointCreateResponse.class);
+        assertThat(created.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(created.getBody()).isNotNull();
+        UUID endpointId = created.getBody().endpoint().id();
+
+        ResponseEntity<Map<String, Object>> exported =
+                client.post()
+                        .uri(imexBase() + "/export")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(
+                                Map.of(
+                                        "endpointIds",
+                                        List.of(endpointId.toString()),
+                                        "includeSettings",
+                                        false))
+                        .retrieve()
+                        .toEntity(JSON_MAP);
+        assertThat(exported.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(exported.getBody()).isNotNull();
+        assertThat(exported.getBody().get("schemaVersion")).isEqualTo(1);
+
+        Map<String, Object> emptyPackage = new HashMap<>();
+        emptyPackage.put("schemaVersion", 1);
+        emptyPackage.put("exportedAt", "2026-07-23T12:00:00Z");
+        emptyPackage.put("endpoints", List.of());
+
+        ResponseEntity<Map<String, Object>> wiped =
+                client.post()
+                        .uri(imexBase() + "/import")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(
+                                Map.of(
+                                        "document",
+                                        emptyPackage,
+                                        "strategy",
+                                        "REPLACE",
+                                        "importSettings",
+                                        false,
+                                        "resolutions",
+                                        List.of()))
+                        .retrieve()
+                        .toEntity(JSON_MAP);
+        assertThat(wiped.getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        ResponseEntity<Map<String, Object>> imported =
+                client.post()
+                        .uri(imexBase() + "/import")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(
+                                Map.of(
+                                        "document",
+                                        exported.getBody(),
+                                        "strategy",
+                                        "REPLACE",
+                                        "importSettings",
+                                        false,
+                                        "resolutions",
+                                        List.of()))
+                        .retrieve()
+                        .toEntity(JSON_MAP);
+        assertThat(imported.getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        ResponseEntity<MockEndpointResponse> got =
+                adminClient()
+                        .get()
+                        .uri(endpointsBase() + "/" + endpointId)
+                        .retrieve()
+                        .toEntity(MockEndpointResponse.class);
+        assertThat(got.getBody()).isNotNull();
+        MockConfig.BodyRule restored =
+                got.getBody().config().responses().stream()
+                        .filter(b -> !b.isDefault())
+                        .findFirst()
+                        .orElseThrow()
+                        .bodyRule();
+        assertThat(restored.type()).isEqualTo(BodyMatchType.JSON_ASSERT);
+        assertThat(restored.asserts()).isNull();
+        assertThat(restored.assertGroups()).hasSize(2);
+        assertThat(restored.assertGroups().get(0).get(0).path()).isEqualTo("$.a");
+        assertThat(restored.assertGroups().get(1)).hasSize(2);
+        assertThat(restored.assertGroups().get(1).get(0).path()).isEqualTo("$.b");
+        assertThat(restored.assertGroups().get(1).get(1).op()).isEqualTo(JsonAssertOp.NOT_EMPTY);
+
+        Hit live =
+                mockClient()
+                        .post()
+                        .uri(assertPath)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"b\":1,\"c\":\"x\"}")
+                        .exchange(
+                                (req, res) ->
+                                        new Hit(
+                                                res.getStatusCode(),
+                                                res.getHeaders().getFirst("Content-Type"),
+                                                res.bodyTo(String.class)));
+        assertThat(live.status().value()).isEqualTo(200);
+        assertThat(live.body()).isEqualTo(matchBody);
+    }
+
+    /** OR-05 / D-13 / T-19-04: malformed assertGroups (empty inner group) fails import fail-loud. */
+    @Test
+    void jsonAssertGroupsEmptyInnerGroupFailsImport() {
+        String path = "/imex-ag-bad-" + UUID.randomUUID();
+        String documentJson =
+                """
+                {
+                  "schemaVersion": 1,
+                  "exportedAt": "2026-08-03T12:00:00Z",
+                  "endpoints": [
+                    {
+                      "id": "%s",
+                      "method": "POST",
+                      "path": "%s",
+                      "priority": 5,
+                      "enabled": true,
+                      "config": {
+                        "description": "empty inner assert group",
+                        "responses": [
+                          {
+                            "id": "branch-match",
+                            "name": "match",
+                            "enabled": true,
+                            "isDefault": false,
+                            "statusCode": 200,
+                            "contentType": "text/plain",
+                            "bodyMode": "static",
+                            "body": "matched",
+                            "bodyRule": {
+                              "type": "JSON_ASSERT",
+                              "assertGroups": [
+                                [{ "path": "$.a", "op": "EXISTS" }],
+                                []
+                              ]
+                            }
+                          },
+                          {
+                            "id": "branch-default",
+                            "name": "default",
+                            "enabled": true,
+                            "isDefault": true,
+                            "statusCode": 200,
+                            "contentType": "text/plain",
+                            "bodyMode": "static",
+                            "body": "default"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+                """
+                        .formatted(UUID.randomUUID(), path);
+
+        ResponseEntity<Map<String, Object>> response =
+                client.post()
+                        .uri(imexBase() + "/import")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .accept(org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON)
+                        .body(
+                                "{\"document\":"
+                                        + documentJson
+                                        + ",\"strategy\":\"REPLACE\",\"importSettings\":false,\"resolutions\":[]}")
+                        .exchange(
+                                (req, res) ->
+                                        ResponseEntity.status(res.getStatusCode())
+                                                .body(res.bodyTo(JSON_MAP)));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().get("code")).isEqualTo("IMEX_VALIDATION");
+    }
+
     private Hit mockHit(String path) {
         return mockClient()
                 .get()
