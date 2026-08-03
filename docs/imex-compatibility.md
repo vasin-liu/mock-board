@@ -12,9 +12,31 @@ Config packages stay on **schemaVersion 1**. New body-match fields are additive.
 |------|----------|
 | Package version | Remains `schemaVersion: 1` (`ConfigPackageDocument.CURRENT_SCHEMA_VERSION`). No bump for this feature. |
 | New body type | `JSON_ASSERT` is an additive `BodyMatchType` on nested `BodyRule`. |
-| Assert rows | `asserts[]` (path / op / optional value) is additive on `BodyRule`. |
+| Assert rows | `asserts[]` (path / op / optional value) is additive on `BodyRule` for flat AND semantics. |
+| Assert groups | `assertGroups[][]` (nested on `BodyRule` when `type=JSON_ASSERT`) is additive for OR-across-groups / AND-within-group semantics. When non-empty, groups take precedence over flat `asserts[]` (same as engine and save-time validator). |
 
 Packages that only use historical types (including `JSON_PATH`) continue to validate on schemaVersion 1 unchanged.
+
+## assertGroups operator contract (current runtime)
+
+This runtime **validates** `assertGroups` on import (via `BranchConfigValidator`, same path as admin create/update):
+
+- Rejects empty `assertGroups` lists, empty inner groups, blank paths, invalid ops, and cap violations (max **8** groups, **32** total assert rows).
+- Surfaces failures as HTTP **400** ProblemDetail with `code: IMEX_VALIDATION` and nested paths such as `responses[0].bodyRule.assertGroups[1][0].path`.
+- Does **not** silently accept malformed group shapes.
+
+Round-trip expectation: export → import preserves `type: JSON_ASSERT` plus either flat `asserts[]` **or** multi-group `assertGroups` (not both for multi-group saves).
+
+## Pre-OR runtime hazard
+
+**Do not** import packages that rely on `assertGroups` into runtimes **without** OR-group support (pre–Phase 19 / v2.1 flat-AND only).
+
+| Risk | Mechanism |
+|------|-----------|
+| Silent semantic downgrade | `MockConfig` uses `@JsonIgnoreProperties(ignoreUnknown = true)` for forward-compatible nested keys. A pre-OR runtime may **ignore** the unknown `assertGroups` property while keeping `type: JSON_ASSERT`. |
+| Unsafe AND semantics | Without groups, the endpoint may match on flat `asserts[]` only (often absent on multi-group packages) or soft-miss — OR intent is lost without a visible import error. |
+
+This is an **operator contract** (same risk class as other additive nested fields): deploy OR-capable runtimes before sharing multi-group packages. Flat `asserts[]`-only packages remain safe on older runtimes that understand `JSON_ASSERT`.
 
 ## Older runtimes
 
@@ -36,13 +58,13 @@ Do **not** enable “read unknown enum as null” or strip-on-unknown for body m
 
 ## Round-trip expectation
 
-Current runtimes that understand `JSON_ASSERT` must round-trip type + `asserts[]` unchanged through export → import.
+Current runtimes that understand `JSON_ASSERT` must round-trip type + flat `asserts[]` **and** multi-group `assertGroups` unchanged through export → import (schemaVersion **1**).
 
 Historical `JSON_PATH` rows continue to round-trip **without** forced rewrite to `JSON_ASSERT` / `NOT_EMPTY`.
 
 ## OpenAPI import
 
-This milestone does **not** require OpenAPI import to emit `JSON_ASSERT` drafts (MATCH-F05 deferred). OpenAPI → draft behavior stays as before.
+This milestone does **not** require OpenAPI import to emit `JSON_ASSERT` or `assertGroups` drafts (**MATCH-F05 deferred**). OpenAPI → draft behavior stays as before — no JSON_ASSERT body rules are synthesized from OAS documents.
 
 ## Operator UI
 
