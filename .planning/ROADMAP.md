@@ -145,7 +145,7 @@ Plans:
   4. Call-log attribution summarizes OR groups without implying Query/Header lists became OR
   5. IMEX round-trips assert groups on schemaVersion 1; documentation states older/unknown shapes must fail loud; automated round-trip coverage exists
 
-**Plans**: 2/5 plans executed
+**Plans**: 3/5 plans executed
 Plans:
 **Wave 1**
 
@@ -157,7 +157,7 @@ Plans:
 
 **Wave 3** *(blocked on Wave 2 for UI; 03 parallel with 04 after Wave 1)*
 
-- [ ] 19-03-PLAN.md — AttributionBuilder OR group summaries (OR-04 / D-08/D-09)
+- [x] 19-03-PLAN.md — AttributionBuilder OR group summaries (OR-04 / D-08/D-09)
 - [ ] 19-04-PLAN.md — MatchingRuleFields assert groups UI + help/summaries (OR-03 / D-03/D-10/D-11)
 
 **Wave 4** *(blocked on Wave 2)*
@@ -182,7 +182,7 @@ Plans:
 | 16. Compatibility + Verification Closeout | v2.1 | 4/4 | Complete | 2026-07-30 |
 | 17. Matching Studio Drawer IA | v2.2 | 4/4 | Complete    | 2026-07-31 |
 | 18. Try-match / dry-run | v2.2 | 5/5 | Complete    | 2026-08-03 |
-| 19. OR assert groups | v2.2 | 2/5 | In Progress|  |
+| 19. OR assert groups | v2.2 | 3/5 | In Progress|  |
 
 ## Coverage
 

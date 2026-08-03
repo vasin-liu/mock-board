@@ -5,16 +5,16 @@ milestone_name: Matching Studio
 current_phase: 19
 current_phase_name: OR assert groups
 status: verifying
-stopped_at: Completed 19-02-PLAN.md
-last_updated: "2026-08-03T10:50:22.831Z"
+stopped_at: Completed 19-03-PLAN.md
+last_updated: "2026-08-03T11:09:27.768Z"
 last_activity: 2026-08-03
-last_activity_desc: Plan 19-01 engine OR-of-AND shipped (OR-01)
+last_activity_desc: Plan 19-03 AttributionBuilder OR summaries shipped (OR-04)
 progress:
   total_phases: 3
   completed_phases: 2
   total_plans: 14
-  completed_plans: 11
-  percent: 79
+  completed_plans: 12
+  percent: 67
 ---
 
 # Project State
@@ -24,7 +24,7 @@ progress:
 See: .planning/PROJECT.md (updated 2026-07-30)
 
 **Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
-**Current focus:** Phase 19 — OR assert groups (Plan 02 complete; Wave 3 next)
+**Current focus:** Phase 19 — OR assert groups (Plan 03 complete; Wave 4 UI next)
 
 ## Current Position
 
@@ -64,6 +64,7 @@ Phase 17 plan locks (2026-07-30):
 - [Phase 17]: TryMatchPanel sole CREATE with locked 试匹配（不发真实请求） + disabled run CTA — D-08/D-09 Phase 18 mount contract; no try-match API in Phase 17
 - [Phase 19]: BodyMatcher groups-win OR short-circuit; raw List<List<BodyAssert>> wire shape (19-01)
 - [Phase 19-or-assert-groups]: groupsWin static helper on BodyRule for validator/engine precedence parity — Pitfall 4 mitigation — single groupsWin check in BranchConfigValidator mirrors BodyMatcher
+- [Phase 19-or-assert-groups]: Attribution OR joiners: && within group, || between groups on body json_assert only (D-08) — Query/Header summaries unchanged to avoid cross-dimension OR implication (D-09)
 
 ### Deferred Items
 
@@ -90,8 +91,8 @@ Phase 17 plan locks (2026-07-30):
 
 ## Session
 
-**Last session:** 2026-08-03T10:50:22.706Z
-**Stopped at:** Completed 19-02-PLAN.md
+**Last session:** 2026-08-03T11:09:27.560Z
+**Stopped at:** Completed 19-03-PLAN.md
 **Resume file:** None
 
 ## Performance Metrics
@@ -104,3 +105,4 @@ Phase 17 plan locks (2026-07-30):
 | Phase 18 P05 | resume session | 2 tasks | 4 files |
 | Phase 19-or-assert-groups P01 | 45min | 3 tasks | 13 files |
 | Phase 19-or-assert-groups P02 | 25min | 2 tasks | 3 files |
+| Phase 19-or-assert-groups P03 | 20min | 2 tasks | 2 files |
