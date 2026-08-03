@@ -1,7 +1,7 @@
 ---
 phase: 19
 slug: or-assert-groups
-status: draft
+status: approved
 shadcn_initialized: false
 preset: none
 created: 2026-08-03
