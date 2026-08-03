@@ -88,6 +88,52 @@ class AttributionBuilderTest {
     }
 
     @Test
+    void jsonAssertGroupsSummarizesWithOrJoiners() {
+        MockConfig.BodyRule bodyRule =
+                new MockConfig.BodyRule(
+                        BodyMatchType.JSON_ASSERT,
+                        null,
+                        null,
+                        null,
+                        List.of(
+                                List.of(new MockConfig.BodyAssert("$.a", JsonAssertOp.EQ, "\"1\"")),
+                                List.of(
+                                        new MockConfig.BodyAssert("$.b", JsonAssertOp.EXISTS, null),
+                                        new MockConfig.BodyAssert("$.c", JsonAssertOp.NOT_EMPTY, null))));
+        IndexedBranch branch =
+                branch("branch-or", false, List.of(), List.of(), bodyRule, "or-body");
+        IndexedEndpoint endpoint = endpoint("POST", "/api/or", PathType.EXACT, 0, 5);
+        MatchContext context = new MatchContext(endpoint, branch, Map.of());
+        MatchRequest request = MatchRequest.ofPathOnly("POST", "/api/or");
+
+        AttributionPayload payload = AttributionBuilder.build(context, request);
+
+        assertThat(payload.matchedBodyRule())
+                .isEqualTo("body json_assert $.a EQ || $.b EXISTS && $.c NOT_EMPTY");
+    }
+
+    @Test
+    void jsonAssertGroupsWinIgnoresFlatAssertsInSummary() {
+        MockConfig.BodyRule bodyRule =
+                new MockConfig.BodyRule(
+                        BodyMatchType.JSON_ASSERT,
+                        null,
+                        null,
+                        List.of(new MockConfig.BodyAssert("$.ignored", JsonAssertOp.EMPTY, null)),
+                        List.of(List.of(new MockConfig.BodyAssert("$.kept", JsonAssertOp.EQ, "\"x\""))));
+        IndexedBranch branch =
+                branch("branch-win", false, List.of(), List.of(), bodyRule, "win-body");
+        IndexedEndpoint endpoint = endpoint("POST", "/api/win", PathType.EXACT, 0, 5);
+        MatchContext context = new MatchContext(endpoint, branch, Map.of());
+        MatchRequest request = MatchRequest.ofPathOnly("POST", "/api/win");
+
+        AttributionPayload payload = AttributionBuilder.build(context, request);
+
+        assertThat(payload.matchedBodyRule()).isEqualTo("body json_assert $.kept EQ");
+        assertThat(payload.matchedBodyRule()).doesNotContain("ignored");
+    }
+
+    @Test
     void jsonAssertNullOrEmptyAssertsFallsBackToStableSummary() {
         MockConfig.BodyRule nullAsserts =
                 new MockConfig.BodyRule(BodyMatchType.JSON_ASSERT, null, null, null, null);
