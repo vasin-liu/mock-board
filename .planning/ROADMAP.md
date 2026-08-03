@@ -158,7 +158,7 @@ Plans:
 **Wave 3** *(blocked on Wave 2 for UI; 03 parallel with 04 after Wave 1)*
 
 - [x] 19-03-PLAN.md — AttributionBuilder OR group summaries (OR-04 / D-08/D-09)
-- [ ] 19-04-PLAN.md — MatchingRuleFields assert groups UI + help/summaries (OR-03 / D-03/D-10/D-11)
+- [x] 19-04-PLAN.md — MatchingRuleFields assert groups UI + help/summaries (OR-03 / D-03/D-10/D-11)
 
 **Wave 4** *(blocked on Wave 2)*
 
