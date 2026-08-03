@@ -17,6 +17,7 @@ import java.util.List;
 class BranchConfigValidator {
 
     static final int MAX_ASSERTS = 32;
+    static final int MAX_ASSERT_GROUPS = 8;
     static final int MAX_REGEX_LENGTH = 512;
 
     private final TemplateRenderService templateRenderService;
@@ -84,8 +85,64 @@ class BranchConfigValidator {
             return;
         }
         // BodyRule.value is ignored when type is JSON_ASSERT (discretion / D-02).
+        if (groupsWin(bodyRule)) {
+            validateAssertGroups(branchIndex, bodyRule.assertGroups(), errors);
+            return;
+        }
+        validateFlatAsserts(branchIndex, bodyRule.asserts(), errors);
+    }
+
+    /** D-02: non-empty assertGroups takes precedence over flat asserts (engine parity). */
+    private static boolean groupsWin(MockConfig.BodyRule bodyRule) {
+        List<List<MockConfig.BodyAssert>> groups = bodyRule.assertGroups();
+        return groups != null && !groups.isEmpty();
+    }
+
+    private void validateAssertGroups(
+            int branchIndex,
+            List<List<MockConfig.BodyAssert>> groups,
+            List<ImportValidationException.ErrorEntry> errors) {
+        String groupsPath = "responses[" + branchIndex + "].bodyRule.assertGroups";
+        if (groups.size() > MAX_ASSERT_GROUPS) {
+            errors.add(
+                    new ImportValidationException.ErrorEntry(
+                            groupsPath,
+                            "JSON_ASSERT allows at most " + MAX_ASSERT_GROUPS + " assert groups"));
+            return;
+        }
+        int totalRows = 0;
+        for (List<MockConfig.BodyAssert> group : groups) {
+            if (group == null || group.isEmpty()) {
+                errors.add(
+                        new ImportValidationException.ErrorEntry(
+                                groupsPath, "assert group must not be empty"));
+                continue;
+            }
+            totalRows += group.size();
+        }
+        if (totalRows > MAX_ASSERTS) {
+            errors.add(
+                    new ImportValidationException.ErrorEntry(
+                            groupsPath,
+                            "JSON_ASSERT allows at most " + MAX_ASSERTS + " asserts"));
+            return;
+        }
+        for (int g = 0; g < groups.size(); g++) {
+            List<MockConfig.BodyAssert> group = groups.get(g);
+            if (group == null || group.isEmpty()) {
+                continue;
+            }
+            for (int j = 0; j < group.size(); j++) {
+                validateAssertRow(groupsPath, g, j, group.get(j), errors);
+            }
+        }
+    }
+
+    private void validateFlatAsserts(
+            int branchIndex,
+            List<MockConfig.BodyAssert> asserts,
+            List<ImportValidationException.ErrorEntry> errors) {
         String assertsPath = "responses[" + branchIndex + "].bodyRule.asserts";
-        List<MockConfig.BodyAssert> asserts = bodyRule.asserts();
         if (asserts == null || asserts.isEmpty()) {
             errors.add(
                     new ImportValidationException.ErrorEntry(
@@ -99,25 +156,57 @@ class BranchConfigValidator {
             return;
         }
         for (int j = 0; j < asserts.size(); j++) {
-            MockConfig.BodyAssert a = asserts.get(j);
-            String base = assertsPath + "[" + j + "]";
-            if (a == null) {
-                errors.add(new ImportValidationException.ErrorEntry(base, "assert must not be null"));
-                continue;
-            }
-            if (a.path() == null || a.path().isBlank()) {
-                errors.add(
-                        new ImportValidationException.ErrorEntry(
-                                base + ".path", "path must not be blank"));
-            }
-            if (a.op() == null) {
-                errors.add(
-                        new ImportValidationException.ErrorEntry(
-                                base + ".op", "op must not be null"));
-                continue;
-            }
-            validateAssertValue(base, a, errors);
+            validateAssertRow(assertsPath, j, asserts.get(j), errors);
         }
+    }
+
+    private void validateAssertRow(
+            String groupsPath,
+            int groupIndex,
+            int rowIndex,
+            MockConfig.BodyAssert a,
+            List<ImportValidationException.ErrorEntry> errors) {
+        String base = groupsPath + "[" + groupIndex + "][" + rowIndex + "]";
+        if (a == null) {
+            errors.add(new ImportValidationException.ErrorEntry(base, "assert must not be null"));
+            return;
+        }
+        if (a.path() == null || a.path().isBlank()) {
+            errors.add(
+                    new ImportValidationException.ErrorEntry(
+                            base + ".path", "path must not be blank"));
+        }
+        if (a.op() == null) {
+            errors.add(
+                    new ImportValidationException.ErrorEntry(
+                            base + ".op", "op must not be null"));
+            return;
+        }
+        validateAssertValue(base, a, errors);
+    }
+
+    private void validateAssertRow(
+            String assertsPath,
+            int index,
+            MockConfig.BodyAssert a,
+            List<ImportValidationException.ErrorEntry> errors) {
+        String base = assertsPath + "[" + index + "]";
+        if (a == null) {
+            errors.add(new ImportValidationException.ErrorEntry(base, "assert must not be null"));
+            return;
+        }
+        if (a.path() == null || a.path().isBlank()) {
+            errors.add(
+                    new ImportValidationException.ErrorEntry(
+                            base + ".path", "path must not be blank"));
+        }
+        if (a.op() == null) {
+            errors.add(
+                    new ImportValidationException.ErrorEntry(
+                            base + ".op", "op must not be null"));
+            return;
+        }
+        validateAssertValue(base, a, errors);
     }
 
     private void validateAssertValue(
