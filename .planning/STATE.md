@@ -29,11 +29,11 @@ See: .planning/PROJECT.md (updated 2026-07-30)
 ## Current Position
 
 Phase: 19 — OR assert groups
-Plan: 02 complete — ready for 19-03 (AttributionBuilder) / 19-04 (UI)
+Plan: 03 complete — ready for 19-04 (MatchingRuleFields UI) / 19-05 (IMEX)
 Status: In Progress
-Last activity: 2026-08-03 — Plan 19-02 validator group caps + nested pointers shipped (OR-02)
+Last activity: 2026-08-03 — Plan 19-03 AttributionBuilder OR summaries shipped (OR-04)
 
-Progress: [████████░░] 79% (11/14 plans; Phase 19 plan 2/5)
+Progress: [█████████░] 86% (12/14 plans; Phase 19 plan 3/5)
 
 ## Accumulated Context
 
@@ -85,8 +85,8 @@ Phase 17 plan locks (2026-07-30):
 
 ## Next Actions
 
-1. Execute **19-03-PLAN.md** — AttributionBuilder OR group summaries (OR-04)
-2. Execute **19-04-PLAN.md** — MatchingRuleFields assert groups UI (OR-03)
+1. Execute **19-04-PLAN.md** — MatchingRuleFields assert groups UI (OR-03)
+2. Execute **19-05-PLAN.md** — IMEX assertGroups round-trip (OR-05)
 3. `/gsd-verify-work 19` after all Phase 19 plans complete
 
 ## Session
