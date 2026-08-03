@@ -166,12 +166,18 @@ export function getBodyTabHelp(): ReactNode {
   return helpShell(
     section('整段 Body vs 路径断言', [
       '「整段 Body」：对整个请求体做 JSON 相等/子集、子串、正则或空 Body 等匹配。',
-      '「路径断言」：按 JSONPath 逐条断言（线缆 type=JSON_ASSERT），多条断言为「且」。',
+      '「路径断言」：按 JSONPath 逐条断言（线缆 type=JSON_ASSERT）。',
       '未配置 Body 条件时不按 Body 过滤。',
+    ]),
+    section('条件关系', [
+      '「路径断言」按 JSONPath 逐条校验（线缆 type=JSON_ASSERT）。',
+      '同一断言组内多条为「且」；不同断言组之间为「或」（组内且、组间或）。',
+      'Query / Header 条件仍为「且」，不会变成「或」。',
+      '仅配置一个断言组且保存时，线缆与 v2.1 单组 asserts[] 兼容。',
     ]),
     section('multipart 与限制', [
       'multipart 请求不支持 Body 匹配。',
-      '路径断言最多 32 条；REGEX 断言值最长 512 字符（与后台校验一致，仅作提示）。',
+      '最多 8 个 OR 组，全部组合计最多 32 条断言；REGEX 断言值最长 512 字符（与后台校验一致）。',
     ]),
     section('旧版 JSON_PATH vs EXISTS vs NOT_EMPTY', [
       '旧版 JSON_PATH（路径非空）在 [] / {} / "" 上未命中，与 EXISTS 不同：EXISTS 对空集合/空字符串仍算存在。',

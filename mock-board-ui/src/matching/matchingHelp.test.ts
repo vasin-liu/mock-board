@@ -61,8 +61,6 @@ describe('matchingHelp enum sync (HELP-02 / D-12)', () => {
     expect(JSON_ASSERT_OP_HELP.NOT_EMPTY.definition).toMatch(/JSON_PATH/)
     expect(JSON_ASSERT_OP_HELP.EQ.definition).toMatch(/JSON|引号/)
 
-    const bodyHelp = String(getBodyTabHelp())
-    // React elements stringify poorly — assert via JSON.stringify of children texts
     const bodyText = JSON.stringify(getBodyTabHelp())
     expect(bodyText).toMatch(/JSON_PATH/)
     expect(bodyText).toMatch(/EXISTS/)
@@ -70,8 +68,9 @@ describe('matchingHelp enum sync (HELP-02 / D-12)', () => {
     expect(bodyText).toMatch(/32/)
     expect(bodyText).toMatch(/512/)
     expect(bodyText).toMatch(/multipart/)
-    expect(bodyText).toMatch(/且|AND/)
-    void bodyHelp
+    expect(bodyText).toMatch(/组内且、组间或/)
+    expect(bodyText).toMatch(/Query \/ Header 条件仍为「且」/)
+    expect(bodyText).not.toMatch(/多条断言为「且」/)
   })
 
   it('formatTooltipTitle joins definition + checkmarks', () => {
@@ -92,5 +91,12 @@ describe('matchingHelp enum sync (HELP-02 / D-12)', () => {
       b: getBodyTabHelp(),
     })
     expect(src).not.toMatch(/dangerouslySetInnerHTML|innerHTML/)
+  })
+
+  it('Query and Header help do not mention 组间或 (D-12)', () => {
+    const queryText = JSON.stringify(getQueryTabHelp())
+    const headerText = JSON.stringify(getHeaderTabHelp())
+    expect(queryText).not.toMatch(/组间或/)
+    expect(headerText).not.toMatch(/组间或/)
   })
 })

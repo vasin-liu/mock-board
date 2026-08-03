@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   summarizeBodyAssert,
+  summarizeBodyAssertGroup,
+  summarizeBodyAssertGroups,
   summarizeHeaderRule,
   summarizeQueryRule,
   truncatePreview,
@@ -55,6 +57,31 @@ describe('summarizeBodyAssert (BODY-02 / D-06 / D-07)', () => {
     expect(summarizeBodyAssert({ path: '$.x', op: 'EQ', value: long })).toBe(
       '$.x 等于 "abcdefghijklmnopqrstuvwx…"',
     )
+  })
+})
+
+describe('summarizeBodyAssertGroup / summarizeBodyAssertGroups (D-11)', () => {
+  it('joins rows within group with Chinese 且', () => {
+    expect(
+      summarizeBodyAssertGroup([
+        { path: '$.a', op: 'EXISTS' },
+        { path: '$.b', op: 'EQ', value: '1' },
+      ]),
+    ).toBe('$.a 存在 且 $.b 等于 "1"')
+  })
+
+  it('joins groups with Chinese 或', () => {
+    expect(
+      summarizeBodyAssertGroups([
+        [{ path: '$.a', op: 'EXISTS' }],
+        [{ path: '$.b', op: 'NOT_EMPTY' }],
+      ]),
+    ).toBe('$.a 存在 或 $.b 非空')
+  })
+
+  it('returns empty string for empty group list', () => {
+    expect(summarizeBodyAssertGroup([])).toBe('')
+    expect(summarizeBodyAssertGroups([])).toBe('')
   })
 })
 
