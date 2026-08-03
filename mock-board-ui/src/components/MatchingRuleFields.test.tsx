@@ -51,9 +51,11 @@ describe('needsAssertValueField', () => {
 describe('mapper buildBodyRule / bodyRuleToForm', () => {
   it('mapper: path_assert round-trips JSON_ASSERT asserts without value/semanticMode', () => {
     const built = buildBodyRule('path_assert', 'JSON_EQUAL', '{"x":1}', [
-      { path: '$.user.id', op: 'EXISTS' },
-      { path: '$.name', op: 'EQ', value: '"u1"' },
-      { path: '$.flag', op: 'EMPTY', value: 'should-strip' },
+      [
+        { path: '$.user.id', op: 'EXISTS' },
+        { path: '$.name', op: 'EQ', value: '"u1"' },
+        { path: '$.flag', op: 'EMPTY', value: 'should-strip' },
+      ],
     ])
     expect(built).toEqual({
       type: 'JSON_ASSERT',
@@ -65,11 +67,72 @@ describe('mapper buildBodyRule / bodyRuleToForm', () => {
     })
     expect(built).not.toHaveProperty('value')
     expect(built).not.toHaveProperty('semanticMode')
+    expect(built).not.toHaveProperty('assertGroups')
 
     const form = bodyRuleToForm(built)
     expect(form.bodyTier).toBe('path_assert')
     expect(form.bodyMode).toBe('')
-    expect(form.bodyAsserts).toEqual(built!.asserts)
+    expect(form.bodyAssertGroups).toEqual([
+      [
+        { path: '$.user.id', op: 'EXISTS' },
+        { path: '$.name', op: 'EQ', value: '"u1"' },
+        { path: '$.flag', op: 'EMPTY' },
+      ],
+    ])
+  })
+
+  it('mapper: D-03 single non-empty group saves flat asserts only', () => {
+    const built = buildBodyRule('path_assert', undefined, undefined, [
+      [
+        { path: '$.a', op: 'EXISTS' },
+        { path: '$.b', op: 'EQ', value: '"1"' },
+      ],
+    ])
+    expect(built).toEqual({
+      type: 'JSON_ASSERT',
+      asserts: [
+        { path: '$.a', op: 'EXISTS' },
+        { path: '$.b', op: 'EQ', value: '"1"' },
+      ],
+    })
+    expect(built).not.toHaveProperty('assertGroups')
+  })
+
+  it('mapper: D-03 two groups saves assertGroups only without flat asserts', () => {
+    const built = buildBodyRule('path_assert', undefined, undefined, [
+      [{ path: '$.a', op: 'EXISTS' }],
+      [{ path: '$.b', op: 'NOT_EMPTY' }],
+    ])
+    expect(built).toEqual({
+      type: 'JSON_ASSERT',
+      assertGroups: [
+        [{ path: '$.a', op: 'EXISTS' }],
+        [{ path: '$.b', op: 'NOT_EMPTY' }],
+      ],
+    })
+    expect(built).not.toHaveProperty('asserts')
+  })
+
+  it('mapper: bodyRuleToForm flat asserts wraps as single bodyAssertGroups entry', () => {
+    const form = bodyRuleToForm({
+      type: 'JSON_ASSERT',
+      asserts: [{ path: '$.a', op: 'EXISTS' }],
+    })
+    expect(form.bodyAssertGroups).toEqual([[{ path: '$.a', op: 'EXISTS' }]])
+  })
+
+  it('mapper: bodyRuleToForm assertGroups maps N groups', () => {
+    const form = bodyRuleToForm({
+      type: 'JSON_ASSERT',
+      assertGroups: [
+        [{ path: '$.a', op: 'EXISTS' }],
+        [{ path: '$.b', op: 'NOT_EMPTY' }],
+      ],
+    })
+    expect(form.bodyAssertGroups).toEqual([
+      [{ path: '$.a', op: 'EXISTS' }],
+      [{ path: '$.b', op: 'NOT_EMPTY' }],
+    ])
   })
 
   it('mapper: whole JSON_PATH unchanged', () => {
@@ -94,15 +157,17 @@ describe('mapper buildBodyRule / bodyRuleToForm', () => {
       bodyTier: '',
       bodyMode: '',
       bodyValue: undefined,
-      bodyAsserts: undefined,
+      bodyAssertGroups: undefined,
     })
   })
 
   it('mapper: asserts omit blank paths', () => {
     const built = buildBodyRule('path_assert', undefined, undefined, [
-      { path: '', op: 'EXISTS' },
-      { path: '   ', op: 'EQ', value: '1' },
-      { path: '$.ok', op: 'NOT_EMPTY' },
+      [
+        { path: '', op: 'EXISTS' },
+        { path: '   ', op: 'EQ', value: '1' },
+        { path: '$.ok', op: 'NOT_EMPTY' },
+      ],
     ])
     expect(built).toEqual({
       type: 'JSON_ASSERT',
@@ -200,7 +265,7 @@ describe('操作符 tooltip', () => {
   it('操作符: assert Select shows Chinese short labels from matchingHelp', async () => {
     renderMatching(false, {
       bodyTier: 'path_assert',
-      bodyAsserts: [{ path: '$.a', op: 'EXISTS' }],
+      bodyAssertGroups: [[{ path: '$.a', op: 'EXISTS' }]],
     })
     const user = await openBodyTab()
     const portal = await openVisibleSelectDropdown(user, '存在')
@@ -210,7 +275,6 @@ describe('操作符 tooltip', () => {
     expect(within(portal).getByText('等于')).toBeInTheDocument()
     expect(within(portal).getByText('包含')).toBeInTheDocument()
     expect(within(portal).getByText('正则')).toBeInTheDocument()
-    // tooltip/title smoke: option title sourced from formatTooltipTitle
     const existsOpt = within(portal).getByText('存在').closest('.ant-select-item-option')
     expect(existsOpt?.getAttribute('title') ?? '').toMatch(/路径存在/)
   })
@@ -230,13 +294,21 @@ describe('操作符 tooltip', () => {
 })
 
 describe('body assert UI', () => {
+  it('body assert: intro contains 组内且、组间或', async () => {
+    renderMatching(false, { bodyTier: 'path_assert' })
+    await openBodyTab()
+    expect(screen.getByText(/组内且、组间或/)).toBeInTheDocument()
+  })
+
   it('body assert: select 路径断言, add row, see Chinese summary', async () => {
     renderMatching()
     const user = await openBodyTab()
     expect(screen.getByTestId('body-tier-segmented')).toBeInTheDocument()
 
     await user.click(screen.getByText('路径断言'))
-    expect(screen.getByText('未添加路径断言 — 点击添加')).toBeInTheDocument()
+    expect(
+      screen.getByText(/未添加路径断言 — 点击下方添加断言或添加 OR 组/),
+    ).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /添加断言/ }))
     const pathInput = screen.getByPlaceholderText('$.user.id')
@@ -247,7 +319,7 @@ describe('body assert UI', () => {
   it('body assert: value hidden for EXISTS and shown for EQ', async () => {
     renderMatching(false, {
       bodyTier: 'path_assert',
-      bodyAsserts: [{ path: '$.a', op: 'EXISTS' }],
+      bodyAssertGroups: [[{ path: '$.a', op: 'EXISTS' }]],
     })
     const user = await openBodyTab()
     expect(screen.queryByLabelText('值')).not.toBeInTheDocument()
@@ -264,14 +336,16 @@ describe('body assert UI', () => {
       bodyTier: 'whole',
       bodyMode: 'CONTAINS',
       bodyValue: 'hello',
-      bodyAsserts: [],
+      bodyAssertGroups: [],
     })
     const user = await openBodyTab()
     expect(screen.getByDisplayValue('hello')).toBeInTheDocument()
 
     await user.click(screen.getByText('路径断言'))
     expect(screen.queryByDisplayValue('hello')).not.toBeInTheDocument()
-    expect(screen.getByText('未添加路径断言 — 点击添加')).toBeInTheDocument()
+    expect(
+      screen.getByText(/未添加路径断言 — 点击下方添加断言或添加 OR 组/),
+    ).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /添加断言/ }))
     await user.type(screen.getByPlaceholderText('$.user.id'), '$.x')
@@ -289,9 +363,46 @@ describe('body assert UI', () => {
     expect(BODY_MODE_OPTIONS.find((o) => o.value === 'JSON_PATH')?.label).toBe(
       '(旧) JSONPath 路径非空',
     )
-    // Whole-body Select is present; path assert list is not
     expect(screen.getByText('请选择匹配方式')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /添加断言/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^添加断言$/ })).not.toBeInTheDocument()
+  })
+})
+
+describe('body assert OR groups (D-10 / UI-SPEC)', () => {
+  it('add second group via 添加 OR 组 shows two Cards and 或 divider', async () => {
+    renderMatching(false, {
+      bodyTier: 'path_assert',
+      bodyAssertGroups: [[{ path: '$.a', op: 'EXISTS' }]],
+    })
+    const user = await openBodyTab()
+    expect(screen.getByTestId('body-assert-group-0')).toBeInTheDocument()
+    expect(screen.queryByTestId('body-assert-or-divider-0')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('body-assert-delete-group-0')).not.toBeInTheDocument()
+
+    await user.click(screen.getByTestId('body-assert-add-or-group'))
+    expect(screen.getByTestId('body-assert-group-1')).toBeInTheDocument()
+    expect(screen.getByTestId('body-assert-or-divider-0')).toBeInTheDocument()
+    expect(screen.getByText('或')).toBeInTheDocument()
+  })
+
+  it('delete group control visible only when ≥2 groups (UI-SPEC #5)', async () => {
+    renderMatching(false, {
+      bodyTier: 'path_assert',
+      bodyAssertGroups: [[{ path: '$.a', op: 'EXISTS' }]],
+    })
+    const user = await openBodyTab()
+    expect(screen.queryByTestId('body-assert-delete-group-0')).not.toBeInTheDocument()
+
+    await user.click(screen.getByTestId('body-assert-add-or-group'))
+    expect(screen.getByTestId('body-assert-delete-group-0')).toBeInTheDocument()
+    expect(screen.getByTestId('body-assert-delete-group-1')).toBeInTheDocument()
+
+    await user.click(screen.getByTestId('body-assert-delete-group-1'))
+    await waitFor(() => {
+      expect(screen.queryByTestId('body-assert-delete-group-1')).not.toBeInTheDocument()
+    })
+    expect(screen.queryByTestId('body-assert-delete-group-0')).not.toBeInTheDocument()
+    expect(screen.getByTestId('body-assert-group-0')).toBeInTheDocument()
   })
 })
 
@@ -307,8 +418,7 @@ describe('JSON_PATH convert', () => {
     expect(screen.getByDisplayValue('$.legacy.path')).toBeInTheDocument()
     expect(screen.getByTestId('body-tier-segmented')).toBeInTheDocument()
     expect(screen.getByTestId('legacy-json-path-convert')).toBeInTheDocument()
-    // still whole tier — no auto-convert
-    expect(screen.queryByText('添加断言')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^添加断言$/ })).not.toBeInTheDocument()
 
     await user.click(screen.getByTestId('legacy-json-path-convert'))
     expect(await screen.findByRole('button', { name: /添加断言/ })).toBeInTheDocument()

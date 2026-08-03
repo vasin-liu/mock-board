@@ -42,6 +42,7 @@ export type BodyRule = {
   value?: string | null
   semanticMode?: 'EQUAL' | 'SUBSET' | null
   asserts?: BodyAssert[]
+  assertGroups?: BodyAssert[][]
 }
 
 export type ResponseHeader = {
