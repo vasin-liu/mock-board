@@ -683,6 +683,7 @@ export function buildQueryRules(
   }
   const rules = rows
     .filter((row) => row.name?.trim())
+    .filter((row) => !needsValueField(row.type) || row.value != null)
     .map((row) => ({
       name: row.name!.trim(),
       type: row.type ?? 'EXACT',
@@ -699,6 +700,8 @@ export function buildHeaderRules(
   }
   const rules = rows
     .filter((row) => row.name?.trim())
+    // Drop EXACT/REGEX rows with no value — incomplete rules caused try-match 500 (NPE)
+    .filter((row) => !needsValueField(row.type) || row.value != null)
     .map((row) => ({
       name: row.name!.trim(),
       type: (row.type ?? 'EXACT') as HeaderMatchType,

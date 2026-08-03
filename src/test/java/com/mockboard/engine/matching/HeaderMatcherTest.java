@@ -77,4 +77,13 @@ class HeaderMatcherTest {
                         compiled, Map.of("content-type", "application/json")))
                 .isFalse();
     }
+
+    @Test
+    void exactWithNullRuleValue_doesNotThrow_andDoesNotMatch() {
+        var rule = new MockConfig.HeaderRule("test", HeaderMatchType.EXACT, null);
+        var compiled = HeaderMatcher.CompiledHeaderRule.from(rule);
+
+        assertThat(HeaderMatcher.matches(List.of(compiled), Map.of("test", "123"))).isFalse();
+        assertThat(HeaderMatcher.matches(List.of(compiled), Map.of())).isFalse();
+    }
 }

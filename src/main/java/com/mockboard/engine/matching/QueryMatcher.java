@@ -43,12 +43,19 @@ public final class QueryMatcher {
 
     private static boolean matchesRule(CompiledQueryRule compiled, Map<String, List<String>> queryParams) {
         MockConfig.QueryRule rule = compiled.rule();
+        if (rule.type() == null) {
+            return false;
+        }
         List<String> values = queryParams.get(rule.name());
 
         return switch (rule.type()) {
             case PRESENT -> hasPresentValue(values);
             case ABSENT -> !hasPresentValue(values);
-            case EXACT -> values != null && values.stream().anyMatch(v -> rule.value().equals(v));
+            // Null rule value is incomplete config — no match, never NPE (try-match draft path)
+            case EXACT ->
+                    rule.value() != null
+                            && values != null
+                            && values.stream().anyMatch(v -> rule.value().equals(v));
             case REGEX -> {
                 Pattern pattern = compiled.regexPattern();
                 if (pattern == null || values == null) {

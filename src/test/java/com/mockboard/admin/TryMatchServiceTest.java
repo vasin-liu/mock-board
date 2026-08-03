@@ -4,6 +4,7 @@ import com.mockboard.admin.dto.TryMatchRequest;
 import com.mockboard.admin.dto.TryMatchResponse;
 import com.mockboard.domain.MockConfig;
 import com.mockboard.engine.matching.FallbackConfig;
+import com.mockboard.engine.matching.HeaderMatchType;
 import com.mockboard.engine.matching.IndexedEndpoint;
 import com.mockboard.engine.matching.QueryMatchType;
 import com.mockboard.engine.routing.EndpointIndexer;
@@ -212,6 +213,81 @@ class TryMatchServiceTest {
         assertThat(response.branchId()).isEqualTo("pro");
         assertThat(response.defaultBranch()).isFalse();
         assertThat(response.attribution().matchedQueryRules()).isNotEmpty();
+    }
+
+    @Test
+    void draftScope_headerExactMatch_returnsHitWithAttribution() {
+        MockConfig.ResponseBranch hit =
+                new MockConfig.ResponseBranch(
+                        "hdr",
+                        "带头",
+                        true,
+                        null,
+                        false,
+                        List.of(),
+                        List.of(new MockConfig.HeaderRule("test", HeaderMatchType.EXACT, "123")),
+                        null,
+                        200,
+                        null,
+                        null,
+                        null,
+                        "hit",
+                        null,
+                        null,
+                        null,
+                        null);
+        MockConfig.ResponseBranch def = branch("default", "默认", true, true, 200);
+        MockConfig config = new MockConfig("h", List.of(hit, def), null, null, null, null, null);
+
+        TryMatchRequest request = new TryMatchRequest(
+                sample("GET", "/imex-rt", null, Map.of("test", "123"), null),
+                "draft",
+                new TryMatchRequest.Draft("GET", "/imex-rt", 5, config),
+                null);
+
+        TryMatchResponse response = service.evaluate(request);
+
+        assertThat(response.matched()).isTrue();
+        assertThat(response.branchId()).isEqualTo("hdr");
+        assertThat(response.defaultBranch()).isFalse();
+        assertThat(response.attribution().matchedHeaderRules()).isNotEmpty();
+    }
+
+    @Test
+    void draftScope_headerExactWithNullRuleValue_doesNotThrow_fallsToDefault() {
+        MockConfig.ResponseBranch incomplete =
+                new MockConfig.ResponseBranch(
+                        "bad",
+                        "缺值",
+                        true,
+                        null,
+                        false,
+                        List.of(),
+                        List.of(new MockConfig.HeaderRule("test", HeaderMatchType.EXACT, null)),
+                        null,
+                        200,
+                        null,
+                        null,
+                        null,
+                        "bad",
+                        null,
+                        null,
+                        null,
+                        null);
+        MockConfig.ResponseBranch def = branch("default", "默认", true, true, 200);
+        MockConfig config = new MockConfig("h", List.of(incomplete, def), null, null, null, null, null);
+
+        TryMatchRequest request = new TryMatchRequest(
+                sample("GET", "/imex-rt", null, Map.of("test", "123"), null),
+                "draft",
+                new TryMatchRequest.Draft("GET", "/imex-rt", 5, config),
+                null);
+
+        TryMatchResponse response = service.evaluate(request);
+
+        assertThat(response.matched()).isTrue();
+        assertThat(response.branchId()).isEqualTo("default");
+        assertThat(response.defaultBranch()).isTrue();
     }
 
     private static TryMatchRequest.Sample sample(

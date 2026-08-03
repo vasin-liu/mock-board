@@ -76,4 +76,12 @@ class QueryMatcherTest {
                         compiled, Map.of("status", List.of("active"), "page", List.of("x"))))
                 .isFalse();
     }
+
+    @Test
+    void exactWithNullRuleValue_doesNotThrow_andDoesNotMatch() {
+        var rule = new MockConfig.QueryRule("tier", QueryMatchType.EXACT, null);
+        var compiled = QueryMatcher.CompiledQueryRule.from(rule);
+
+        assertThat(QueryMatcher.matches(List.of(compiled), Map.of("tier", List.of("pro")))).isFalse();
+    }
 }

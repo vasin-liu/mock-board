@@ -57,13 +57,17 @@ public final class HeaderMatcher {
 
     private static boolean matchesRule(CompiledHeaderRule compiled, Map<String, String> headers) {
         MockConfig.HeaderRule rule = compiled.rule();
+        if (rule.type() == null) {
+            return false;
+        }
         String ruleName = rule.name() != null ? rule.name().toLowerCase(Locale.ROOT) : null;
         String value = ruleName != null ? headers.get(ruleName) : null;
 
         return switch (rule.type()) {
             case PRESENT -> value != null;
             case ABSENT -> value == null;
-            case EXACT -> rule.value().equals(value);
+            // Null rule value is incomplete config — no match, never NPE (try-match draft path)
+            case EXACT -> rule.value() != null && rule.value().equals(value);
             case REGEX -> {
                 Pattern pattern = compiled.regexPattern();
                 if (pattern == null || value == null) {

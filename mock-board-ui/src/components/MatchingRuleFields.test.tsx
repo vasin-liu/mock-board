@@ -445,4 +445,13 @@ describe('D-10 buildQueryRules / buildHeaderRules omit-value (QH)', () => {
       { name: 'Accept', type: 'REGEX', value: 'json' },
     ])
   })
+
+  it('drops EXACT/REGEX header rows with undefined value (try-match draft safety)', () => {
+    const rules = buildHeaderRules([
+      { name: 'test', type: 'EXACT', value: undefined },
+      { name: 'ok', type: 'EXACT', value: '123' },
+      { name: 're', type: 'REGEX' },
+    ])
+    expect(rules).toEqual([{ name: 'ok', type: 'EXACT', value: '123' }])
+  })
 })

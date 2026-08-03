@@ -196,7 +196,8 @@ public class TryMatchService {
         }
         Map<String, String> lower = new HashMap<>();
         for (Map.Entry<String, String> entry : headers.entrySet()) {
-            if (entry.getKey() != null) {
+            // Map.copyOf rejects null values — skip incomplete sample header rows
+            if (entry.getKey() != null && entry.getValue() != null) {
                 lower.put(entry.getKey().toLowerCase(Locale.ROOT), entry.getValue());
             }
         }
