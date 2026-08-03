@@ -4,17 +4,17 @@ milestone: v2.2
 milestone_name: Matching Studio
 current_phase: 19
 current_phase_name: OR assert groups
-status: verifying
-stopped_at: Completed 19-04-PLAN.md
-last_updated: "2026-08-03T11:38:29.464Z"
+status: complete
+stopped_at: Completed 19-05-PLAN.md
+last_updated: "2026-08-03T11:55:26.644Z"
 last_activity: 2026-08-03
-last_activity_desc: Plan 19-03 AttributionBuilder OR summaries shipped (OR-04)
+last_activity_desc: Plan 19-05 IMEX assertGroups round-trip + docs shipped (OR-05)
 progress:
   total_phases: 3
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 14
-  completed_plans: 13
-  percent: 67
+  completed_plans: 14
+  percent: 100
 ---
 
 # Project State
@@ -24,16 +24,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-07-30)
 
 **Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
-**Current focus:** Phase 19 — OR assert groups (Plan 03 complete; Wave 4 UI next)
+**Current focus:** Phase 19 complete — all 5 plans shipped; ready for verify-work
 
 ## Current Position
 
 Phase: 19 — OR assert groups
-Plan: 03 complete — ready for 19-04 (MatchingRuleFields UI) / 19-05 (IMEX)
-Status: In Progress
-Last activity: 2026-08-03 — Plan 19-03 AttributionBuilder OR summaries shipped (OR-04)
+Plan: 05 complete — Phase 19 done
+Status: Complete (verifying)
+Last activity: 2026-08-03 — Plan 19-05 IMEX assertGroups round-trip + docs shipped (OR-05)
 
-Progress: [█████████░] 86% (12/14 plans; Phase 19 plan 3/5)
+Progress: [██████████] 100% (14/14 plans; Phase 19 plan 5/5)
 
 ## Accumulated Context
 
@@ -65,6 +65,7 @@ Phase 17 plan locks (2026-07-30):
 - [Phase 19]: BodyMatcher groups-win OR short-circuit; raw List<List<BodyAssert>> wire shape (19-01)
 - [Phase 19-or-assert-groups]: groupsWin static helper on BodyRule for validator/engine precedence parity — Pitfall 4 mitigation — single groupsWin check in BranchConfigValidator mirrors BodyMatcher
 - [Phase 19-or-assert-groups]: Attribution OR joiners: && within group, || between groups on body json_assert only (D-08) — Query/Header summaries unchanged to avoid cross-dimension OR implication (D-09)
+- [Phase 19-or-assert-groups]: IMEX assertGroups round-trip on schemaVersion 1; pre-OR silent strip documented as operator contract (D-13)
 
 ### Deferred Items
 
@@ -85,14 +86,13 @@ Phase 17 plan locks (2026-07-30):
 
 ## Next Actions
 
-1. Execute **19-04-PLAN.md** — MatchingRuleFields assert groups UI (OR-03)
-2. Execute **19-05-PLAN.md** — IMEX assertGroups round-trip (OR-05)
-3. `/gsd-verify-work 19` after all Phase 19 plans complete
+1. `/gsd-verify-work 19` — verify Phase 19 OR assert groups milestone
+2. `/gsd-complete-milestone` when verify passes
 
 ## Session
 
-**Last session:** 2026-08-03T11:38:29.349Z
-**Stopped at:** Completed 19-04-PLAN.md
+**Last session:** 2026-08-03T11:55:26.392Z
+**Stopped at:** Completed 19-05-PLAN.md
 **Resume file:** None
 
 ## Performance Metrics
@@ -107,3 +107,4 @@ Phase 17 plan locks (2026-07-30):
 | Phase 19-or-assert-groups P02 | 25min | 2 tasks | 3 files |
 | Phase 19-or-assert-groups P03 | 20min | 2 tasks | 2 files |
 | Phase 19-or-assert-groups P04 | 38min | 2 tasks | 8 files |
+| Phase 19-or-assert-groups P05 | 25min | 2 tasks | 3 files |

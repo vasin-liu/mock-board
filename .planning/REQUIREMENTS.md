@@ -26,7 +26,7 @@
 - [x] **OR-02**: Admin create/update accepts assert groups, validates each group’s asserts (path/op/value rules as v2.1), and returns ProblemDetail pointers into the failing group/index
 - [x] **OR-03**: User can edit assert groups in Body MatchingRuleFields (add/remove groups and rows) with Chinese summaries and help copy that states 组内且、组间或
 - [x] **OR-04**: Call-log attribution summarizes OR groups without implying Query/Header lists became OR
-- [ ] **OR-05**: IMEX round-trips assert groups on schemaVersion 1; documentation states older/unknown shapes must fail loud (not silently strip); automated round-trip coverage exists
+- [x] **OR-05**: IMEX round-trips assert groups on schemaVersion 1; documentation states older/unknown shapes must fail loud (not silently strip); automated round-trip coverage exists
 
 ## Future Requirements
 
@@ -74,7 +74,7 @@ Deferred beyond v2.2.
 | OR-02 | Phase 19 | Complete |
 | OR-03 | Phase 19 | Complete |
 | OR-04 | Phase 19 | Complete |
-| OR-05 | Phase 19 | Pending |
+| OR-05 | Phase 19 | Complete |
 
 **Coverage:** 13/13 requirements mapped ✓ (Phases 17–19)
 

@@ -59,7 +59,7 @@ Phase artifacts: [milestones/v2.1-phases/](milestones/v2.1-phases/)
 
 - [x] **Phase 17: Matching Studio Drawer IA** - Reorganize EndpointDrawer into scannable Matching / Responses / Faults with Try-match panel shell (completed 2026-07-31)
 - [x] **Phase 18: Try-match / dry-run** - Paste or log-seed evaluate-only try-match with hit branch + attribution (plans 5/5 done; pending UAT) (completed 2026-08-03)
-- [ ] **Phase 19: OR assert groups** - Engine/API/UI OR-of-AND for JSON_ASSERT plus attribution and IMEX
+- [x] **Phase 19: OR assert groups** - Engine/API/UI OR-of-AND for JSON_ASSERT plus attribution and IMEX (completed 2026-08-03)
 
 ## Phase Details
 
@@ -145,7 +145,7 @@ Plans:
   4. Call-log attribution summarizes OR groups without implying Query/Header lists became OR
   5. IMEX round-trips assert groups on schemaVersion 1; documentation states older/unknown shapes must fail loud; automated round-trip coverage exists
 
-**Plans**: 3/5 plans executed
+**Plans**: 5/5 plans complete
 Plans:
 **Wave 1**
 
@@ -162,7 +162,7 @@ Plans:
 
 **Wave 4** *(blocked on Wave 2)*
 
-- [ ] 19-05-PLAN.md — IMEX assertGroups round-trip + fail-loud docs (OR-05 / D-13)
+- [x] 19-05-PLAN.md — IMEX assertGroups round-trip + fail-loud docs (OR-05 / D-13)
 
 ## Progress
 
@@ -182,7 +182,7 @@ Plans:
 | 16. Compatibility + Verification Closeout | v2.1 | 4/4 | Complete | 2026-07-30 |
 | 17. Matching Studio Drawer IA | v2.2 | 4/4 | Complete    | 2026-07-31 |
 | 18. Try-match / dry-run | v2.2 | 5/5 | Complete    | 2026-08-03 |
-| 19. OR assert groups | v2.2 | 3/5 | In Progress|  |
+| 19. OR assert groups | v2.2 | 5/5 | Complete   | 2026-08-03 |
 
 ## Coverage
 
