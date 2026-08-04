@@ -7,6 +7,7 @@ import com.mockboard.domain.MockConfig;
 import com.mockboard.engine.routing.RouteRegistry;
 import com.mockboard.repository.MockEndpointRepository;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -418,6 +419,45 @@ class RequestLogIT {
 
             Map<String, Object> page = admin.get().uri("/api/logs?size=100").retrieve().body(JSON_MAP);
             assertThat(((Number) page.get("totalElements")).longValue()).isLessThanOrEqualTo(3);
+        }
+    }
+
+    /**
+     * SNAP-01/02/04 Wave 0 scaffold (D-16). Intentionally no class-level
+     * {@code mock.logs.snapshot-enabled=true} (T-20-00 / D-01). Enable + property
+     * overrides land in plan 20-03.
+     */
+    @Nested
+    class SnapshotCapture {
+
+        @Test
+        @Disabled("Phase 20 Wave 2 — enable when snapshot capture lands (20-03); SNAP-04 / D-01")
+        void snapshotDisabled_storesNoBodyQueryOrHeaders() {
+            // Default-off: enqueue/persist leaves snapshot columns null/absent;
+            // no request bodies stored (SNAP-04, D-01).
+            assertThat(false).as("mock.logs.snapshot-enabled product default").isFalse();
+        }
+
+        @Test
+        @Disabled("Phase 20 Wave 2 — enable when snapshot capture lands (20-03); SNAP-01 / D-02")
+        void snapshotEnabled_oversizeBody_setsTruncatedAndRespectsCap() {
+            // Enabled + body > snapshot-body-max-bytes → requestSnapshotTruncated=true
+            // and stored body UTF-8 length ≤ cap (SNAP-01, D-02).
+            assertThat(65_536).as("default snapshot-body-max-bytes").isEqualTo(65_536);
+        }
+
+        @Test
+        @Disabled("Phase 20 Wave 2 — enable when snapshot capture lands (20-03); SNAP-02 / D-09")
+        void snapshotEnabled_authorizationHeaderNotPersistedAsPlaintext() {
+            // Authorization / Cookie values must equal [REDACTED] in DB/detail — never cleartext (SNAP-02, D-09).
+            assertThat("[REDACTED]").as("write-time redact sentinel").isEqualTo("[REDACTED]");
+        }
+
+        @Test
+        @Disabled("Phase 20 Wave 3 — enable when GET /api/logs/{id} lands (20-04); D-14")
+        void listOmitsBodyFields_detailByIdReturnsSnapshot() {
+            // List returns flags only; GET /api/logs/{id} returns full redacted snapshot (D-14).
+            assertThat("/api/logs/{id}").as("detail path stub").contains("/api/logs/");
         }
     }
 
