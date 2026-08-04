@@ -5,15 +5,15 @@ milestone_name: Matching Debug Depth
 current_phase: 20
 current_phase_name: Request Snapshot
 status: executing
-stopped_at: Completed 20-02-PLAN.md
-last_updated: "2026-08-04T12:31:25.125Z"
+stopped_at: Completed 20-01-PLAN.md
+last_updated: "2026-08-04T13:04:39.939Z"
 last_activity: 2026-08-04
-last_activity_desc: Wave 0 Nyquist stubs landed (20-00)
+last_activity_desc: Flyway V5 + RequestLog entity + SeedCompleteness (20-01)
 progress:
   total_phases: 3
   completed_phases: 0
   total_plans: 7
-  completed_plans: 2
+  completed_plans: 3
   percent: 0
 ---
 
@@ -24,14 +24,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-08-04)
 
 **Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
-**Current focus:** v2.3 Matching Debug Depth — Phase 20 Request Snapshot in progress (Wave 0 done)
+**Current focus:** v2.3 Matching Debug Depth — Phase 20 Request Snapshot (20-00/01/02 done; next 20-03)
 
 ## Current Position
 
 Phase: 20 (Request Snapshot) — executing
 Plan: 4 of 7
-Status: Executing 20-00 complete — ready for 20-01
-Last activity: 2026-08-04 — Wave 0 Nyquist stubs landed (20-00)
+Status: Executing 20-01 complete — next 20-03 (finalizeLog + writer)
+Last activity: 2026-08-04 — Flyway V5 + RequestLog entity + SeedCompleteness (20-01)
 
 ## Accumulated Context
 
@@ -51,9 +51,11 @@ v2.3 research locks (SUMMARY 2026-08-04):
 - [Phase 20]: Optional extra redact names accepted as List (yml comma-split deferred to 20-03)
 - [Phase 20]: RequestSnapshotPayload uses Map.copyOf + List.copyOf null-safe empties like AttributionPayload
 - [Phase 20]: present=true whenever capture() is called; disabled path stays outside helper
-- [Phase 20]: Optional extra redact names accepted as List (yml comma-split deferred to 20-03)
-- [Phase 20]: RequestSnapshotPayload uses Map.copyOf + List.copyOf null-safe empties like AttributionPayload
-- [Phase 20]: present=true whenever capture() is called; disabled path stays outside helper
+- [Phase 20]: V5 body column CLOB; RequestLog maps MatchRequest-shaped query/headers maps (20-01)
+- [Phase 20]: Schema defaults false/null — capture enablement deferred to 20-03 (T-20-01)
+- [Phase 20]: request_body_text CLOB + SqlTypes.CLOB mapping for Hibernate validate (20-01)
+- [Phase 20]: SNAP-01/04 req checkboxes stay open until capture/wiring waves (20-01)
+- [Phase 20]: V5 body CLOB + RequestLog SqlTypes.CLOB mapping; SNAP reqs stay open until capture waves
 
 ### Deferred Items
 
@@ -80,8 +82,8 @@ v2.3 research locks (SUMMARY 2026-08-04):
 
 ## Session
 
-**Last session:** 2026-08-04T12:31:24.953Z
-**Stopped at:** Completed 20-02-PLAN.md
+**Last session:** 2026-08-04T13:02:41.832Z
+**Stopped at:** Completed 20-01-PLAN.md
 **Resume file:** None
 
 ## Performance Metrics
@@ -94,3 +96,5 @@ v2.3 research locks (SUMMARY 2026-08-04):
 | Phase 20 P00 | 23min | 2 tasks | 5 files |
 | Phase 20 P02 | 18min | 2 tasks | 3 files |
 | Phase 20 P02 | 24min | 2 tasks | 3 files |
+| Phase 20 P01 | 50min | 2 tasks | 3 files |
+| Phase 20 P01 | 50min | 2 tasks | 3 files |
