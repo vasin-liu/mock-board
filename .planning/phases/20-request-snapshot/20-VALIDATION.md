@@ -3,7 +3,7 @@ phase: 20
 slug: request-snapshot
 status: ready
 nyquist_compliant: true
-wave_0_complete: false
+wave_0_complete: true
 created: 2026-08-04
 ---
 
@@ -38,8 +38,8 @@ created: 2026-08-04
 
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
-| 20-00-01 | 00 | 0 | SNAP-* | T-20-00 | Wave 0 stubs; no class-level snapshot-on | unit/IT scaffold | `mvn -q -Dtest=RequestSnapshotCaptureTest test && mvn -q "-Dit.test=com.mockboard.admin.RequestLogIT$SnapshotCapture" verify` | ❌ W0 | ⬜ pending |
-| 20-00-02 | 00 | 0 | SNAP-03 | — | Vitest skip-matrix + CallLogEvent inventory | Vitest scaffold | `npx vitest run TryMatchPanel/CallLogsPage --maxWorkers=1` | ⚠️ Partial | ⬜ pending |
+| 20-00-01 | 00 | 0 | SNAP-* | T-20-00 | Wave 0 stubs; no class-level snapshot-on | unit/IT scaffold | `mvn -q -Dtest=RequestSnapshotCaptureTest test && mvn -q "-Dit.test=com.mockboard.admin.RequestLogIT$SnapshotCapture" verify` | ✅ | ✅ green |
+| 20-00-02 | 00 | 0 | SNAP-03 | — | Vitest skip-matrix + CallLogEvent inventory | Vitest scaffold | `npx vitest run TryMatchPanel/CallLogsPage --maxWorkers=1` | ✅ | ✅ green |
 | 20-01-01 | 01 | 1 | SNAP-01 | T-20-01 | V5 columns default present/truncated false | IT boot | `mvn -q -Dit.test=com.mockboard.admin.RequestLogIT verify` | ❌ W0 | ⬜ pending |
 | 20-01-02 | 01 | 1 | SNAP-01 | T-20-03 | Entity + SeedCompleteness; residual PII accepted | unit + IT | `mvn -q -Dtest=RequestLogWriterTest test && mvn -q -Dit.test=com.mockboard.admin.RequestLogIT verify` | ❌ W0 | ⬜ pending |
 | 20-02-01 | 02 | 1 | SNAP-02 | T-20-04 | RED capture unit assertions | unit | `mvn -q -Dtest=RequestSnapshotCaptureTest test` | ❌ W0 | ⬜ pending |
@@ -59,14 +59,14 @@ created: 2026-08-04
 
 ## Wave 0 Requirements
 
-- [ ] `RequestSnapshotCaptureTest.java` — redact + UTF-8 truncate unit stubs (`@Disabled` until 20-02)
-- [ ] Extend admin `RequestLogIT` — nested SnapshotCapture: off / on / oversize / Auth header
-- [ ] `GET /api/logs/{id}` API test stubs (404 + detail payload) — enabled in 20-04
-- [ ] Extend `TryMatchPanel.test.tsx` — `getLog` mock + BODY_FULL / BODY_PARTIAL / METHOD_PATH_ONLY matrix (`describe.skip` until 20-05)
-- [ ] Extend `CallLogsPage.test.tsx` — truncation Tag + detail fetch on expand (skip until 20-06)
-- [ ] Inventory all `new CallLogEvent(...)` fixtures for Wave 2 shape change
+- [x] `RequestSnapshotCaptureTest.java` — redact + UTF-8 truncate unit stubs (`@Disabled` until 20-02)
+- [x] Extend admin `RequestLogIT` — nested SnapshotCapture: off / on / oversize / Auth header
+- [x] `GET /api/logs/{id}` API test stubs (404 + detail payload) — enabled in 20-04 (`listOmitsBodyFields_detailByIdReturnsSnapshot`)
+- [x] Extend `TryMatchPanel.test.tsx` — `getLog` mock + BODY_FULL / BODY_PARTIAL / METHOD_PATH_ONLY matrix (`describe.skip` until 20-05)
+- [x] Extend `CallLogsPage.test.tsx` — truncation Tag + detail fetch on expand (skip until 20-06)
+- [x] Inventory all `new CallLogEvent(...)` fixtures for Wave 2 shape change
 
-*Existing frameworks cover runners; feature-specific tests are Wave 0 gaps until 20-00 executes.*
+*Wave 0 closed by 20-00 (2026-08-04).*
 
 ---
 

@@ -4,16 +4,16 @@ milestone: v2.3
 milestone_name: Matching Debug Depth
 current_phase: 20
 current_phase_name: Request Snapshot
-status: roadmap_ready
-stopped_at: Phase 20 planning complete — ready to execute
-last_updated: "2026-08-04T11:24:07.256Z"
+status: executing
+stopped_at: Completed 20-00-PLAN.md — next 20-01
+last_updated: "2026-08-04T11:57:47.886Z"
 last_activity: 2026-08-04
-last_activity_desc: v2.3 roadmap created (SNAP/NEAR/LIVE → Phases 20–22)
+last_activity_desc: Wave 0 Nyquist stubs landed (20-00)
 progress:
   total_phases: 3
   completed_phases: 0
   total_plans: 7
-  completed_plans: 0
+  completed_plans: 1
   percent: 0
 ---
 
@@ -24,14 +24,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-08-04)
 
 **Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
-**Current focus:** v2.3 Matching Debug Depth — roadmap ready; next `/gsd-plan-phase 20`
+**Current focus:** v2.3 Matching Debug Depth — Phase 20 Request Snapshot in progress (Wave 0 done)
 
 ## Current Position
 
-Phase: 20 (Request Snapshot) — next to plan
-Plan: —
-Status: Roadmap ready (Phases 20–22 defined)
-Last activity: 2026-08-04 — v2.3 roadmap created (SNAP/NEAR/LIVE → Phases 20–22)
+Phase: 20 (Request Snapshot) — executing
+Plan: 2 of 7
+Status: Executing 20-00 complete — ready for 20-01
+Last activity: 2026-08-04 — Wave 0 Nyquist stubs landed (20-00)
 
 ## Accumulated Context
 
@@ -45,6 +45,9 @@ v2.3 research locks (SUMMARY 2026-08-04):
 - Snapshot default **off** on shared deployments; ~64 KiB body cap; redact Authorization/Cookie at write
 - Near-miss panel-only; never changes `BranchSelector` winners; not on logs/404 bodies
 - Live send: separate endpoint + server `confirm`; evaluate-only remains primary CTA; dirty form disables live
+
+- [Phase 20]: Wave 0 stubs stay @Disabled/describe.skip; no production RequestSnapshotCapture yet (20-00)
+- [Phase 20]: SnapshotCapture IT has no class-level snapshot-enabled=true (T-20-00)
 
 ### Deferred Items
 
@@ -66,14 +69,14 @@ v2.3 research locks (SUMMARY 2026-08-04):
 
 ## Next Actions
 
-1. `/gsd-plan-phase 20` — plan Request Snapshot (SNAP-01..04)
-2. Then Phase 21 (NEAR-*) → Phase 22 (LIVE-*)
+1. Execute `20-01-PLAN.md` — Flyway V5 + RequestLog entity + SeedCompleteness
+2. Continue Phase 20 waves through 20-06; then Phase 21 (NEAR-*) → Phase 22 (LIVE-*)
 
 ## Session
 
-**Last session:** 2026-08-04T11:24:07.212Z
-**Stopped at:** Phase 20 planning complete — ready to execute
-**Resume file:** .planning/phases/20-request-snapshot/20-00-PLAN.md
+**Last session:** 2026-08-04T11:57:47.873Z
+**Stopped at:** Completed 20-00-PLAN.md — next 20-01
+**Resume file:** .planning/phases/20-request-snapshot/20-01-PLAN.md
 
 ## Performance Metrics
 
@@ -82,3 +85,4 @@ v2.3 research locks (SUMMARY 2026-08-04):
 | Phase 17 P01–P04 | — | 4 plans | Drawer IA + D-10 gap closure |
 | Phase 18 P01–P05 | — | 5 plans | Try-match end-to-end |
 | Phase 19 P01–P05 | — | 5 plans | OR assert groups |
+| Phase 20 P00 | 23min | 2 tasks | 5 files |

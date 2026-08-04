@@ -86,15 +86,17 @@ Phase artifacts: [milestones/v2.2-phases/](milestones/v2.2-phases/)
 **Requirements**: SNAP-01, SNAP-02, SNAP-03, SNAP-04
 
 **Success Criteria** (what must be TRUE):
+
   1. With snapshot capture enabled, a mock-plane call writes method, path, query, headers, and body to the call log, with body truncated at the configured cap (default ~64 KiB) and truncation metadata visible to the operator
   2. When snapshots are written, Authorization and Cookie headers are redacted at persist time (not stored in cleartext)
   3. From a call log that has a snapshot, the operator can one-click seed Try Match with the stored request and sees warnings when the seed is truncated or otherwise incomplete
   4. On shared deployments, snapshot capture defaults to **off**; with default off, no request bodies are persisted
 
-**Plans:** 7 plans
+**Plans:** 1/7 plans executed
 
 Plans:
-- [ ] 20-00-PLAN.md — Wave 0 test stubs + CallLogEvent fixture inventory
+
+- [x] 20-00-PLAN.md — Wave 0 test stubs + CallLogEvent fixture inventory
 - [ ] 20-01-PLAN.md — Flyway V5 + RequestLog entity + SeedCompleteness
 - [ ] 20-02-PLAN.md — RequestSnapshotCapture redact + UTF-8 truncate
 - [ ] 20-03-PLAN.md — Wire filter/writer/config + SNAP-01/02/04 ITs
@@ -113,6 +115,7 @@ Plans:
 **Requirements**: NEAR-01, NEAR-02, NEAR-03, NEAR-04
 
 **Success Criteria** (what must be TRUE):
+
   1. After Try Match evaluate on a miss (or when multiple candidates matter), the panel lists near-miss branches within a server-enforced candidate budget
   2. Each near-miss entry shows failed assert/rule summaries in Chinese-readable form, including OR-group (组内且 / 组间或) semantics where applicable
   3. Near-miss diagnostics appear only in the Try Match panel response — they are not persisted on call logs and not injected into mock-plane 404 bodies
@@ -131,6 +134,7 @@ Plans:
 **Requirements**: LIVE-01, LIVE-02, LIVE-03, LIVE-04
 
 **Success Criteria** (what must be TRUE):
+
   1. Try Match remains evaluate-only by default; live send requires an explicit secondary confirmation that lists side effects (logs, faults/delays, scripts)
   2. Live send is rejected unless the server receives an explicit confirm flag; unsaved/dirty draft forms disable live send (live uses saved registry only; evaluate stays draft-first)
   3. Confirmed live send hits the local mock plane (loopback), writes call logs, and can trigger configured faults — result can be correlated with the evaluate branch id for parity checks
@@ -148,7 +152,7 @@ Plans:
 | 8–12.2 | v2.0 | 39/39 | Complete | 2026-07-29 |
 | 13–16 | v2.1 | 16/16 | Complete | 2026-07-30 |
 | 17–19 | v2.2 | 14/14 | Complete | 2026-08-04 |
-| 20. Request Snapshot | v2.3 | 0/7 | Planned | - |
+| 20. Request Snapshot | v2.3 | 1/7 | In Progress|  |
 | 21. Panel Near-Miss | v2.3 | 0/? | Not started | - |
 | 22. Confirmed Live Send | v2.3 | 0/? | Not started | - |
 
