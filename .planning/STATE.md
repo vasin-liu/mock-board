@@ -5,15 +5,15 @@ milestone_name: Matching Debug Depth
 current_phase: 20
 current_phase_name: Request Snapshot
 status: executing
-stopped_at: Completed 20-04-PLAN.md
-last_updated: "2026-08-04T14:26:36.257Z"
+stopped_at: Completed 20-05-PLAN.md
+last_updated: "2026-08-04T14:56:38.092Z"
 last_activity: 2026-08-04
-last_activity_desc: Wire snapshot capture + SNAP ITs (20-03)
+last_activity_desc: Admin list flags + GET /api/logs/{id} + seedCompleteness (20-04)
 progress:
   total_phases: 3
   completed_phases: 0
   total_plans: 7
-  completed_plans: 5
+  completed_plans: 6
   percent: 0
 ---
 
@@ -24,14 +24,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-08-04)
 
 **Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
-**Current focus:** v2.3 Matching Debug Depth — Phase 20 Request Snapshot (20-00..04 done; next 20-05)
+**Current focus:** v2.3 Matching Debug Depth — Phase 20 Request Snapshot (20-00..05 done; next 20-06)
 
 ## Current Position
 
 Phase: 20 (Request Snapshot) — executing
-Plan: 6 of 7
-Status: Executing 20-04 complete — next 20-05 (Try Match seed UI)
-Last activity: 2026-08-04 — Admin list flags + GET /api/logs/{id} + seedCompleteness (20-04)
+Plan: 7 of 7
+Status: Executing 20-05 complete — next 20-06 (Call Logs expand snapshot UI)
+Last activity: 2026-08-04 — Try Match getLog seed + completeness Alert matrix (20-05)
 
 ## Accumulated Context
 
@@ -60,6 +60,8 @@ v2.3 research locks (SUMMARY 2026-08-04):
 - [Phase 20]: SnapshotCapture ITs assert via repository entity; detail API deferred to 20-04
 - [Phase 20]: Server emits UI-SPEC Chinese warnings[] per seedCompleteness; BODY_FULL empty
 - [Phase 20]: SNAP-03 UI seed deferred to 20-05; 20-04 ships list/detail API contract only
+- [Phase 20]: Client compares snake_case body_full (server toApiValue), not BODY_FULL
+- [Phase 20]: SNAP-03 complete via TryMatchPanel list→getLog seed; Call Logs expand stays 20-06
 
 ### Deferred Items
 
@@ -81,13 +83,13 @@ v2.3 research locks (SUMMARY 2026-08-04):
 
 ## Next Actions
 
-1. Execute `20-04-PLAN.md` — list metadata flags + `GET /api/logs/{id}` + seedCompleteness
-2. Continue Phase 20 waves through 20-06; then Phase 21 (NEAR-*) → Phase 22 (LIVE-*)
+1. Execute `20-06-PLAN.md` — Call Logs expand snapshot detail / truncation visibility (D-15)
+2. Then Phase 21 (NEAR-*) → Phase 22 (LIVE-*)
 
 ## Session
 
-**Last session:** 2026-08-04T14:26:36.238Z
-**Stopped at:** Completed 20-04-PLAN.md
+**Last session:** 2026-08-04T14:56:38.075Z
+**Stopped at:** Completed 20-05-PLAN.md
 **Resume file:** None
 
 ## Performance Metrics
@@ -104,3 +106,4 @@ v2.3 research locks (SUMMARY 2026-08-04):
 | Phase 20 P01 | 50min | 2 tasks | 3 files |
 | Phase 20 P03 | 42min | 2 tasks | 8 files |
 | Phase 20 P04 | 23min | 2 tasks | 4 files |
+| Phase 20 P05 | 20min | 2 tasks | 3 files |

@@ -11,7 +11,7 @@ Requirements for Matching Debug Depth. Each maps to roadmap phases 20–22.
 
 - [x] **SNAP-01**: Operator can enable optional request snapshot capture so call logs store method, path, query, headers, and body (body truncated at a configured cap, default ~64 KiB), with truncation metadata visible
 - [x] **SNAP-02**: When snapshots are written, sensitive headers (at least Authorization and Cookie) are redacted at persist time
-- [ ] **SNAP-03**: From a call log that has a snapshot, operator can one-click seed Try Match with the stored request and sees warnings when the seed is truncated or otherwise incomplete
+- [x] **SNAP-03**: From a call log that has a snapshot, operator can one-click seed Try Match with the stored request and sees warnings when the seed is truncated or otherwise incomplete
 - [x] **SNAP-04**: Snapshot capture defaults to **off** on shared deployments (opt-in config); with default off, no request bodies are persisted
 
 ### Panel Near-Miss
@@ -71,7 +71,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 |-------------|-------|--------|
 | SNAP-01 | Phase 20 | Complete |
 | SNAP-02 | Phase 20 | Complete |
-| SNAP-03 | Phase 20 | Pending |
+| SNAP-03 | Phase 20 | Complete |
 | SNAP-04 | Phase 20 | Complete |
 | NEAR-01 | Phase 21 | Pending |
 | NEAR-02 | Phase 21 | Pending |
