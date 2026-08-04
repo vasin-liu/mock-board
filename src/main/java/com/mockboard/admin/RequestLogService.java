@@ -4,6 +4,7 @@ import com.mockboard.admin.dto.RequestLogPageResponse;
 import com.mockboard.admin.dto.RequestLogResponse;
 import com.mockboard.domain.RequestLog;
 import com.mockboard.repository.RequestLogRepository;
+import jakarta.persistence.EntityNotFoundException;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
@@ -45,13 +46,21 @@ public class RequestLogService {
         validateFilters(method, status, pageable);
         Specification<RequestLog> spec = buildSpec(endpointId, method, status, from, to);
         Page<RequestLog> page = repository.findAll(spec, pageable);
-        List<RequestLogResponse> content = page.getContent().stream().map(RequestLogResponse::from).toList();
+        List<RequestLogResponse> content =
+                page.getContent().stream().map(RequestLogResponse::fromList).toList();
         return new RequestLogPageResponse(
                 content,
                 page.getTotalElements(),
                 page.getNumber(),
                 page.getSize(),
                 retentionLimit);
+    }
+
+    public RequestLogResponse get(UUID id) {
+        RequestLog entity = repository
+                .findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Request log not found: " + id));
+        return RequestLogResponse.fromDetail(entity);
     }
 
     @Transactional
