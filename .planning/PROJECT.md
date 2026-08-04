@@ -8,7 +8,18 @@ mock-board 是一个面向开发团队和 QA 的第三方接口模拟与响应�
 
 打开 UI 就能新建一个接口——设置匹配规则、配置多个响应分支、注入延迟/错误，保存后立刻就能被调通。这条「配置即生效」的 REST/HTTP 链路必须做到流畅可靠，其它一切都围绕它展开。
 
+## Current Milestone: v2.3 Matching Debug Depth
+
+**Goal:** 在 Matching Studio 试匹配与调用日志上加深调试能力——确认后真发、面板内 near-miss 解释、可选 request snapshot——默认仍安全、无意外副作用。
+
+**Target features:**
+- MATCH-F06：试匹配默认 evaluate-only；带确认的「真发」到本服务 mock 面（会写日志、可触发故障）
+- MATCH-F08：试匹配结果展示差一点的分支 + 失败断言摘要（仅面板，不含日志详情）
+- TRY-F01：调用日志可选保存完整 request（body 截断上限，如 64KB）
+
 ## Current State
+
+**Planning v2.3 (2026-08-04):** Matching Debug Depth — confirmed scope: confirmed live send + panel near-miss + request snapshot; F04/F05/F07 out.
 
 **Shipped v2.2 (2026-08-04):** Matching Studio — Phases 17–19, 14 plans, 13/13 requirements, verified_closeout.
 
@@ -46,7 +57,9 @@ Prior: **v2.1 (2026-07-30)** Matching UX + JSON Body Asserts; **v2.0 (2026-07-29
 
 ### Active
 
-（待 `/gsd-new-milestone` 定义下一里程碑需求）
+- 试匹配默认 dry-run；带确认的面板「真发」到本服务 mock 面（MATCH-F06）—— v2.3
+- 试匹配结果展示 near-miss 分支与失败断言摘要（MATCH-F08，仅面板）—— v2.3
+- 调用日志可选 request snapshot，body 截断存储（TRY-F01）—— v2.3
 
 ### Out of Scope
 
@@ -56,12 +69,13 @@ Prior: **v2.1 (2026-07-30)** Matching UX + JSON Body Asserts; **v2.0 (2026-07-29
 - 直接嵌入 MockServer/WireMock —— 自研引擎保持演进自由
 - 未沙箱脚本 —— 共享服务器等同 RCE 风险
 - 实时多人协同编辑 —— 用持久化 + 导入导出替代
-- Try-match「面板内真发」到 mock 平面 —— MATCH-F06 / 仍 Future
-- Multipart / 非 JSON body 匹配扩展 —— MATCH-F04 仍 Future
-- OpenAPI → JSON_ASSERT 草稿 —— MATCH-F05 仍 Future
+- Multipart / 非 JSON body 匹配扩展 —— MATCH-F04 仍 Future（本里程碑不做）
+- OpenAPI → JSON_ASSERT 草稿 —— MATCH-F05 仍 Future（本里程碑不做）
+- 完整布尔 AST / 嵌套 OR-AND —— MATCH-F07 仍 Future（本里程碑不做）
+- 调用日志详情内 near-miss —— 本里程碑仅面板（MATCH-F08 范围收窄）
 - 强制 Flyway 改写历史 `JSON_PATH` —— 兼容保留 + 可选 UI 转换（已交付）
 - Podman 本地镜像构建 / IMEX multi-sibling MERGE UX —— OPS-F01 / IMEX-F01 结转
-- 完整布尔 AST / 嵌套 OR-AND —— MATCH-F07 仍 Future
+- 代理转发 / 录制回放 / 状态机 —— 新能力轨道，非 v2.3
 
 ## Context
 
@@ -83,7 +97,7 @@ Prior: **v2.1 (2026-07-30)** Matching UX + JSON Body Asserts; **v2.0 (2026-07-29
 - **Engine**: 自研 Mock 引擎，借鉴 WireMock/Mockoon
 - **Storage**: H2 本地默认；PostgreSQL 生产可切换（已交付）
 - **Deployment**: 服务器部署 + DB 共享配置
-- **Scope**: REST/HTTP（v1–v2.2）；Matching Studio 编辑/调试体验，非新协议面
+- **Scope**: REST/HTTP（v1–v2.3）；Matching Studio 调试加深（真发确认 / near-miss / snapshot），非新协议面、非匹配类型扩展
 
 ## Key Decisions
 
@@ -108,6 +122,7 @@ Prior: **v2.1 (2026-07-30)** Matching UX + JSON Body Asserts; **v2.0 (2026-07-29
 | Shared EndpointIndexer for draft/live parity | 试匹配与 live rebuild 不得分叉 | ✓ Good — Phase 18 |
 | Additive assertGroups; groups-win; D-03 save policy | 单组扁平化；多组不 flatten OR | ✓ Good — Phase 19 |
 | Attribution `\|\|` / `&&`；Q/H 不变 | 避免跨维度 OR 误解 | ✓ Good — OR-04 |
+| v2.3 = 调试加深（F06 确认真发 + F08 面板 near-miss + TRY-F01 snapshot） | 承接 Studio；默认 dry-run；不做 F04/F05/F07 | — Pending |
 
 ## Evolution
 
@@ -127,4 +142,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-08-04 after v2.2 Matching Studio milestone*
+*Last updated: 2026-08-04 — Milestone v2.3 Matching Debug Depth started*

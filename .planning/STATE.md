@@ -1,19 +1,16 @@
 ---
 gsd_state_version: 1.0
-milestone: null
-milestone_name: null
-status: Awaiting next milestone
-stopped_at: v2.2 Matching Studio archived
-last_updated: "2026-08-04T11:35:00+08:00"
-last_activity: 2026-08-04 — Milestone v2.2 Matching Studio shipped and archived
+milestone: v2.3
+milestone_name: Matching Debug Depth
+status: planning
+last_updated: "2026-08-04T05:42:24.722Z"
+last_activity: 2026-08-04
 progress:
   total_phases: 0
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
   percent: 0
-current_phase: null
-current_phase_name: null
 ---
 
 # Project State
@@ -27,12 +24,10 @@ See: .planning/PROJECT.md (updated 2026-08-04)
 
 ## Current Position
 
-Phase: — (no active milestone)
+Phase: Not started (defining requirements)
 Plan: —
-Status: Awaiting next milestone
-Last activity: 2026-08-04 — Milestone v2.2 Matching Studio shipped and archived
-
-Progress: v2.2 complete (Phases 17–19, 14/14 plans)
+Status: Defining requirements
+Last activity: 2026-08-04 — Milestone v2.3 started
 
 ## Accumulated Context
 
