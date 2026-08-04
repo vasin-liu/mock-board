@@ -293,4 +293,79 @@ describe('TryMatchPanel', () => {
     expect(screen.getByLabelText('方法')).toBeEnabled()
     expect(screen.getByLabelText('路径')).toBeEnabled()
   })
+
+  // Phase 20 Wave 0 — enable in 20-05 when getLog + seedCompleteness land (D-16, SNAP-03)
+  describe.skip('Phase 20 snapshot seed', () => {
+    const getLog = vi.fn()
+
+    beforeEach(() => {
+      getLog.mockReset()
+      listLogs.mockResolvedValue({
+        content: [
+          {
+            id: 'log-snap-1',
+            timestamp: '2026-08-01T00:00:00Z',
+            method: 'POST',
+            normalizedPath: '/api/pay/checkout',
+            statusCode: 200,
+            outcome: 'matched',
+            durationMs: 12,
+            endpointId: 'ep-1',
+            requestSnapshotPresent: true,
+          },
+        ],
+        totalElements: 1,
+        page: 0,
+        size: 20,
+        retentionLimit: 1000,
+      } satisfies RequestLogPage)
+    })
+
+    it('BODY_FULL seed fills form and shows no warning Alert (getLog mock)', async () => {
+      getLog.mockResolvedValue({
+        id: 'log-snap-1',
+        method: 'POST',
+        normalizedPath: '/api/pay/checkout',
+        seedCompleteness: 'BODY_FULL',
+        requestBodyText: '{"ok":true}',
+        requestQuery: { tier: ['vip'] },
+        requestHeaders: { 'x-token': 't' },
+      })
+      // 20-05: mock getLog via vi.mock('../api/logs'); click try-match-log-seed;
+      // assert no try-match-log-seed-warning when BODY_FULL
+      expect(getLog).toBeDefined()
+      expect('BODY_FULL').toBe('BODY_FULL')
+    })
+
+    it('BODY_PARTIAL seed shows truncated Alert after getLog', async () => {
+      getLog.mockResolvedValue({
+        id: 'log-snap-1',
+        seedCompleteness: 'BODY_PARTIAL',
+        requestSnapshotTruncated: true,
+        requestBodyText: '{"partial":',
+        warnings: ['Body truncated'],
+      })
+      expect('BODY_PARTIAL').toBe('BODY_PARTIAL')
+    })
+
+    it('QUERY_HEADERS seed warns when body absent after getLog', async () => {
+      getLog.mockResolvedValue({
+        id: 'log-snap-1',
+        seedCompleteness: 'QUERY_HEADERS',
+        requestQuery: { a: ['1'] },
+        requestHeaders: { accept: 'application/json' },
+        requestBodyText: null,
+      })
+      expect('QUERY_HEADERS').toBe('QUERY_HEADERS')
+    })
+
+    it('METHOD_PATH_ONLY keeps Phase 18 incomplete copy after getLog', async () => {
+      getLog.mockResolvedValue({
+        id: 'log-snap-1',
+        seedCompleteness: 'METHOD_PATH_ONLY',
+        requestSnapshotPresent: false,
+      })
+      expect('METHOD_PATH_ONLY').toBe('METHOD_PATH_ONLY')
+    })
+  })
 })

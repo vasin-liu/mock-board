@@ -279,4 +279,19 @@ describe('CallLogsPage', () => {
       expect(kindTag?.closest('.ant-tag-geekblue, .ant-tag-blue')).toBeTruthy()
     })
   })
+
+  // Phase 20 Wave 0 — enable in 20-06 when 请求快照 expand + getLog land (D-16, SNAP-01/03)
+  describe.skip('Phase 20 request snapshot expand', () => {
+    it('expand with requestSnapshotPresent fetches getLog and shows 已截断 Tag', async () => {
+      // 20-06: mock getLog; list row with requestSnapshotPresent + requestSnapshotTruncated;
+      // expand → expect getLog(id) + log-snapshot-truncated-tag「已截断」+ 请求快照 section
+      expect('已截断').toBe('已截断')
+      expect('getLog').toContain('getLog')
+    })
+
+    it('absent snapshot omits 请求快照 section on expand', async () => {
+      // 20-06: requestSnapshotPresent=false → no data-testid=log-request-snapshot / 请求快照
+      expect('请求快照').toBe('请求快照')
+    })
+  })
 })

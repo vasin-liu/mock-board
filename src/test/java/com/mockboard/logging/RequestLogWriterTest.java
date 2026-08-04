@@ -125,6 +125,15 @@ class RequestLogWriterTest {
         return false;
     }
 
+    /**
+     * Wave 2 (20-03) CallLogEvent fixture inventory (D-06) — every ctor site that must gain
+     * a nested {@code RequestSnapshotPayload snapshot} (null when capture disabled):
+     * <ul>
+     *   <li>{@code MockDispatchFilter.finalizeLog} — production enqueue path</li>
+     *   <li>{@link #sampleEvent} — this writer unit fixture</li>
+     *   <li>{@code com.mockboard.logging.RequestLogIT} — four {@code new CallLogEvent(...)} ctors</li>
+     * </ul>
+     */
     private static CallLogEvent sampleEvent(String path) {
         return new CallLogEvent(
                 Instant.now(),
