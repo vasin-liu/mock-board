@@ -23,6 +23,7 @@ import com.mockboard.logging.AttributionPayload;
 import com.mockboard.logging.CallLogEvent;
 import com.mockboard.logging.LogOutcome;
 import com.mockboard.logging.RequestLogWriter;
+import com.mockboard.logging.RequestSnapshotPayload;
 import jakarta.servlet.AsyncContext;
 import jakarta.servlet.AsyncEvent;
 import jakarta.servlet.AsyncListener;
@@ -461,6 +462,12 @@ public class MockDispatchFilter extends OncePerRequestFilter {
                                 matchResult.malformedPreset())
                         : AttributionBuilder.summarize(attribution);
         Integer delayMs = matchResult != null ? matchResult.delayMs() : null;
+        RequestSnapshotPayload snapshot = null;
+        if (snapshotEnabled && matchRequest != null) {
+            snapshot =
+                    RequestSnapshotCapture.capture(
+                            matchRequest, snapshotBodyMaxBytes, snapshotRedactHeaders);
+        }
         CallLogEvent event =
                 new CallLogEvent(
                         start,
@@ -484,7 +491,7 @@ public class MockDispatchFilter extends OncePerRequestFilter {
                         writeResult.renderFailureMessage(),
                         summary,
                         attribution,
-                        null);
+                        snapshot);
         requestLogWriter.enqueue(event);
     }
 

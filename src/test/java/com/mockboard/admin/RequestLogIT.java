@@ -4,8 +4,11 @@ import com.mockboard.admin.dto.CreateMockEndpointRequest;
 import com.mockboard.admin.dto.MockEndpointCreateResponse;
 import com.mockboard.admin.dto.UpdateGlobalSettingsRequest;
 import com.mockboard.domain.MockConfig;
+import com.mockboard.domain.RequestLog;
+import com.mockboard.dispatch.RequestSnapshotCapture;
 import com.mockboard.engine.routing.RouteRegistry;
 import com.mockboard.repository.MockEndpointRepository;
+import com.mockboard.repository.RequestLogRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Nested;
@@ -57,6 +60,9 @@ class RequestLogIT {
 
     @Autowired
     MockEndpointRepository endpointRepository;
+
+    @Autowired
+    RequestLogRepository requestLogRepository;
 
     @Autowired
     RouteRegistry routeRegistry;
@@ -423,34 +429,206 @@ class RequestLogIT {
     }
 
     /**
-     * SNAP-01/02/04 Wave 0 scaffold (D-16). Intentionally no class-level
-     * {@code mock.logs.snapshot-enabled=true} (T-20-00 / D-01). Enable + property
-     * overrides land in plan 20-03.
+     * SNAP-01/02/04 persist-path ITs (D-01, D-02, D-09, D-16). Nested contexts keep product
+     * default-off separate from enabled capture (T-20-07). Wave 3 detail stub stays {@code @Disabled}.
      */
     @Nested
     class SnapshotCapture {
 
-        @Test
-        @Disabled("Phase 20 Wave 2 — enable when snapshot capture lands (20-03); SNAP-04 / D-01")
-        void snapshotDisabled_storesNoBodyQueryOrHeaders() {
-            // Default-off: enqueue/persist leaves snapshot columns null/absent;
-            // no request bodies stored (SNAP-04, D-01).
-            assertThat(false).as("mock.logs.snapshot-enabled product default").isFalse();
+        @Nested
+        @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+        class DefaultOff {
+
+            @DynamicPropertySource
+            static void defaultOff(DynamicPropertyRegistry registry) {
+                registry.add("mock.port", () -> mockPort);
+                registry.add("mock.logs.snapshot-enabled", () -> "false");
+                registry.add("mock.logs.flush-interval-ms", () -> "50");
+                registry.add("mock.logs.batch-size", () -> "1");
+                registry.add(
+                        "spring.datasource.url",
+                        () -> "jdbc:h2:mem:reqlog-snap-off-"
+                                + UUID.randomUUID()
+                                + ";MODE=PostgreSQL;DB_CLOSE_DELAY=-1;INIT=CREATE DOMAIN IF NOT EXISTS JSONB AS JSON");
+                registry.add("spring.flyway.placeholders.jsonFormat", () -> "FORMAT JSON");
+            }
+
+            @Value("${local.server.port}")
+            int nestedServerPort;
+
+            @Autowired
+            RequestLogRepository logRepository;
+
+            @Autowired
+            MockEndpointRepository endpointRepository;
+
+            @Autowired
+            RouteRegistry routeRegistry;
+
+            @BeforeEach
+            void reset() {
+                endpointRepository.deleteAllInBatch();
+                routeRegistry.rebuild();
+                try {
+                    RestClient.create("http://localhost:" + nestedServerPort)
+                            .delete()
+                            .uri("/api/logs")
+                            .retrieve()
+                            .toBodilessEntity();
+                } catch (Exception ignored) {
+                }
+            }
+
+            @Test
+            void snapshotDisabled_storesNoBodyQueryOrHeaders() throws InterruptedException {
+                RestClient admin = RestClient.create("http://localhost:" + nestedServerPort);
+                RestClient mock = RestClient.create("http://localhost:" + mockPort);
+                String path = "/snap-off-" + UUID.randomUUID();
+
+                MockConfig config =
+                        new MockConfig(null, List.of(defaultBranch("{\"ok\":true}")), null, null, null, null, null);
+                admin.post()
+                        .uri("/api/endpoints")
+                        .body(new CreateMockEndpointRequest("POST", path, config, 5, true))
+                        .retrieve()
+                        .toBodilessEntity();
+
+                mock.post()
+                        .uri(path + "?q=1")
+                        .header("Authorization", "Bearer secret-token")
+                        .header("Cookie", "session=abc")
+                        .header("Content-Type", "application/json")
+                        .body("{\"secret\":true}")
+                        .exchange((request, response) -> response.getStatusCode());
+
+                waitForLog(admin, path, "matched", 8_000);
+                RequestLog saved = waitForPersistedLog(logRepository, path, 8_000);
+
+                assertThat(saved.isRequestSnapshotPresent()).isFalse();
+                assertThat(saved.isRequestSnapshotTruncated()).isFalse();
+                assertThat(saved.getRequestQuery()).isNull();
+                assertThat(saved.getRequestHeaders()).isNull();
+                assertThat(saved.getRequestBodyText()).isNull();
+            }
         }
 
-        @Test
-        @Disabled("Phase 20 Wave 2 — enable when snapshot capture lands (20-03); SNAP-01 / D-02")
-        void snapshotEnabled_oversizeBody_setsTruncatedAndRespectsCap() {
-            // Enabled + body > snapshot-body-max-bytes → requestSnapshotTruncated=true
-            // and stored body UTF-8 length ≤ cap (SNAP-01, D-02).
-            assertThat(65_536).as("default snapshot-body-max-bytes").isEqualTo(65_536);
-        }
+        @Nested
+        @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+        class WhenEnabled {
 
-        @Test
-        @Disabled("Phase 20 Wave 2 — enable when snapshot capture lands (20-03); SNAP-02 / D-09")
-        void snapshotEnabled_authorizationHeaderNotPersistedAsPlaintext() {
-            // Authorization / Cookie values must equal [REDACTED] in DB/detail — never cleartext (SNAP-02, D-09).
-            assertThat("[REDACTED]").as("write-time redact sentinel").isEqualTo("[REDACTED]");
+            @DynamicPropertySource
+            static void enableSnapshot(DynamicPropertyRegistry registry) {
+                registry.add("mock.port", () -> mockPort);
+                registry.add("mock.logs.snapshot-enabled", () -> "true");
+                registry.add("mock.logs.snapshot-body-max-bytes", () -> "64");
+                registry.add("mock.logs.flush-interval-ms", () -> "50");
+                registry.add("mock.logs.batch-size", () -> "1");
+                registry.add(
+                        "spring.datasource.url",
+                        () -> "jdbc:h2:mem:reqlog-snap-on-"
+                                + UUID.randomUUID()
+                                + ";MODE=PostgreSQL;DB_CLOSE_DELAY=-1;INIT=CREATE DOMAIN IF NOT EXISTS JSONB AS JSON");
+                registry.add("spring.flyway.placeholders.jsonFormat", () -> "FORMAT JSON");
+            }
+
+            @Value("${local.server.port}")
+            int nestedServerPort;
+
+            @Autowired
+            RequestLogRepository logRepository;
+
+            @Autowired
+            MockEndpointRepository endpointRepository;
+
+            @Autowired
+            RouteRegistry routeRegistry;
+
+            @BeforeEach
+            void resetEnabledState() {
+                endpointRepository.deleteAllInBatch();
+                routeRegistry.rebuild();
+                try {
+                    RestClient.create("http://localhost:" + nestedServerPort)
+                            .delete()
+                            .uri("/api/logs")
+                            .retrieve()
+                            .toBodilessEntity();
+                } catch (Exception ignored) {
+                }
+            }
+
+            @Test
+            void snapshotEnabled_oversizeBody_setsTruncatedAndRespectsCap() throws InterruptedException {
+                RestClient admin = RestClient.create("http://localhost:" + nestedServerPort);
+                RestClient mock = RestClient.create("http://localhost:" + mockPort);
+                String path = "/snap-oversize-" + UUID.randomUUID();
+                String body = "x".repeat(200);
+
+                MockConfig config =
+                        new MockConfig(null, List.of(defaultBranch("{\"ok\":true}")), null, null, null, null, null);
+                admin.post()
+                        .uri("/api/endpoints")
+                        .body(new CreateMockEndpointRequest("POST", path, config, 5, true))
+                        .retrieve()
+                        .toBodilessEntity();
+
+                mock.post()
+                        .uri(path)
+                        .header("Content-Type", "application/json")
+                        .body(body)
+                        .exchange((request, response) -> response.getStatusCode());
+
+                waitForLog(admin, path, "matched", 8_000);
+                RequestLog saved = waitForPersistedLog(logRepository, path, 8_000);
+
+                assertThat(saved.isRequestSnapshotPresent()).isTrue();
+                assertThat(saved.isRequestSnapshotTruncated()).isTrue();
+                assertThat(saved.getRequestBodyText()).isNotNull();
+                assertThat(saved.getRequestBodyText().getBytes(java.nio.charset.StandardCharsets.UTF_8).length)
+                        .isLessThanOrEqualTo(64);
+                // Match buffer (1 MiB) still holds full body — independent of snapshot cap (D-07).
+                assertThat(saved.isRequestBodyTruncated()).isFalse();
+            }
+
+            @Test
+            void snapshotEnabled_authorizationHeaderNotPersistedAsPlaintext()
+                    throws InterruptedException {
+                RestClient admin = RestClient.create("http://localhost:" + nestedServerPort);
+                RestClient mock = RestClient.create("http://localhost:" + mockPort);
+                String path = "/snap-auth-" + UUID.randomUUID();
+                String body = "{\"ok\":true}";
+
+                MockConfig config =
+                        new MockConfig(null, List.of(defaultBranch("{\"ok\":true}")), null, null, null, null, null);
+                admin.post()
+                        .uri("/api/endpoints")
+                        .body(new CreateMockEndpointRequest("POST", path, config, 5, true))
+                        .retrieve()
+                        .toBodilessEntity();
+
+                mock.post()
+                        .uri(path + "?user=1")
+                        .header("Authorization", "Bearer cleartext-secret")
+                        .header("Cookie", "sid=cleartext-cookie")
+                        .header("X-Trace", "keep-me")
+                        .header("Content-Type", "application/json")
+                        .body(body)
+                        .exchange((request, response) -> response.getStatusCode());
+
+                waitForLog(admin, path, "matched", 8_000);
+                RequestLog saved = waitForPersistedLog(logRepository, path, 8_000);
+
+                assertThat(saved.isRequestSnapshotPresent()).isTrue();
+                assertThat(saved.isRequestSnapshotTruncated()).isFalse();
+                assertThat(saved.getRequestBodyText()).isEqualTo(body);
+                assertThat(saved.getRequestQuery()).containsKey("user");
+                assertThat(saved.getRequestHeaders())
+                        .containsEntry("authorization", RequestSnapshotCapture.REDACT_SENTINEL)
+                        .containsEntry("cookie", RequestSnapshotCapture.REDACT_SENTINEL)
+                        .containsEntry("x-trace", "keep-me");
+                assertThat(saved.getRequestHeaders().values())
+                        .doesNotContain("Bearer cleartext-secret", "sid=cleartext-cookie");
+            }
         }
 
         @Test
@@ -459,6 +637,22 @@ class RequestLogIT {
             // List returns flags only; GET /api/logs/{id} returns full redacted snapshot (D-14).
             assertThat("/api/logs/{id}").as("detail path stub").contains("/api/logs/");
         }
+    }
+
+    private static RequestLog waitForPersistedLog(
+            RequestLogRepository repository, String path, long timeoutMs) throws InterruptedException {
+        long deadline = System.currentTimeMillis() + timeoutMs;
+        while (System.currentTimeMillis() < deadline) {
+            List<RequestLog> rows =
+                    repository.findAll().stream()
+                            .filter(log -> path.equals(log.getNormalizedPath()))
+                            .toList();
+            if (!rows.isEmpty()) {
+                return rows.getFirst();
+            }
+            Thread.sleep(50);
+        }
+        throw new AssertionError("No persisted log for path=" + path + " within " + timeoutMs + "ms");
     }
 
     private static Map<String, Object> waitForLog(RestClient admin, String path, String outcome, long timeoutMs)
