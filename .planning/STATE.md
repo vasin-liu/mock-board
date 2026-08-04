@@ -5,15 +5,15 @@ milestone_name: Matching Debug Depth
 current_phase: 20
 current_phase_name: Request Snapshot
 status: executing
-stopped_at: Completed 20-03-PLAN.md
-last_updated: "2026-08-04T14:01:16.688Z"
+stopped_at: Completed 20-04-PLAN.md
+last_updated: "2026-08-04T14:26:36.257Z"
 last_activity: 2026-08-04
 last_activity_desc: Wire snapshot capture + SNAP ITs (20-03)
 progress:
   total_phases: 3
   completed_phases: 0
   total_plans: 7
-  completed_plans: 4
+  completed_plans: 5
   percent: 0
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-08-04)
 ## Current Position
 
 Phase: 20 (Request Snapshot) — executing
-Plan: 5 of 7
+Plan: 6 of 7
 Status: Executing 20-03 complete — next 20-04 (list/detail + seedCompleteness)
 Last activity: 2026-08-04 — Wire snapshot capture + SNAP ITs (20-03)
 
@@ -58,6 +58,8 @@ v2.3 research locks (SUMMARY 2026-08-04):
 - [Phase 20]: V5 body CLOB + RequestLog SqlTypes.CLOB mapping; SNAP reqs stay open until capture waves
 - [Phase 20]: Optional snapshot-redact-headers CSV unioned with fixed denylist at filter bean construction
 - [Phase 20]: SnapshotCapture ITs assert via repository entity; detail API deferred to 20-04
+- [Phase 20]: Server emits UI-SPEC Chinese warnings[] per seedCompleteness; BODY_FULL empty
+- [Phase 20]: SNAP-03 UI seed deferred to 20-05; 20-04 ships list/detail API contract only
 
 ### Deferred Items
 
@@ -84,9 +86,9 @@ v2.3 research locks (SUMMARY 2026-08-04):
 
 ## Session
 
-**Last session:** 2026-08-04T13:59:01.984Z
-**Stopped at:** Completed 20-03-PLAN.md
-**Resume file:** .planning/phases/20-request-snapshot/20-04-PLAN.md
+**Last session:** 2026-08-04T14:26:36.238Z
+**Stopped at:** Completed 20-04-PLAN.md
+**Resume file:** None
 
 ## Performance Metrics
 
@@ -101,3 +103,4 @@ v2.3 research locks (SUMMARY 2026-08-04):
 | Phase 20 P01 | 50min | 2 tasks | 3 files |
 | Phase 20 P01 | 50min | 2 tasks | 3 files |
 | Phase 20 P03 | 42min | 2 tasks | 8 files |
+| Phase 20 P04 | 23min | 2 tasks | 4 files |
