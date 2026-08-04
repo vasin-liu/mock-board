@@ -5,8 +5,8 @@ milestone_name: Matching Debug Depth
 current_phase: 20
 current_phase_name: Request Snapshot
 status: roadmap_ready
-stopped_at: Phase 20 context gathered
-last_updated: "2026-08-04T09:06:54.675Z"
+stopped_at: Phase 20 UI-SPEC approved
+last_updated: "2026-08-04T09:55:03.557Z"
 last_activity: 2026-08-04
 last_activity_desc: v2.3 roadmap created (SNAP/NEAR/LIVE → Phases 20–22)
 progress:
@@ -71,9 +71,9 @@ v2.3 research locks (SUMMARY 2026-08-04):
 
 ## Session
 
-**Last session:** 2026-08-04T09:06:54.622Z
-**Stopped at:** Phase 20 context gathered
-**Resume file:** .planning/phases/20-request-snapshot/20-CONTEXT.md
+**Last session:** 2026-08-04T09:55:03.177Z
+**Stopped at:** Phase 20 UI-SPEC approved
+**Resume file:** .planning/phases/20-request-snapshot/20-UI-SPEC.md
 
 ## Performance Metrics
 
