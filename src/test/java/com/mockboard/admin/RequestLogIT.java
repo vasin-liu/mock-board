@@ -10,7 +10,6 @@ import com.mockboard.engine.routing.RouteRegistry;
 import com.mockboard.repository.MockEndpointRepository;
 import com.mockboard.repository.RequestLogRepository;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,6 +19,7 @@ import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 
 import java.io.IOException;
 import java.net.ServerSocket;
@@ -31,6 +31,7 @@ import java.util.concurrent.TimeUnit;
 
 import static java.util.concurrent.TimeUnit.NANOSECONDS;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * LOG-01/02/03 — mock call → async log → admin API verification (D-12, D-18).
@@ -429,8 +430,8 @@ class RequestLogIT {
     }
 
     /**
-     * SNAP-01/02/04 persist-path ITs (D-01, D-02, D-09, D-16). Nested contexts keep product
-     * default-off separate from enabled capture (T-20-07). Wave 3 detail stub stays {@code @Disabled}.
+     * SNAP-01/02/04 persist-path + D-14 list/detail API ITs (D-01, D-02, D-09, D-11, D-16).
+     * Nested contexts keep product default-off separate from enabled capture (T-20-07).
      */
     @Nested
     class SnapshotCapture {
@@ -501,14 +502,31 @@ class RequestLogIT {
                         .body("{\"secret\":true}")
                         .exchange((request, response) -> response.getStatusCode());
 
-                waitForLog(admin, path, "matched", 8_000);
-                RequestLog saved = waitForPersistedLog(logRepository, path, 8_000);
+                Map<String, Object> listRow = waitForLog(admin, path, "matched", 8_000);
+                assertListOmitsSnapshotPayload(listRow);
+                assertThat(listRow.get("requestSnapshotPresent")).isEqualTo(false);
+                assertThat(listRow.get("requestSnapshotTruncated")).isEqualTo(false);
+                assertThat(listRow.get("seedCompleteness")).isEqualTo("method_path_only");
+                assertThat(listRow.get("warnings")).asList().isNotEmpty();
 
+                RequestLog saved = waitForPersistedLog(logRepository, path, 8_000);
                 assertThat(saved.isRequestSnapshotPresent()).isFalse();
                 assertThat(saved.isRequestSnapshotTruncated()).isFalse();
                 assertThat(saved.getRequestQuery()).isNull();
                 assertThat(saved.getRequestHeaders()).isNull();
                 assertThat(saved.getRequestBodyText()).isNull();
+
+                Map<String, Object> detail =
+                        admin.get()
+                                .uri("/api/logs/{id}", saved.getId())
+                                .retrieve()
+                                .body(JSON_MAP);
+                assertThat(detail).isNotNull();
+                assertThat(detail.get("seedCompleteness")).isEqualTo("method_path_only");
+                assertThat(detail.get("requestSnapshotPresent")).isEqualTo(false);
+                assertThat(detail.get("requestBodyText")).isNull();
+                assertThat(detail.get("requestQuery")).isNull();
+                assertThat(detail.get("requestHeaders")).isNull();
             }
         }
 
@@ -629,14 +647,130 @@ class RequestLogIT {
                 assertThat(saved.getRequestHeaders().values())
                         .doesNotContain("Bearer cleartext-secret", "sid=cleartext-cookie");
             }
-        }
 
-        @Test
-        @Disabled("Phase 20 Wave 3 — enable when GET /api/logs/{id} lands (20-04); D-14")
-        void listOmitsBodyFields_detailByIdReturnsSnapshot() {
-            // List returns flags only; GET /api/logs/{id} returns full redacted snapshot (D-14).
-            assertThat("/api/logs/{id}").as("detail path stub").contains("/api/logs/");
+            @Test
+            void listOmitsBodyFields_detailByIdReturnsSnapshot() throws InterruptedException {
+                RestClient admin = RestClient.create("http://localhost:" + nestedServerPort);
+                RestClient mock = RestClient.create("http://localhost:" + mockPort);
+                String path = "/snap-detail-" + UUID.randomUUID();
+                String body = "{\"seed\":true}";
+
+                MockConfig config =
+                        new MockConfig(null, List.of(defaultBranch("{\"ok\":true}")), null, null, null, null, null);
+                admin.post()
+                        .uri("/api/endpoints")
+                        .body(new CreateMockEndpointRequest("POST", path, config, 5, true))
+                        .retrieve()
+                        .toBodilessEntity();
+
+                mock.post()
+                        .uri(path + "?user=42")
+                        .header("Authorization", "Bearer cleartext-secret")
+                        .header("X-Trace", "keep-me")
+                        .header("Content-Type", "application/json")
+                        .body(body)
+                        .exchange((request, response) -> response.getStatusCode());
+
+                Map<String, Object> listRow = waitForLog(admin, path, "matched", 8_000);
+                assertListOmitsSnapshotPayload(listRow);
+                assertThat(listRow.get("requestSnapshotPresent")).isEqualTo(true);
+                assertThat(listRow.get("requestSnapshotTruncated")).isEqualTo(false);
+                assertThat(listRow.get("seedCompleteness")).isEqualTo("body_full");
+                assertThat(listRow.get("warnings")).asList().isEmpty();
+
+                Object id = listRow.get("id");
+                Map<String, Object> detail =
+                        admin.get().uri("/api/logs/{id}", id).retrieve().body(JSON_MAP);
+                assertThat(detail).isNotNull();
+                assertThat(detail.get("seedCompleteness")).isEqualTo("body_full");
+                assertThat(detail.get("requestBodyText")).isEqualTo(body);
+                assertThat(detail.get("requestQuery")).isInstanceOf(Map.class);
+                @SuppressWarnings("unchecked")
+                Map<String, Object> query = (Map<String, Object>) detail.get("requestQuery");
+                assertThat(query).containsKey("user");
+                @SuppressWarnings("unchecked")
+                Map<String, Object> headers = (Map<String, Object>) detail.get("requestHeaders");
+                assertThat(headers)
+                        .containsEntry("authorization", RequestSnapshotCapture.REDACT_SENTINEL)
+                        .containsEntry("x-trace", "keep-me");
+                assertThat(headers.values()).doesNotContain("Bearer cleartext-secret");
+            }
+
+            @Test
+            void detailUnknownId_returns404ProblemDetail() {
+                RestClient admin = RestClient.create("http://localhost:" + nestedServerPort);
+                UUID missing = UUID.randomUUID();
+                assertThatThrownBy(
+                                () -> admin.get()
+                                        .uri("/api/logs/{id}", missing)
+                                        .retrieve()
+                                        .toBodilessEntity())
+                        .isInstanceOf(RestClientResponseException.class)
+                        .satisfies(
+                                ex -> {
+                                    RestClientResponseException rce = (RestClientResponseException) ex;
+                                    assertThat(rce.getStatusCode().value()).isEqualTo(404);
+                                    Map<String, Object> problem = rce.getResponseBodyAs(JSON_MAP);
+                                    assertThat(problem).containsEntry("title", "Resource Not Found");
+                                    assertThat(String.valueOf(problem.get("detail")))
+                                            .contains("Request log not found");
+                                });
+            }
+
+            @Test
+            void snapshotEnabled_oversizeBody_detailReportsBodyPartial() throws InterruptedException {
+                RestClient admin = RestClient.create("http://localhost:" + nestedServerPort);
+                RestClient mock = RestClient.create("http://localhost:" + mockPort);
+                String path = "/snap-partial-" + UUID.randomUUID();
+                String body = "x".repeat(200);
+
+                MockConfig config =
+                        new MockConfig(null, List.of(defaultBranch("{\"ok\":true}")), null, null, null, null, null);
+                admin.post()
+                        .uri("/api/endpoints")
+                        .body(new CreateMockEndpointRequest("POST", path, config, 5, true))
+                        .retrieve()
+                        .toBodilessEntity();
+
+                mock.post()
+                        .uri(path)
+                        .header("Content-Type", "application/json")
+                        .body(body)
+                        .exchange((request, response) -> response.getStatusCode());
+
+                Map<String, Object> listRow = waitForLog(admin, path, "matched", 8_000);
+                assertListOmitsSnapshotPayload(listRow);
+                assertThat(listRow.get("requestSnapshotTruncated")).isEqualTo(true);
+                assertThat(listRow.get("seedCompleteness")).isEqualTo("body_partial");
+                assertThat(listRow.get("warnings")).asList().isNotEmpty();
+
+                Map<String, Object> detail =
+                        admin.get()
+                                .uri("/api/logs/{id}", listRow.get("id"))
+                                .retrieve()
+                                .body(JSON_MAP);
+                assertThat(detail).isNotNull();
+                assertThat(detail.get("seedCompleteness")).isEqualTo("body_partial");
+                assertThat(detail.get("requestSnapshotTruncated")).isEqualTo(true);
+                assertThat(detail.get("requestBodyText")).isInstanceOf(String.class);
+                assertThat(((String) detail.get("requestBodyText"))
+                                .getBytes(java.nio.charset.StandardCharsets.UTF_8)
+                                .length)
+                        .isLessThanOrEqualTo(64);
+                assertThat(detail.get("warnings")).asList().isNotEmpty();
+            }
         }
+    }
+
+    private static void assertListOmitsSnapshotPayload(Map<String, Object> row) {
+        assertThat(row.get("requestQuery")).isNull();
+        assertThat(row.get("requestHeaders")).isNull();
+        assertThat(row.get("requestBodyText")).isNull();
+        assertThat(row).containsKeys(
+                "requestSnapshotPresent",
+                "requestSnapshotTruncated",
+                "seedCompleteness",
+                "warnings");
     }
 
     private static RequestLog waitForPersistedLog(
