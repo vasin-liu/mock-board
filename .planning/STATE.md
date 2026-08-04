@@ -14,7 +14,7 @@ progress:
   completed_phases: 0
   total_plans: 7
   completed_plans: 3
-  percent: 0
+  percent: 43
 ---
 
 # Project State
@@ -77,7 +77,7 @@ v2.3 research locks (SUMMARY 2026-08-04):
 
 ## Next Actions
 
-1. Execute `20-01-PLAN.md` — Flyway V5 + RequestLog entity + SeedCompleteness
+1. Execute `20-03-PLAN.md` — finalizeLog capture + writer mapping + snapshot config defaults
 2. Continue Phase 20 waves through 20-06; then Phase 21 (NEAR-*) → Phase 22 (LIVE-*)
 
 ## Session
