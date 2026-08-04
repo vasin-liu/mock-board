@@ -1,381 +1,425 @@
 # Architecture Research
 
-**Domain:** mock-board v2.2 — Matching Studio (EndpointDrawer IA + try-match + OR assert groups)
-**Researched:** 2026-07-30
-**Confidence:** HIGH (grounded in shipped v2.1 code paths + PROJECT.md v2.2 locks)
+**Domain:** mock-board v2.3 — Matching Debug Depth (confirmed live send + panel near-miss + request snapshot)
+**Researched:** 2026-08-04
+**Confidence:** HIGH (grounded in shipped v2.2 try-match / dispatch / log code + PROJECT.md v2.3 locks)
 
-> Milestone-scoped research. Full-system dual-plane architecture remains as shipped; this document answers: how **try-match** and **OR assert groups** integrate with `RoutingTable` / `BodyMatcher` / admin API / `EndpointDrawer` / call logs — new vs modified components — and a phase build order starting at **Phase 17**.
+> Milestone-scoped research. Dual-port admin/mock isolation, immutable `RoutingTable`, `matchContext`, and evaluate-only try-match remain the baseline. This document answers: how **confirmed live send (MATCH-F06)**, **panel near-miss diagnostics (MATCH-F08)**, and **request snapshots (TRY-F01)** integrate — new vs modified components — data flows — and a dependency-aware build order starting at **Phase 20**.
 
 ## Standard Architecture
 
-### System Overview (v2.2 delta)
+### System Overview (v2.3 delta)
 
 ```
-┌───────────────────────── Admin SPA (Matching Studio) ─────────────────────────┐
-│  EndpointDrawer (IA: Matching | Responses | Faults | Try-match)               │
-│    MatchingRuleFields  →  assert rows  →  later: assert OR groups             │
-│    TryMatchPanel       →  paste sample  |  seed from last call log            │
-└───────────┬───────────────────────────────┬───────────────────────────────────┘
-            │ PUT/POST /api/endpoints       │ POST /api/.../try-match (NEW)
-            │ (persist + rebuild)           │ (no mock-plane hit, no log write)
-            ▼                               ▼
-┌──────────────── CONTROL PLANE ────────────────────────────────────────────────┐
-│  BranchConfigValidator (+ OR group limits)                                    │
-│  TryMatchService (NEW) → MatchRequest from paste/log seed                     │
-│       ├─ live: RouteRegistry.current().matchContext(...)                      │
-│       └─ draft: ephemeral IndexedEndpoint from drawer config (unsaved OK)     │
-│  AttributionBuilder (reuse + OR-aware body summary)                           │
-│  RequestLogService (+ optional replay snapshot GET)                           │
-└───────────┬───────────────────────────────────────────────────────────────────┘
-            │ RouteRegistry.rebuild → immutable RoutingTable
-            ▼
-┌──────────────── MOCK PLANE (unchanged entry) ─────────────────────────────────┐
-│  MockDispatchFilter → MatchRequest → RoutingTable.matchContext                │
-│  BranchSelector: Query ∧ Header ∧ BodyMatcher                                 │
-│  BodyMatcher.JSON_ASSERT: AND within group; OR across groups (NEW)            │
-│  AttributionBuilder → RequestLogWriter (still no live try-match events)       │
-└───────────────────────────────────────────────────────────────────────────────┘
+┌──────────────────── Admin SPA (Matching Studio Try-match Tab) ────────────────────┐
+│  TryMatchPanel                                                                     │
+│    [Evaluate] ──► POST /api/endpoints/try-match          (dry-run; default)        │
+│    [真发] + Modal confirm ──► POST .../try-match/live    (NEW; intentional side FX)│
+│    Result: hit attribution + nearMisses[] (NEW, panel-only)                        │
+│    Log seed: GET /api/logs → sample (body/query/headers when snapshot present)     │
+└───────────┬───────────────────────────────┬──────────────────────────┬────────────┘
+            │ evaluate                      │ confirmed live           │ seed
+            ▼                               ▼                          ▼
+┌──────────────── CONTROL PLANE (server.port) ──────────────────────────────────────┐
+│  TryMatchController / TryMatchService                                              │
+│    evaluate: MatchRequest → scoped RoutingTable.matchContext                       │
+│              + NearMissDiagnostics (NEW) → ranked nearMisses + failed asserts      │
+│    liveSend: confirm gate → RestClient → 127.0.0.1:mock.port (RECOMMENDED)         │
+│              (same MockDispatchFilter path as real clients)                        │
+│  RequestLogController/Service — expose optional requestSnapshot on log DTOs        │
+└───────────────────────────────────────────┬────────────────────────────────────────┘
+                                            │ loopback HTTP (live send only)
+                                            ▼
+┌──────────────── MOCK PLANE (mock.port) — unchanged entry contract ────────────────┐
+│  MockDispatchFilter                                                                │
+│    BodySnapshot → MatchRequest → RoutingTable.matchContext                         │
+│    render / DelayScheduler / ExtendedFaultExecutor                                 │
+│    finalizeLog → CallLogEvent (+ request snapshot fields, NEW) → RequestLogWriter  │
+└────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**Locked product constraints (PROJECT.md):**
-- Delivery order: Drawer IA → try-match → OR engine/UI
-- Try-match = paste / log replay only — **no** panel “真发” to mock plane
-- OR groups only (MATCH-F03); no nested boolean trees; multipart stays Future
+**Locked product constraints (PROJECT.md v2.3):**
+- Default try-match stays evaluate-only (no accidental side effects)
+- Confirmed「真发」hits **this service’s mock plane** (writes logs; may delay/fault/script)
+- Near-miss + failed assert summaries are **panel-only** (not persisted on `request_log`)
+- Request snapshot on call logs is **optional/truncated** (body ceiling e.g. 64KB)
+- Out: MATCH-F04/F05/F07; log-detail near-miss; multipart; boolean AST
 
-### Critical seam: call logs lack replay payload today
+### Shipped seams this milestone extends
 
-`RequestLog` / `CallLogEvent` store **method + normalizedPath + sizes + attribution**, explicitly **not** request body, query, or headers (Phase 7 D-02–D-04). Attribution alone cannot rebuild a `MatchRequest` for body/query/header rules.
+| Seam | v2.2 behavior | v2.3 pressure |
+|------|---------------|---------------|
+| `TryMatchService.evaluate` | `matchContext` only; empty `warnings`; **no** dispatch / log | Enrich response with `nearMisses`; keep side-effect-free |
+| `TryMatchController` | Single `POST /try-match` | Add confirmed live-send endpoint (or flag with hard confirm) |
+| `MockDispatchFilter` | Port-gated; `finalizeLog` without body/query/header payload | Populate snapshot from in-memory `MatchRequest` |
+| `RequestLog` / `CallLogEvent` | method/path/sizes/attribution only (D-02–D-04 historically) | Additive snapshot columns; revise “never store body” for opt-in debug |
+| `TryMatchPanel` log seed | method+path only + warning (honest partial) | Prefer full sample when snapshot present |
+| Dual-port isolation | Admin never enters filter on `server.port` | Live send must **not** collapse planes; loopback to `mock.port` or careful internal core |
 
-**Recommendation (opinionated):** treat log “replay” as two layers:
+## Component Responsibilities
 
-1. **Minimum (Phase 18a):** seed method + path from `GET /api/logs`; UI warns that query/header/body must be pasted — still valuable for path/method scoring.
-2. **Complete (Phase 18 preferred):** add additive **request snapshot** columns (or JSON blob) on `request_log` — truncated body text + query map + selected headers — sized like existing body truncation. Revise logging privacy assumption for team LAN; keep Authorization/Cookie redaction if expanded.
-
-Without (2), “回放最近一条调用日志” cannot honestly exercise `JSON_ASSERT` / Query / Header.
-
-### Component Responsibilities
-
-| Component | Responsibility | v2.2 change |
+| Component | Responsibility | v2.3 change |
 |-----------|----------------|-------------|
-| `EndpointDrawer` | Endpoint create/edit IA | **Modify** — Matching Studio layout (sections/tabs); host Try-match panel shell in Phase 17 |
-| `MatchingRuleFields` | Query/Header/Body editors | **Modify** later (Phase 19) — OR group UI; Phase 17 only layout/hosting tweaks |
-| `TryMatchPanel` | Paste / log-seed UI + result display | **New** (UI) |
-| `tryMatch.ts` / admin API client | Call dry-run endpoint | **New** (UI) |
-| `TryMatchController` + DTOs | Admin dry-run HTTP contract | **New** |
-| `TryMatchService` | Build `MatchRequest`; run match; return attribution | **New** |
-| `EndpointIndexer` (extract from `RouteRegistry`) | Config → `IndexedEndpoint` | **New or extract** — shared by rebuild + draft try-match |
-| `RoutingTable` / `BranchSelector` | Two-stage match | **Unchanged** call sites; consume richer body rules |
-| `BodyMatcher` | Body dimension | **Modify** (Phase 19) — OR-of-AND groups |
-| `MockConfig.BodyRule` | Persist body condition | **Modify** — additive `assertGroups` (or equivalent) |
-| `BranchConfigValidator` | Save-time invariants | **Modify** — group limits / non-empty groups |
-| `AttributionBuilder` | Call-log + try-match summaries | **Modify** — OR-aware `summarizeBodyRule` |
-| `RequestLog` / writer / API | Call history | **Modify** if full replay — snapshot fields + DTO |
-| `MockDispatchFilter` | Live mock dispatch | **Unchanged** — try-match never enters here |
-| IMEX / OpenAPI | Package + OAS | **Passthrough** Phase 17–18; Phase 19 additive fields, no `schemaVersion` bump if fail-loud unknown keys already handled; OAS still no JSON_ASSERT drafts |
+| `TryMatchPanel` | Paste/seed, evaluate CTA, result display | **Modify** — near-miss list UI; confirm Modal + live-send CTA; seed from snapshot |
+| `tryMatch.ts` | Admin client | **Modify** — `nearMisses` types; `postTryMatchLive` (or confirm flag) |
+| `logs.ts` / `CallLogsPage` | Log list/detail | **Modify** — optional snapshot fields; seed helper; do **not** render near-miss |
+| `TryMatchController` | Admin HTTP | **Modify** — live-send route with confirm gate |
+| `TryMatchService` | Evaluate orchestration | **Modify** — call near-miss diagnostics; optional live-send orchestrator |
+| `TryMatchLiveSender` (NEW) | Confirmed outbound (or internal) mock hit | **New** — confirm validation, loopback client, map response |
+| `NearMissDiagnostics` (NEW) | Rank near-misses + failed asserts for scoped table | **New** — evaluate-only; never used by dispatch hot path |
+| `BranchDiagnostics` / matcher explain helpers | Per-dimension fail reasons | **New or extend** `QueryMatcher`/`HeaderMatcher`/`BodyMatcher` |
+| `BodyMatcher` | Body boolean match | **Modify** — add diagnose/explain for `JSON_ASSERT` (and other types) without changing live boolean semantics |
+| `BranchSelector` / `RoutingTable` | Winner selection | **Unchanged** winner path; diagnostics walks losers separately |
+| `AttributionBuilder` | Hit / static miss narratives | **Mostly unchanged**; near-miss uses separate DTOs (do not overload attribution JSON on logs) |
+| `MockDispatchFilter` | Live dispatch + log enqueue | **Modify** — pass snapshot into `CallLogEvent` |
+| `CallLogEvent` / `RequestLog` / writer / DTOs | Persist + expose logs | **Modify** — additive snapshot fields |
+| Flyway `V5__request_log_snapshot.sql` (NEW) | Schema | **New** — nullable JSON/text columns |
+| `EndpointIndexer` / `RouteRegistry` | Index + snapshot swap | **Unchanged** |
+| IMEX / OpenAPI | Config package | **Passthrough** — snapshots are runtime logs, not IMEX |
 
 ## Recommended Project Structure
 
 ```
+src/main/resources/db/migration/
+└── V5__request_log_snapshot.sql          # NEW — truncated body + query/headers JSON
+
 src/main/java/com/mockboard/
 ├── admin/
-│   ├── TryMatchController.java          # NEW — POST try-match
-│   ├── TryMatchService.java             # NEW
-│   ├── dto/TryMatchRequest.java         # NEW — method/path/query/headers/body + optional draft
-│   ├── dto/TryMatchResponse.java        # NEW — hit/miss + AttributionPayload + branch meta
-│   ├── BranchConfigValidator.java       # MOD — OR groups
-│   ├── RequestLogController.java        # MOD — optional GET by id / replay DTO
-│   └── RequestLogService.java           # MOD — map snapshot fields
-├── domain/
-│   ├── MockConfig.java                  # MOD — BodyRule.assertGroups
-│   └── RequestLog.java                  # MOD — optional request snapshot
-├── engine/
-│   ├── matching/BodyMatcher.java        # MOD — OR across groups
-│   ├── matching/MatchRequest.java       # reuse as-is
-│   ├── routing/RouteRegistry.java       # EXTRACT indexer helper
-│   └── routing/RoutingTable.java        # reuse matchContext
-└── logging/AttributionBuilder.java      # MOD — OR summary
+│   ├── TryMatchController.java           # MOD — + live-send endpoint
+│   ├── TryMatchService.java              # MOD — near-miss; delegate live send
+│   ├── TryMatchLiveSender.java           # NEW — confirm + loopback to mock.port
+│   ├── RequestLogController.java         # unchanged routes; richer DTO
+│   ├── RequestLogService.java            # MOD — map snapshot
+│   └── dto/
+│       ├── TryMatchRequest.java          # MOD optional — live confirm fields if shared
+│       ├── TryMatchResponse.java         # MOD — nearMisses[]
+│       ├── TryMatchLiveRequest.java      # NEW — sample + confirm + scope limits
+│       ├── TryMatchLiveResponse.java     # NEW — status/body preview/logId/warnings
+│       ├── NearMissCandidate.java        # NEW — branch meta + fail reasons
+│       ├── FailedAssertDetail.java       # NEW — path/op/expected/actual/groupIndex
+│       └── RequestLogResponse.java       # MOD — requestSnapshot
+├── domain/RequestLog.java                # MOD — snapshot columns
+├── dispatch/
+│   ├── MockDispatchFilter.java           # MOD — snapshot into CallLogEvent
+│   └── MockDispatchFilterConfig.java     # MOD — snapshot size/enable props
+├── engine/matching/
+│   ├── BodyMatcher.java                  # MOD — diagnoseJsonAssert (etc.)
+│   ├── QueryMatcher.java                 # MOD — optional failed-rule list
+│   ├── HeaderMatcher.java                # MOD — optional failed-rule list
+│   └── NearMissDiagnostics.java          # NEW — rank + assemble panel DTOs
+└── logging/
+    ├── CallLogEvent.java                 # MOD — snapshot payload fields
+    ├── RequestLogWriter.java             # MOD — persist snapshot
+    └── AttributionBuilder.java           # leave hit path alone
 
 mock-board-ui/src/
-├── components/
-│   ├── EndpointDrawer.tsx               # MOD — Matching Studio IA
-│   ├── TryMatchPanel.tsx                # NEW
-│   └── MatchingRuleFields.tsx           # MOD Phase 19 — groups
-├── api/
-│   ├── endpoints.ts                     # MOD — assertGroups types
-│   ├── tryMatch.ts                      # NEW
-│   └── logs.ts                          # MOD — replay fields
-└── matching/
-    ├── matchingHelp.ts                  # MOD Phase 19 — OR semantics
-    └── matchSummaries.ts                # MOD — group summaries
+├── components/TryMatchPanel.tsx          # MOD — near-miss + confirm live send
+├── components/CallLogsPage.tsx           # MOD — show/copy snapshot if present
+├── api/tryMatch.ts                       # MOD
+└── api/logs.ts                           # MOD — RequestSnapshot type
 ```
 
 ### Structure Rationale
 
-- **Admin try-match, not mock-plane:** keeps dual-port isolation; no side effects on `request_log`; no fault/delay/script execution required for “which branch hits?”
-- **Extract indexer:** draft try-match must compile the same path/query/header/body rules as `RouteRegistry.rebuild` without persisting — duplication here will drift.
-- **Reuse `AttributionBuilder`:** one narrative for live logs and dry-run results; OR groups update one summarizer.
+- **Snapshot before near-miss/live:** honest log seed unblocks realistic try-match samples for assert-heavy branches; live send and near-miss both benefit from the same sample shape.
+- **Near-miss stays on evaluate path:** dispatch must remain boolean + fast; diagnostics are admin-only cost.
+- **Live send as loopback to mock.port:** reuses the real filter (delay/fault/script/log) without extracting a parallel “internal dispatch” that can drift from `MockDispatchFilter`.
 
 ## Architectural Patterns
 
-### Pattern 1: Admin dry-run over shared `matchContext`
+### Pattern 1: Additive request snapshot on call logs (TRY-F01)
 
-**What:** `POST` admin API builds `MatchRequest` + optional draft `MockConfig`, runs `RoutingTable.matchContext` (live table) or ephemeral single-endpoint table, returns structured result + `AttributionPayload`. Does **not** render template/script, schedule faults, or enqueue logs.
+**What:** Persist a truncated, redacted copy of the inbound mock-plane request alongside existing size/attribution fields so Studio can one-click seed try-match samples.
 
-**When to use:** Matching Studio try-match (MATCH-F01); any future “evaluate this request” tooling.
+**When to use:** Every mock-plane `finalizeLog` when snapshot capture is enabled (recommend **on by default** for team LAN product; allow `mock.logs.snapshot-enabled=false` for stricter deployments).
+
+**Schema (opinionated):**
+
+```sql
+-- V5__request_log_snapshot.sql
+ALTER TABLE request_log ADD COLUMN request_query_json JSONB;
+ALTER TABLE request_log ADD COLUMN request_headers_json JSONB;
+ALTER TABLE request_log ADD COLUMN request_body_text CLOB;          -- H2; TEXT/CLOB portable via Flyway
+ALTER TABLE request_log ADD COLUMN request_snapshot_truncated BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE request_log ADD COLUMN request_snapshot_present BOOLEAN NOT NULL DEFAULT FALSE;
+```
+
+Wire as nullable JSON maps + truncated UTF-8 body string (cap **64 KiB** via `mock.logs.snapshot-body-max-bytes`, independent of matching’s 1 MiB buffer). Mark `requestBodyTruncated` (existing) for matching truncation; use `requestSnapshotTruncated` when stored text was cut for persistence.
+
+**Redaction (required):** strip or replace `Authorization`, `Cookie`, `Set-Cookie`, and configurable extras before enqueue. Body is not scanned for secrets in v2.3 (team LAN assumption); document residual risk.
 
 **Trade-offs:**
-- Pros: identical stage-1/stage-2 semantics as production; safe on shared servers; works with unsaved drafts.
-- Cons: response body preview is out of scope unless a later “preview render” mode is added; draft path needs indexer extraction.
+- Pros: completes Phase 18’s honest-partial seed; no second store; replay asserts/query/header rules.
+- Cons: DB growth under retention; privacy shift vs v1 D-02–D-04 — treat as deliberate product decision, not silent drift.
 
-**Example contract (sketch):**
+**Capture point:** `MockDispatchFilter.finalizeLog` already holds `MatchRequest` (query/headers/`BodySnapshot`). Extend `CallLogEvent` there — do **not** re-read the servlet body.
 
-```http
-POST /api/endpoints/try-match
-{
-  "sample": {
-    "method": "POST",
-    "path": "/pay/notify",
-    "query": { "channel": ["wx"] },
-    "headers": { "content-type": "application/json" },
-    "body": "{\"status\":\"FAIL\"}"
-  },
-  "scope": "draft",
-  "draft": { "method": "POST", "path": "/pay/notify", "priority": 5, "config": { "responses": [ ... ] } }
-}
+### Pattern 2: Evaluate-path near-miss diagnostics (MATCH-F08)
+
+**What:** After (or instead of solely) computing the winner via `matchContext`, walk **non-winning enabled non-default** branches on the same scoped `RoutingTable` / endpoint and return ranked “almost matched” candidates with per-dimension failure summaries for the panel.
+
+**When to use:** Only `TryMatchService.evaluate` (and optionally live-send **preview** if desired). Never enqueue into `RequestLog.attribution`. Never run on the mock-plane hot path.
+
+**Ranking (opinionated):**
+
 ```
+distance = count(failed query rules)
+         + count(failed header rules)
+         + count(failed body asserts or body-rule fail as 1)
+         − ε * BranchScorer.specificityScore(branch)   // prefer richer rules when tied
+then sort ascending distance, then BRANCH_ORDER
+cap K = 5 candidates
+```
+
+For `JSON_ASSERT` groups: report **best group’s** failed asserts (the group with fewest failures), and note OR semantics in copy (“组间或：最接近的一组仍失败 …”). Do not dump every group unless K-budget allows a single “all groups failed” summary line.
+
+**Diagnose API shape (engine):**
+
+```java
+// BodyMatcher — additive; boolean matches() unchanged for dispatch
+static List<FailedAssertDetail> diagnoseJsonAssert(BodyRule rule, BodySnapshot snap, ObjectMapper om);
+```
+
+`QueryMatcher` / `HeaderMatcher`: add `failedRules(...)` that reuses the same compile artifacts as `matches`.
+
+**Response enrichment:**
 
 ```json
 {
-  "matched": true,
-  "endpointId": "...",
-  "branchId": "fail",
-  "defaultBranch": false,
-  "attribution": { "...": "AttributionPayload" },
-  "warnings": ["log_seed_missing_body"]
+  "matched": false,
+  "attribution": { "explanation": "无接口匹配 ..." },
+  "nearMisses": [
+    {
+      "endpointId": "...",
+      "branchId": "vip",
+      "branchName": "VIP",
+      "branchListIndex": 0,
+      "distance": 1,
+      "failedQuery": ["query channel equals wx"],
+      "failedHeader": [],
+      "failedBody": [{ "groupIndex": 0, "path": "$.status", "op": "EQ", "expected": "FAIL", "actual": "OK" }]
+    }
+  ],
+  "warnings": []
 }
 ```
 
-**Scopes:**
-- `live` — match against `RouteRegistry.current()` (all enabled endpoints); useful from logs page later.
-- `draft` — match **only** the drawer’s unsaved endpoint (ignore other routes for branch selection clarity); still use real `BranchSelector` / `BodyMatcher`.
-- `endpoint` — optional: live table but constrain candidates to one saved `endpointId` (edit mode after save).
+On **hit**, still return nearMisses for runner-up branches (useful “why didn’t the VIP branch win?”). Cap always.
 
-Prefer **draft-first** inside EndpointDrawer so editors see branch hits before Save.
+**Trade-offs:**
+- Pros: reuses compiled rules; panel-only keeps log schema clean; no dispatch latency hit.
+- Cons: must not silently change winner selection; diagnose paths must stay semantically identical to boolean matchers (shared `evalOne`).
 
-### Pattern 2: OR-of-AND assert groups (additive, not boolean AST)
+### Pattern 3: Confirmed live send via mock-port loopback (MATCH-F06)
 
-**What:** Extend `JSON_ASSERT` evaluation from flat AND-fold to:
+**What:** After explicit UI + server confirmation, send the sample as a real HTTP request to `127.0.0.1:{mock.port}` so it traverses `MockDispatchFilter` identically to an external client (match → render/script → delay/fault → `RequestLogWriter`).
 
-```
-match ⇔ ∃ group ∈ groups: ∀ assert ∈ group: evalOne(assert)
-```
+**When to use:** User clicks「真发」and confirms a Modal that lists side effects (写调用日志 / 可能延迟或扩展故障 / 执行脚本或模板).
 
-Keep `evalOne` / op matrix frozen from Phase 13. No NOT-of-group, no nested OR/AND trees in v2.2.
+**Why loopback over extracting internal dispatch:**
+- Filter already owns async delay, extended faults, template/script, and logging.
+- Extracting `MockDispatchCore` duplicates servlet/`AsyncContext` concerns and risks parity bugs.
+- Admin plane stays free of mock-path swallowing (dual-port invariant preserved).
 
-**Wire model (recommended):**
+**Contract (opinionated):**
 
-```java
-// BodyRule — additive field; schemaVersion stays 1
-record BodyRule(
-    BodyMatchType type,
-    String value,
-    JsonSemanticMode semanticMode,
-    List<BodyAssert> asserts,           // legacy = single AND group
-    List<List<BodyAssert>> assertGroups // NEW; when non-empty, wins over asserts
-) {}
+```http
+POST /api/endpoints/try-match/live
+{
+  "confirm": true,
+  "sample": { "method", "path", "query", "headers", "body" },
+  "timeoutMs": 5000
+}
 ```
 
-**Engine rule:**
-1. If `assertGroups != null && !assertGroups.isEmpty()` → OR across groups (skip empty groups as soft-miss for that group).
-2. Else if `asserts` present → current AND-fold (v2.1 compat).
-3. Empty / null → soft miss (unchanged).
+Rules:
+1. `confirm !== true` → `400` ProblemDetail (server-side gate; UI Modal alone is insufficient).
+2. Scope: **live registry only**. Reject `scope=draft` for live send (draft is not on mock plane). If drawer has unsaved dirty state, UI warns “真发打到已保存配置，不包含未保存草稿”.
+3. Build URL from sample path + query; forward method/headers/body via `RestClient`/`HttpClient` to localhost mock port.
+4. Bound wait (`timeoutMs` capped, e.g. ≤ 30s); on delay/fault beyond timeout return partial diagnostic + warning (log row may still appear asynchronously).
+5. Response: status, content-type, body preview (truncate), duration, optional `requestLogId` if synchronously discoverable — prefer “poll latest log by method/path/time window” only as soft hint, not hard dependency.
+6. Default Evaluate button remains the primary CTA; live send is secondary destructive-styled control.
 
-**Validator:**
-- Cap total asserts across all groups (reuse `MAX_ASSERTS = 32` or raise slightly, e.g. 32 total / 8 groups).
-- Each non-empty group validated with same per-assert rules as today.
-- Reject `assertGroups` with zero non-empty groups when type is `JSON_ASSERT`.
+**Anti-pattern avoided:** Browser direct `fetch('http://host:8081/...')` from the SPA — CORS, mixed auth, and wrong host in remote team deploys. Server loopback keeps “本服务 mock 面” precise.
 
-**UI:** MatchingRuleFields gains “添加 OR 组”; within each group keep existing AND row editor. Summaries: `组1: a && b  或  组2: c`.
+**Trade-offs:**
+- Pros: true side effects; one code path; easy parity ITs (`TryMatchLiveApiTest` + existing `MockDispatchIT` harness).
+- Cons: needs mock connector up; localhost-only assumption (document; do not open arbitrary SSRF — host fixed to loopback).
 
-**Attribution:** `body json_assert (path op && ...) || (path op && ...)`.
+### Pattern 4: Keep evaluate / live / snapshot concerns separated
 
-**IMEX:** additive field; old runtimes that fail-loud on unknown body types already exist — unknown *fields* on BodyRule are typically ignored by Jackson unless FAIL_ON_UNKNOWN; confirm deserializer: if unknown properties ignored, **document** that older servers silently drop OR groups (same class of risk as any additive field). Prefer keep `schemaVersion` 1 + docs note (mirror COMPAT pattern); optional fail-loud only if project chooses stricter IMEX later.
-
-### Pattern 3: Drawer IA without blocking on engine
-
-**What:** Phase 17 restructures EndpointDrawer into scannable Matching / Responses / Faults sections and mounts an empty or stub Try-match panel (layout + copy only). Wire APIs in Phase 18; OR in Phase 19.
-
-**When:** Locked delivery order — IA first so try-match has a stable home and MatchingRuleFields is not mid-move when OR UI lands.
-
-**Trade-offs:** Stub panel temporarily non-functional — acceptable if labeled; avoids thrashing drawer layout twice.
-
-### Pattern 4: Log seed → sample form (not live send)
-
-**What:** User picks recent log row → UI fills TryMatch sample fields from available data → user clicks “试匹配” → admin dry-run. Never `fetch(mockPort + path)`.
-
-**Why:** PROJECT out-of-scope “真发”; dual-plane CORS/cookies/faults would confuse “match only” debugging.
+| Concern | Writes `request_log` | Runs delay/fault/script | Returns nearMisses | Uses draft scope |
+|---------|----------------------|-------------------------|--------------------|------------------|
+| Evaluate (default) | No | No | Yes | Yes |
+| Confirmed live send | Yes (via mock plane) | Yes | Optional pre-check only | No (live only) |
+| Snapshot capture | N/A (enrichment on write) | N/A | No | N/A |
 
 ## Data Flow
 
-### Try-match (paste)
+### A. Evaluate + near-miss (panel default)
 
 ```
-User pastes method/path/query/headers/body in TryMatchPanel
-    ↓
-POST /api/endpoints/try-match { sample, scope:draft, draft: formConfig }
-    ↓
-TryMatchService → BodySnapshot from sample.body
-    ↓
-EndpointIndexer.toIndexed(draft) → ephemeral RoutingTable(List.of(ep), emptyFallback)
-    ↓
-matchContext → BranchSelector → BodyMatcher
-    ↓
-AttributionBuilder.build(context, matchRequest)
-    ↓
-TryMatchResponse → panel highlights winning branchId (no DB write)
+TryMatchPanel sample
+    → POST /api/endpoints/try-match
+    → TryMatchService.buildMatchRequest + resolveTable(draft|endpoint|live)
+    → RoutingTable.matchContext → winner AttributionBuilder
+    → NearMissDiagnostics.analyze(scoped endpoints, request, winner?)
+    → TryMatchResponse { matched, attribution, nearMisses, warnings }
+    → Panel result + Near-miss list
 ```
 
-### Try-match (log seed)
+No `MockDispatchFilter`, no `RequestLogWriter`.
+
+### B. Request snapshot on live traffic
 
 ```
-GET /api/logs?endpointId=&size=1  (or GET /api/logs/{id})
-    ↓
-Map method/path [+ snapshot if present] into sample form
-    ↓
-(same dry-run path as paste)
+Client → mock.port
+    → MockDispatchFilter (BodySnapshot + MatchRequest)
+    → match / render / fault
+    → finalizeLog:
+         AttributionBuilder + snapshot(redacted query/headers/body≤64KB)
+    → CallLogEvent → RequestLogWriter → request_log
+    → Admin GET /api/logs → RequestLogResponse.requestSnapshot?
+    → TryMatchPanel seed fills sample.body/query/headers when present
 ```
 
-### Live dispatch (unchanged)
+### C. Confirmed live send
 
 ```
-Mock plane request → MatchRequest → RoutingTable → Attribution → RequestLogWriter
+TryMatchPanel Modal confirm
+    → POST /api/endpoints/try-match/live { confirm:true, sample }
+    → TryMatchLiveSender
+         validate confirm + loopback-only URL
+         RestClient → 127.0.0.1:mock.port + sample
+    → MockDispatchFilter (full path B)
+    → LiveResponse { status, bodyPreview, warnings }
+    → Panel shows live result; Call Logs refresh may show new row (+ snapshot)
 ```
 
-### OR assert save path
+### Key data flows (summary)
 
-```
-MatchingRuleFields assertGroups → buildBodyRule → PUT endpoint
-    ↓
-BranchConfigValidator → JPA JSON → RouteRegistry.rebuild
-    ↓
-BodyMatcher.jsonAssert uses groups on next mock/try-match call
-```
-
-### Key Data Flows
-
-1. **Draft dry-run:** form state → admin API → ephemeral index → attribution (no persist).
-2. **Live dry-run:** sample → current RoutingTable (multi-endpoint scoring) → attribution.
-3. **OR persist:** assertGroups → validator → snapshot → BodyMatcher + AttributionBuilder + call logs thereafter.
-4. **Log seed:** request_log → sample fields → dry-run (completeness depends on snapshot enrichment).
+1. **Snapshot storage feeds seed:** TRY-F01 unlocks full MATCH-F01 replay; evaluate/near-miss quality jumps for body asserts.
+2. **Near-miss is pure function of MatchRequest + IndexedEndpoint:** no persistence; safe to evolve DTO without Flyway.
+3. **Live send is intentional mock-plane traffic:** must not be callable from evaluate endpoint without confirm.
 
 ## Scaling Considerations
 
-| Scale | Architecture Adjustments |
+| Scale | Architecture adjustments |
 |-------|--------------------------|
-| Team LAN / dozens of endpoints | Current in-memory RoutingTable + admin dry-run is fine; try-match is O(endpoints) like live match |
-| Large body pastes | Cap sample body size (align with BodyRule 1MB / RequestBodyReader limits); reject oversized with ProblemDetail |
-| High log volume + snapshots | Truncate body (existing truncation flags); retention limit already on writer; snapshot increases row size — keep bound |
+| Solo / small team LAN | Snapshot on + 64KB body; retention 10k rows OK |
+| Busy shared mock server | Cap snapshot body; consider `snapshot-enabled` per deploy; near-miss K=5 keeps admin CPU bounded |
+| Very high RPS mock plane | Keep diagnostics **off** dispatch path (already); snapshot enqueue cost = larger queue payloads — monitor `RequestLogWriter` drops |
 
-### Scaling Priorities
+### Scaling priorities
 
-1. **First bottleneck:** Draft indexer correctness vs live rebuild (semantic drift) — extract shared code early in Phase 18.
-2. **Second bottleneck:** Log snapshot storage growth — truncate + retention; do not store response bodies.
+1. **First bottleneck:** Log row size × retention (snapshot text) — truncate aggressively; retention already enforced.
+2. **Second bottleneck:** Near-miss diagnose on large branch lists — cap candidates early; only enabled non-default branches on scoped endpoint (draft/endpoint scopes are naturally small).
 
 ## Anti-Patterns
 
-### Anti-Pattern 1: Try-match via mock-plane HTTP
+### Anti-Pattern 1: Live send without server-side confirm
 
-**What people do:** Panel `fetch`es `http://localhost:mockPort/...` “to be realistic.”
-**Why it's wrong:** Triggers faults/delays/scripts; pollutes call logs; CORS/dual-port pain; contradicts “no 真发.”
-**Do this instead:** Admin `try-match` over `matchContext` only.
+**What people do:** UI Modal only; `POST /try-match` gains `execute:true`.
+**Why it's wrong:** Shared-server foot-gun; scripts/automation can trigger faults/logs accidentally; violates “default dry-run”.
+**Do this instead:** Separate `/try-match/live` (or dedicated field) requiring `confirm:true`; UI Modal + API gate.
 
-### Anti-Pattern 2: Client-side reimplementation of matchers
+### Anti-Pattern 2: Extract parallel internal dispatcher for “convenience”
 
-**What people do:** Port JsonPath/assert logic to TypeScript for instant feedback.
-**Why it's wrong:** Op matrix / soft-miss / REGEX-find semantics will drift from `BodyMatcherTest`.
-**Do this instead:** Always server dry-run; debounce UI calls.
+**What people do:** Copy `MockDispatchFilter` logic into `TryMatchService` to avoid HTTP.
+**Why it's wrong:** Dual maintenance; async/fault parity breaks; tests diverge.
+**Do this instead:** Loopback to `mock.port`. Revisit extract only if loopback is proven impossible in deploy topology.
 
-### Anti-Pattern 3: Full boolean expression AST for MATCH-F03
+### Anti-Pattern 3: Persist near-miss on `request_log`
 
-**What people do:** Nest AND/OR/NOT trees in config JSON.
-**Why it's wrong:** Validator/UI/IMEX/attribution explode; out of v2.2 scope.
-**Do this instead:** OR across groups, AND within; freeze Phase 13 ops.
+**What people do:** Stuff near-miss arrays into `attribution` JSONB.
+**Why it's wrong:** Out of v2.3 scope; bloats every live request; confuses Call Logs UX.
+**Do this instead:** Panel-only `TryMatchResponse.nearMisses`.
 
-### Anti-Pattern 4: Claiming “log replay” without request snapshot
+### Anti-Pattern 4: Changing boolean matcher semantics for diagnostics
 
-**What people do:** Seed only method/path and call it replay.
-**Why it's wrong:** Body/query/header rules silently “match” with empty dimensions or confuse users.
-**Do this instead:** Either add snapshot fields or explicit UI warnings + partial-seed labels (`warnings[]`).
+**What people do:** Soften `JSON_ASSERT` fail-fast or change OR short-circuit while adding explain.
+**Why it's wrong:** Live vs try-match drift; Phase 13/19 locks break.
+**Do this instead:** Shared `evalOne`; diagnose collects failures without altering `matches()` return.
 
-### Anti-Pattern 5: OR engine before Drawer IA / try-match
+### Anti-Pattern 5: Live-send of unsaved draft as if it were mock-plane truth
 
-**What people do:** Ship BodyMatcher OR first because “backend is ready.”
-**Why it's wrong:** Violates locked delivery order; OR UI needs Matching Studio layout; try-match should validate AND before introducing OR attribution strings.
-**Do this instead:** Phases 17 → 18 → 19 as below.
+**What people do:** Ephemeral draft table dispatch without rebuild.
+**Why it's wrong:** Mock plane only serves `RouteRegistry.current()`; user thinks they tested draft but production traffic differs.
+**Do this instead:** Live send = saved live table only; prompt Save first; evaluate remains the draft tool.
+
+### Anti-Pattern 6: Snapshot without redaction / unbounded body
+
+**What people do:** Store full 1 MiB matching buffer + raw Authorization.
+**Why it's wrong:** Credential leakage in shared DB; retention blowups.
+**Do this instead:** 64KB cap + header denylist; independent config key.
 
 ## Integration Points
 
-### Internal Boundaries
+### Internal boundaries
 
 | Boundary | Communication | Notes |
 |----------|---------------|-------|
-| TryMatchService ↔ RoutingTable | Direct Java call | Prefer package-visible indexer helper |
-| TryMatchService ↔ AttributionBuilder | Static reuse | Same payload shape as logs |
-| EndpointDrawer ↔ TryMatchPanel | Props: draft config, endpointId, open | Panel reads form values; does not own save |
-| TryMatchPanel ↔ RequestLog API | List/filter by endpointId | Seed only; dry-run separate |
-| BodyMatcher ↔ BranchConfigValidator | Shared limits / empty rules | Keep MAX_ASSERTS in sync |
-| IMEX ↔ BodyRule.assertGroups | Additive JSON | Document older-server drop risk |
+| Try-match evaluate ↔ `RoutingTable.matchContext` | In-process | Unchanged winner path |
+| Try-match evaluate ↔ `NearMissDiagnostics` | In-process | After/alongside winner; scoped table only |
+| Try-match live ↔ mock plane | HTTP loopback | Fixed host `127.0.0.1`; port from `mock.port` |
+| Dispatch ↔ `RequestLogWriter` | `CallLogEvent` queue | Additive snapshot fields on same event |
+| Admin logs API ↔ TryMatchPanel seed | REST | Prefer snapshot when `requestSnapshotPresent` |
+| Dual-port | Port check in filter | Live send must target mock port, never admin routes |
 
-### External Services
+### Config knobs (suggested)
 
-| Service | Integration Pattern | Notes |
-|---------|---------------------|-------|
-| None new | — | Jayway JsonPath / Jackson already in BodyMatcher |
+| Property | Default | Purpose |
+|----------|---------|---------|
+| `mock.logs.snapshot-enabled` | `true` | Master switch for capture |
+| `mock.logs.snapshot-body-max-bytes` | `65536` | Persist ceiling |
+| `mock.try-match.live-timeout-ms` | `5000` | Loopback wait cap |
+| `mock.try-match.near-miss-limit` | `5` | Panel candidate cap |
 
-## Suggested Build Order (Phases from 17)
+### External services
 
-Locked product order: **Drawer IA → try-match → OR**. Map to roadmap phases:
+None new. No WireMock/MockServer embedding. No browser→mock CORS dependency.
 
-| Phase | Name | Goal | New | Modified | Depends on |
-|-------|------|------|-----|----------|------------|
-| **17** | Matching Studio Drawer IA | Reorganize EndpointDrawer into scannable Matching / Responses / Faults; mount Try-match **shell** (disabled or “即将推出”); no engine/API contracts required | `TryMatchPanel` stub | `EndpointDrawer`, possibly section split components | — |
-| **18** | Try-match / dry-run | Admin try-match API + service; paste sample; log seed; draft + live/endpoint scopes; panel wired; Vitest + MockMvc/IT | `TryMatchController/Service/DTOs`, client `tryMatch.ts`, real `TryMatchPanel` | Extract `EndpointIndexer` from `RouteRegistry`; optional `RequestLog` snapshot + API; `AttributionBuilder` only if response needs extra fields | Phase 17 layout |
-| **19** | OR assert groups | Engine OR-of-AND; validator; attribution string; MatchingRuleFields groups UI; help/summaries; IMEX round-trip IT | — | `BodyMatcher`, `MockConfig.BodyRule`, `BranchConfigValidator`, `AttributionBuilder`, `MatchingRuleFields`, `matchingHelp` / `matchSummaries`, endpoints types | Phase 18 (try-match proves group hits in panel) |
-| **20** *(optional closeout)* | Matching Studio verification | Playwright journey: edit asserts → try-match → save → mock hit; OR IMEX compat; docs | E2E specs | Docs / REQUIREMENTS traceability | 17–19 |
+## Suggested Build Order (Phases)
 
-**Within-phase sequencing tips:**
+Dependency chain (matches orchestrator hint):
 
-- **17:** Split drawer sections first; keep `MatchingRuleFields` API stable; stub panel props only.
-- **18:** (1) extract indexer + unit-test parity with rebuild, (2) try-match API against live table, (3) draft scope, (4) log seed + snapshot decision, (5) wire UI + highlight `branchId`.
-- **19:** (1) BodyMatcher + BodyMatcherTest matrix for OR, (2) validator, (3) attribution, (4) UI groups, (5) try-match panel shows OR summary without API shape change.
+```
+TRY-F01 snapshot storage
+    → improves seed → strengthens near-miss realism
+MATCH-F08 near-miss evaluate enrichment
+    → panel debug without side effects
+MATCH-F06 confirmed live send
+    → last: intentional side effects; benefits from snapshot on resulting logs
+```
 
-**Do not** start Phase 19 engine work in parallel with 17 if it forces MatchingRuleFields form-model churn during IA moves — OR form model (`assertGroups`) should land after the drawer’s Matching section is stable.
+| Phase | Theme | Deliverables | New | Modified | Depends on |
+|-------|-------|--------------|-----|----------|------------|
+| **20** | Request snapshot | Flyway V5; entity/event/writer/DTO; dispatch capture + redaction; UI seed uses snapshot; ITs | `V5__…`, snapshot DTO fields | `RequestLog*`, `CallLogEvent`, `MockDispatchFilter`, `logs.ts`, `TryMatchPanel` seed | — |
+| **21** | Panel near-miss | Diagnose helpers; `NearMissDiagnostics`; enrich `TryMatchResponse`; panel list + copy; Vitest + service tests | `NearMissDiagnostics`, near-miss DTOs | `BodyMatcher` (+ Q/H diagnose), `TryMatchService`, `TryMatchPanel`, `tryMatch.ts` | Phase 20 optional but **recommended** (better fixtures); can start engine work in parallel after snapshot schema lands |
+| **22** | Confirmed live send | `/try-match/live` + confirm gate; `TryMatchLiveSender` loopback; Modal UX; parity IT vs mock.port; docs for side effects | `TryMatchLiveSender`, live DTOs | `TryMatchController`, `TryMatchPanel`, `tryMatch.ts` | Phase 20 (log proof); Phase 21 nice-to-have for pre-send evaluate |
 
-## Confidence Assessment
+**Ordering rationale:**
+1. Snapshot is foundational storage + seed honesty; unblocks accurate assert debugging without any side-effect UX risk.
+2. Near-miss is still evaluate-only — ship next so Studio debug value lands before introducing destructive CTA.
+3. Live send last — highest product/security risk; reuses snapshot-backed logs for verification; must not regress default dry-run.
 
-| Area | Confidence | Notes |
-|------|------------|-------|
-| Try-match over `matchContext` | HIGH | `RoutingTable.matchContext` + `MatchRequest` already exist |
-| No mock-plane send | HIGH | PROJECT lock + dual-port design |
-| Log replay gap | HIGH | `RequestLog` source confirms no body/query/headers |
-| OR-of-AND additive model | HIGH | Fits current flat `asserts` AND-fold; mirrors WireMock/Mockoon “group” mental model without AST |
-| Draft indexer extraction | MEDIUM-HIGH | `RouteRegistry.toIndexedEndpoint` is private today — extract is mechanical but must preserve skip rules (no responses / all disabled) |
-| schemaVersion stay 1 | MEDIUM | Consistent with v2.1 additive approach; confirm Jackson unknown-property policy for older servers |
+**Do not** implement live send by mutating `POST /try-match` without a confirm gate. **Do not** write near-miss into Flyway/log rows in this milestone.
 
-## Gaps / Decisions for Discuss-Phase
+## Open Questions (defer to phase CONTEXT)
 
-- Exact try-match path: `/api/endpoints/try-match` vs `/api/match/try` vs nested `/{id}/try-match`.
-- Whether Phase 18 **must** ship request snapshot Flyway or accept partial seed + warnings.
-- Max OR groups / per-group assert caps.
-- Whether draft try-match should score against **only** the draft endpoint or also show “would lose to higher-priority sibling” (needs live table + draft overlay — richer; defer unless discuss asks).
+- Exact snapshot JSON column types for H2 `MODE=PostgreSQL` vs PG (follow existing `jsonb` + `FORMAT JSON` placeholder pattern from V3).
+- Whether Call Logs detail shows body viewer in v2.3 or only enables try-match seed (recommend: seed + collapsible detail, no near-miss).
+- Live-send response body preview size vs script `max-output-bytes`.
+- Whether evaluate should auto-include nearMisses always or only when `includeNearMisses=true` (recommend **always**, K-capped — simpler UI).
 
 ## Sources
 
-- Shipped code: `BodyMatcher`, `BranchSelector`, `RoutingTable`, `RouteRegistry`, `AttributionBuilder`, `BranchConfigValidator`, `RequestLog` / `CallLogEvent`, `MockDispatchFilter`, `EndpointDrawer`, `MatchingRuleFields`
-- `.planning/PROJECT.md` — v2.2 Matching Studio goals, delivery order, out-of-scope
-- `.planning/STATE.md` — phases continue from 17; locks for try-match / OR
-- Prior `.planning/research/ARCHITECTURE.md` (v2.1 JSON_ASSERT) — superseded for milestone scope by this file
+- Shipped code: `TryMatchService`, `TryMatchController`, `TryMatchResponse`/`Request`, `RoutingTable.matchContext`, `BranchSelector`, `BodyMatcher`, `MockDispatchFilter.finalizeLog`, `CallLogEvent`, `RequestLog`, `RequestLogWriter`, `AttributionBuilder`, `TryMatchPanel` / `tryMatch.ts`, `V3__request_log.sql`
+- `.planning/PROJECT.md` — v2.3 Matching Debug Depth goals & out-of-scope
+- `.planning/milestones/v2.2-phases/18-try-match-dry-run/18-RESEARCH.md` — evaluate-only locks; MATCH-F06/TRY-F01 deferred notes
+- Prior `.planning/research/ARCHITECTURE.md` (v2.2) — Pattern 1 dry-run; Pattern 4 log seed ≠ live send (superseded in part by v2.3 live-send pattern)
 
 ---
-*Architecture research for: mock-board v2.2 Matching Studio*
-*Researched: 2026-07-30*
+*Architecture research for: mock-board v2.3 Matching Debug Depth*
+*Researched: 2026-08-04*
+*Confidence: HIGH*

@@ -1,233 +1,254 @@
 # Pitfalls Research
 
-**Domain:** Matching Studio — EndpointDrawer IA + try-match/dry-run + JSON_ASSERT OR groups (v2.2 on shipped v2.1)
-**Researched:** 2026-07-30
-**Confidence:** HIGH (grounded in shipped `BodyMatcher` / `BranchSelector` / `AttributionBuilder` / EndpointDrawer + IMEX schemaVersion 1 contract; competitor OR patterns cross-checked)
+**Domain:** Matching Debug Depth — confirmed live send + panel near-miss + request snapshot (v2.3 on shipped Matching Studio)
+**Researched:** 2026-08-04
+**Confidence:** HIGH (grounded in shipped `TryMatchService` match-only path, Phase 18 security contract, `RequestLog` no-body storage, dual-port dispatch; WireMock near-miss / Mockoon logging patterns used as contrast only)
 
-> **Milestone scope only:** v2.2 Matching Studio. Not a rehash of v2.1 op-matrix pitfalls (EXISTS≠NOT_EMPTY, assert REGEX=find, EQ JSON fragments) except where OR/try-match reopens them.
+> **Milestone scope only:** v2.3 Matching Debug Depth (MATCH-F06, MATCH-F08, TRY-F01). Not a rehash of v2.2 dual-matcher / OR-group / IMEX pitfalls except where live send, near-miss ranking, or snapshots reopen them.
 >
 > **Delivery waves (prevention owners — align roadmap phases to these):**
-> **W1** EndpointDrawer Matching Studio IA · **W2** Try-match / dry-run (paste + log replay) · **W3** OR assert groups (engine → validation/attribution/IMEX → UI)
+> **W1** Confirmed live send (default dry-run; explicit confirm → mock plane) · **W2** Panel near-miss diagnostics (failed-assert / almost-hit summary; no log-detail near-miss) · **W3** Optional request snapshot on call logs (truncate + seed consistency)
+>
+> **Contrast with v2.2:** v2.2 locked *evaluate-only* and *honest incomplete log seed*. v2.3 deliberately reopens both under guardrails. The rewrite risk is not “build Matching Studio again” — it is **blurring the dry-run / live boundary**, **forking match semantics for ranking**, and **persisting secrets without truncation/seed contracts**.
 
 ## Critical Pitfalls
 
-### Pitfall 1: Try-match / dry-run forks the live matcher
+### Pitfall 1: Live send shares the dry-run button / API without a hard side-effect boundary
 
 **What goes wrong:**
-Admin “试匹配” reimplements branch selection in the UI (or a parallel admin service) instead of calling the same `BranchSelector` + `BodyMatcher` (+ path/query/header) path used on the mock plane. Paste samples “hit branch B” in the drawer while live traffic hits branch A — or the reverse. Trust in Matching Studio collapses; users stop using try-match and file “matching broken” bugs that are actually dual-logic drift.
+「真发」is bolted onto `POST /api/endpoints/try-match` (or the same primary CTA) with a boolean flag. Default flips under pressure, a retry double-submits, or a client bug sets `live=true`. Shared-team mock plane gets delay/timeout/RST/malformed faults, GraalJS/Handlebars execution, and call-log noise. Teammates debugging real traffic see phantom hits; DelayScheduler saturates; trust in Matching Studio collapses.
 
 **Why it happens:**
-Drawer has unsaved Form state; wiring a full `MatchRequest` + registry snapshot feels heavy, so the frontend evaluates asserts with a JS JsonPath lib, or a “simplified” dry-run skips default-branch fallback, soft-miss, or priority/`BRANCH_ORDER`. Log replay may omit body encoding / header case / query multi-value that live matching uses.
+Phase 18 deliberately omitted `RequestLogWriter` / `DelayScheduler` / `MockDispatchFilter` from `TryMatchService`. The fastest “reuse” is to call the mock dispatcher from admin or add `execute=true`. UX reuses one green「运行」button; confirmation is a checkbox remembered in localStorage. Dry-run harness literature repeatedly shows: scattered conditionals fail — side effects must cross one enforced boundary.
 
 **How to avoid:**
-- Single source of truth: dry-run API (or in-process admin call) builds `MatchRequest` and runs **the same** `RoutingTable`/`BranchSelector`/`BodyMatcher` code as dispatch — no client-side semantic eval.
-- Contract: dry-run accepts either **saved endpoint id** or **draft config payload** (unsaved Form); both go through the same matchers.
-- Golden parity tests: same fixture request → live mock response branch id ≡ dry-run winner; include default-branch fallback, soft-miss body, empty asserts rejection path.
-- Explicitly out of scope: panel “真发” to mock port (PROJECT.md) — avoid inventing a second transport that diverges.
+- Keep **evaluate-only** as the default path and primary CTA (locked copy lineage: 试匹配（不发真实请求）). Live send is a **secondary** control with **explicit confirm modal** listing side effects: 写调用日志、可触发延迟/超时/RST/畸形、执行模板/脚本.
+- Prefer a **separate admin endpoint** (e.g. `POST /api/endpoints/try-match/live`) or a required `mode: "LIVE"` enum that cannot default via omitted JSON. Never “live if flag missing.”
+- Live path must go through the **real mock-plane entry** (HTTP to mock port **or** shared dispatch core used by `MockDispatchFilter`) so faults/logs/render match production — but **admin dry-run must never call that path**.
+- Server-side: reject live without confirm token / `confirmSideEffects: true` in body; no sticky “always live” server default.
+- Tests: dry-run IT still asserts **zero** `request_log` writes and no DelayScheduler interaction; live IT asserts log row + optional fault; UI Vitest asserts confirm gate before live API call.
 
 **Warning signs:**
-Frontend package adds `jsonpath-plus` / custom assert eval; dry-run DTO lacks fields that `MatchRequest` has; PR description says “approximate match for UX”; try-match and call-log attribution disagree on the same payload; tests only assert UI rendering, not branch id parity.
+Single CTA labeled「发送」; `TryMatchService` gains `RequestLogWriter` for “convenience”; confirm is client-only with no server field; Playwright/Vitest only covers dry-run; copy still says「不发真实请求」while live is one click away.
 
-**Phase to address:** **W2** (design + API in same phase as panel). Spike/contract before UI polish. Do **not** ship drawer chrome that promises “命中预览” without this path.
+**Phase to address:** **W1** (contract + UX + ITs in the same phase). Do not ship near-miss chrome that looks like “send” before this boundary exists.
 
 ---
 
-### Pitfall 2: EndpointDrawer IA rewrite regresses MatchingRuleFields contracts
+### Pitfall 2: Live send targets draft config on the live registry (or sibling-route scoring)
 
 **What goes wrong:**
-Near-full drawer redesign moves Matching / Responses / Faults around and accidentally drops: JSON_ASSERT Form.List round-trip, legacy `JSON_PATH` load + convert→`NOT_EMPTY`, Query/Header quick-add/summaries, help Collapse keyed to `BodyMatcherTest`, fault mode fields, script/template cheat sheets, or create vs edit load paths. Save payloads silently change shape; Vitest green only on the new shell.
+User confirms live send while editing an **unsaved draft**. Implementation either (a) hits mock port with **saved** registry config → live behavior ≠ panel preview, or (b) temporarily mutates shared `RouteRegistry` so the whole team receives draft rules, or (c) uses full multi-endpoint `live` scoring so a sibling higher-priority route steals the request. Shared server becomes a footgun.
 
 **Why it happens:**
-`EndpointDrawer.tsx` is large and owns mappers (`bodyRuleToForm` / `buildBodyRule`). IA work tempts a “clean rewrite” of form model. MatchingRuleFields was v2.1’s hard-won surface; treating it as disposable markup invites mapper wipe (already flagged in v2.1 pitfalls).
+Phase 18 drawer default is **draft-first ephemeral single-endpoint** table (`scope=draft`). Live HTTP to mock port can only see **saved** `RoutingTable`. Engineers “fix” the gap by writing draft into the global registry or by POSTing to mock URL without documenting saved-only semantics.
 
 **How to avoid:**
-- Treat MatchingRuleFields + matchingHelp + matchSummaries as **stable modules** — relocate in layout, do not rewrite wire mappers unless OR forces a controlled extension.
-- Keep EndpointDrawer regression suite as gate: existing `EndpointDrawer.test.tsx` / `MatchingRuleFields.test.tsx` cases must stay green before new IA tests.
-- Incremental IA: compose sections (Matching / Responses / Faults / Try-match slot) around the same Form instance; avoid dual form state.
-- UI-SPEC sign-off for visual layout; **automated** tests for every interactive path (save, load JSON_ASSERT, convert, mode switch).
+- Product rule (freeze in CONTEXT): **Live send = saved registry only.** If Form dirty / create-mode without save, disable live CTA or force「先保存」; dry-run remains draft-capable.
+- Label outcomes: dry-run may say「未保存草稿」; live must say「已保存配置 · mock 面」.
+- Do **not** hot-patch `RouteRegistry` for panel experiments. Save → rebuild snapshot → then live send.
+- Drawer must not default live to multi-route `scope=live` sibling overlay (Phase 18 D-05); if offered later, separate explicit mode with warning.
+- Parity tests: after save, dry-run `branchId` ≡ live-send log `branchId` ≡ direct mock-port hit for same sample.
 
 **Warning signs:**
-PR deletes or “simplifies” `buildBodyRule`; snapshot tests replace behavioral Vitest; “temporary” duplicate form fields for new layout; help Collapse omitted “until later”; create-mode path untested after move.
+Live enabled on dirty form; live API accepts draft payload and mutates global registry; docs claim “preview then send” without save step; create-mode live send invents ephemeral routes visible to others.
 
-**Phase to address:** **W1** (IA first, with regression gate). Try-match panel mounts into a slot reserved in W1 but must not require matcher fork.
+**Phase to address:** **W1**.
 
 ---
 
-### Pitfall 3: OR groups collide with “lists are AND” mental model
+### Pitfall 3: Near-miss ranking forks match semantics (second scorer / always-on distance)
 
 **What goes wrong:**
-Users (and implementers) treat OR like Query/Header rule lists. Help still says “多条断言为且” while groups OR. Flat `asserts[]` gets reinterpreted as OR, or OR is applied **across** Query/Header/Body dimensions. Configs that used to require all asserts suddenly match if any assert passes — wrong branch wins on shared servers. Conversely, nesting is so deep users cannot tell group boundaries.
+To show “差一点的分支,” implementers add a **distance / weighted scorer** on the hot path (WireMock-style `MatchResult.getDistance` baked into every match). Short-circuit boolean matching is replaced by “evaluate all criteria for ranking.” Winner selection drifts from `BranchSelector` + `BRANCH_ORDER`; try-match “near miss #1” is not the branch that would win if one assert were fixed; live traffic still uses boolean short-circuit. Users “fix” the wrong rule and break production configs.
 
 **Why it happens:**
-v2.1 locked **multi-assert = AND** (aligned with Query/Header). WireMock/Mockoon expose OR, but at different layers (WireMock `or` combiner on matchers; Mockoon OR|AND **within a response’s rules**, responses themselves OR’d by order). mock-board’s MATCH-F03 is **OR across assert groups; AND inside group** — easy to mis-document as “assert list is now OR”.
+WireMock near-miss is powered by continuous **distance** computed during matching — community issues (#1817, #1611) show this prevents early exit and hurts performance. mock-board’s engine is **boolean** (`QueryMatcher` / `HeaderMatcher` / `BodyMatcher` + `BranchScorer.BRANCH_ORDER`). Copying WireMock’s distance into Stage-2 selection is the semantic fork v2.2 Pitfall 1 warned about, reopened for diagnostics.
 
 **How to avoid:**
-- Wire shape: explicit groups, e.g. `assertGroups: [ { asserts: [...] }, ... ]` with semantics `(G0) OR (G1) OR …` and AND inside each group — **do not** overload flat `asserts[]` to mean OR.
-- Migration: existing single flat `asserts[]` ≡ one AND group (backward compatible); empty groups rejected at validate.
-- Help/tooltips: rewrite v2.1 “多条为且” to “组内且、组间或”; Chinese summaries show `||` between groups and `&&` within.
-- Do **not** add OR to Query/Header lists in this milestone (scope creep + confusion).
-- Golden tests: two groups each with two asserts; only one group fully satisfied → hit; partial across groups → miss.
+- **Winner selection unchanged:** live dispatch and dry-run still use existing `matchContext` / `BranchSelector`. Near-miss is an **optional diagnostic projection** after (or beside) boolean match — never changes which branch wins.
+- Prefer **explain-failure** over continuous distance: for non-winning enabled branches (cap N, e.g. top 3 by existing `BRANCH_ORDER` among “closest” failures), reuse matcher internals to return **which dimension failed** (query/header/body) and **failed assert / group summary** — same vocabulary as `AttributionBuilder` / OR group narratives.
+- If a numeric “closeness” is needed for sorting the panel list only, derive it from **count of failed rule groups** (or first failing dimension) — document that it is **UI ranking, not engine score**. Do not store it on `RequestLog` in v2.3 (log-detail near-miss is out of scope).
+- Compute near-miss **only on try-match / miss paths** (or when `includeNearMisses=true`), not on every mock-plane request.
+- Golden tests: mutating one assert from fail→pass makes the previously listed near-miss become the boolean winner; ranking helper never overrides `BRANCH_ORDER` for hits.
 
 **Warning signs:**
-UI toggle “OR mode” flips entire list without group chrome; help file still only says 且; summaries join with `&&` only; validator accepts mixed flat+groups ambiguously; designers ask for arbitrary boolean trees (MATCH-F03 is groups, not full AST).
+New `DistanceScorer` used inside `BranchSelector.select`; live latency rises with branch count; panel “推荐分支” differs from dry-run winner when all rules pass; PR cites WireMock near-miss API as drop-in.
 
-**Phase to address:** **W3** engine + help in lockstep; W1 may reserve visual space but must not invent OR UX before semantics freeze.
+**Phase to address:** **W2** (engine diagnostic API + panel). Spike semantics before UI polish. **W1** must not invent a live-send-only near-miss path.
 
 ---
 
-### Pitfall 4: IMEX / schemaVersion silent strip of OR shape
+### Pitfall 4: Near-miss “evaluate all branches / all asserts” tanks admin UX
 
 **What goes wrong:**
-OR groups land as nested JSON. Older runtimes (or ignoreUnknown nested paths) **drop** unknown keys and keep a partial `asserts[]`, so import “succeeds” with AND-only semantics — configs look fine, live matching differs from authoring machine. Or schemaVersion stays 1 without fail-loud rules for the new shape, contradicting COMPAT-01 lessons.
+On every try-match (including hits), the service evaluates every branch’s full query/header/`JSON_ASSERT` OR groups “for better diagnostics.” Large bodies + many REGEX/EQ asserts freeze the drawer; shared admin CPU spikes when several engineers debug. OR short-circuit (v2.2) is undone “just for the panel.”
 
 **Why it happens:**
-`docs/imex-compatibility.md`: package stays schemaVersion 1 for additive `JSON_ASSERT`; `MockConfig` uses `ignoreUnknown = true` for nested keys — **unknown property keys may be ignored**. New group container field is exactly the kind of nested key an older runtime would strip while still accepting `type: JSON_ASSERT` + legacy `asserts[]`.
+Diagnostics desire fights short-circuit. WireMock’s design evaluates broadly to populate distance; copying that onto mock-board’s try-match default is easy and wrong for a shared server.
 
 **How to avoid:**
-- Prefer additive field with **fail-loud** on older runtimes that cannot evaluate groups: either (a) bump guidance that unknown group field + non-empty groups must reject import when engine lacks OR, or (b) encode groups in a way old enums/validators cannot accept silently (document like JSON_ASSERT enum fail-loud).
-- Round-trip IT: export with multi-group OR → import → identical groups; sibling legacy flat `asserts[]` still round-trips.
-- Document operator contract in `docs/imex-compatibility.md` **in the same phase** as the wire change (not a docs-only follow-up).
-- Never “upgrade on import” by flattening groups to AND without preview.
+- Default try-match: boolean match + attribution for **winner / miss** only (today’s Phase 18 behavior).
+- Near-miss: **budgeted** — max N candidate branches, stop per-branch at first failing dimension if only “why failed” is needed; for assert summaries, evaluate failing group details **on miss candidates only**.
+- Cap sample body with existing `mock.matching.request-body-max-bytes`; reject oversize with ProblemDetail (already in `TryMatchService`).
+- Debounce UI; do not recompute near-miss on every keystroke.
+- Load test note: document expected cost (e.g. ≤ N extra body parses per try-match).
 
 **Warning signs:**
-PR adds `assertGroups` with only happy-path serde tests; no “old runtime” / unknown-field story; import soft-success logs; COMPAT tests only cover flat asserts.
-
-**Phase to address:** **W3** (wire + IMEX + docs together). Not W1/W2.
-
----
-
-### Pitfall 5: Attribution / try-match explainability lies about which OR group won
-
-**What goes wrong:**
-`AttributionBuilder` today joins asserts with ` && `. After OR, logs and try-match panels still print a flat AND chain, or mark “body matched” without saying **which group** succeeded. Users cannot debug; support diffs try-match vs call log narratives.
-
-**Why it happens:**
-Attribution was built for AND-only `JSON_ASSERT`. Short-circuit OR evaluation forgets to record the winning group index; UI shows only final branch name.
-
-**How to avoid:**
-- Extend attribution: e.g. `body json_assert (g0: a && b) || (g1: c && d) → matched g1` (or Chinese equivalent); on miss, show first failing assert **per group** or “all groups failed”.
-- Try-match panel consumes the **same** attribution payload as call logs (reuse builder), not a hand-written React string.
-- Tests in `AttributionBuilderTest` + dry-run IT for multi-group win/lose.
-
-**Warning signs:**
-Attribution still only `joining(" && ")`; try-match invents its own “原因” copy; soft-miss and OR-miss share one generic message.
-
-**Phase to address:** **W3** with engine; **W2** try-match must display attribution for current AND semantics and leave a clear extension point for groups.
-
----
-
-### Pitfall 6: Dry-run performance and side effects on the live plane
-
-**What goes wrong:**
-Each keystroke or “试匹配” click rebuilds the full `RoutingTable`, runs fault delay/timeout schedulers, executes GraalJS/Handlebars response generation, or writes call logs. Admin UI feels stuck; shared server CPU spikes; false call-log noise pollutes debugging.
-
-**Why it happens:**
-Reuse of dispatch pipeline without a **match-only** / dry-run flag. Log replay triggers the same async fault path as live traffic. Unbounded body paste (multi-MB) into JsonPath evaluation.
-
-**How to avoid:**
-- Dry-run = match + attribution (+ optional status/headers preview) — **no** DelayScheduler, connection_reset, malformed emission, script/template render unless explicitly requested later (out of scope for “真发”).
-- Do not persist call-log rows for dry-run (or mark `source=dry_run` and filter in UI by default).
-- Cap request body size for try-match; reuse existing body size limits where possible.
-- Debounce UI; match against draft in-memory without global registry rebuild when only one endpoint draft is under test.
-
-**Warning signs:**
-Dry-run endpoint calls the public mock dispatcher; call log count increases during drawer editing; timeouts fire in try-match; no body size validation on paste.
+Try-match p95 multi-second with 20 branches; `BodyMatcher` called in a nested loop without short-circuit; no `includeNearMisses` flag; Vitest only checks rendering of three fake rows.
 
 **Phase to address:** **W2**.
+
+---
+
+### Pitfall 5: Request snapshot stores secrets/PII with no opt-in, redaction, or retention story
+
+**What goes wrong:**
+TRY-F01 adds `request_body` / headers / query columns and defaults **on**. Shared H2/PostgreSQL accumulates Authorization tokens, cookies, passwords in JSON bodies, phone numbers. Call-log UI and try-match seed become a credential dump for anyone with admin access. DB grows until disk/backup pain. Contradicts `RequestLog` javadoc (v1: bodies never stored; LAN debugging assumption) without an explicit new trust decision.
+
+**Why it happens:**
+“One-click full replay” pressures full fidelity. Mockoon warns full transaction logging fills disks; redacts sensitive **headers** in exported logs. Teams confuse “optional” with “always useful, default true.” Header-only redaction misses body passwords (common incident pattern).
+
+**How to avoid:**
+- **Opt-in at capture:** global and/or per-endpoint flag `storeRequestSnapshot` default **false**. UI copy warns: 可能含密钥与个人信息.
+- **Hard body cap** (product target e.g. 64KB) + keep/extend `requestBodyTruncated` + size bytes; never “store unlimited then truncate in UI only.”
+- **Header redaction allowlist/denylist** at write time (minimum: `Authorization`, `Proxy-Authorization`, `Cookie`, `Set-Cookie`, common API key headers) — redact before persist (Mockoon-style). Document that **bodies are not field-redacted** in v2.3 unless explicitly scoped — prefer truncate + opt-in over false security.
+- **Retention:** reuse/extend log retention/purge job; snapshots must be deleted with parent rows; document backup exposure.
+- Admin API: snapshot fields omitted from list endpoints by default; detail fetch only when stored.
+- Security tests: with flag off, columns null; with flag on, Authorization value not persisted plaintext; truncated flag true when over cap.
+
+**Warning signs:**
+Flyway adds `CLOB body` with default-on capture; list logs returns full bodies; no truncated flag on seed; “we’ll redact later” in PR description.
+
+**Phase to address:** **W3** (schema + writer + UI opt-in + seed). Do not enable capture as a silent side effect of **W1** live send (live send may write logs under existing policy; snapshot remains opt-in).
+
+---
+
+### Pitfall 6: Truncation / completeness flags diverge across live log, seed, and dry-run
+
+**What goes wrong:**
+Snapshot stores truncated body but try-match seed treats it as complete → replay misses the branch that live traffic hit (or the reverse). `requestBodyTruncated=true` today means “body was large at dispatch” **without** storing body; after TRY-F01 the same flag means “stored body was cut.” UI Alert from Phase 18 (`调用日志仅保存方法与路径…`) goes stale or lies. Users file “matching broken” bugs.
+
+**Why it happens:**
+Phase 18 D-08/D-09: honest **partial** seed (method/path only) + Chinese Alert. TRY-F01 changes the completeness matrix (none / headers+query / body truncated / body full) but UIs keep a single warning. Live send creates new log rows that may or may not include snapshots depending on flag timing.
+
+**How to avoid:**
+- Define a **seed completeness contract** (enum or structured warnings): e.g. `METHOD_PATH_ONLY` | `HEADERS_QUERY` | `BODY_PARTIAL` | `BODY_FULL`. Server emits `warnings[]` / `seedCompleteness` on log DTO; TryMatchPanel branches Alert copy — do not hardcode Phase 18 string forever.
+- When `requestBodyTruncated`, **disable one-click “完整回放” confidence** or auto-check「结果可能与线上不一致」; still allow seed of available bytes with explicit warning.
+- Same truncation constant for dispatch capture and try-match max bytes where feasible; document if caps differ (`request-body-max-bytes` vs snapshot 64KB).
+- Live-send-created logs must set the same flags as external mock-port traffic (no special “panel” completeness).
+- Tests: truncated snapshot → seed API returns warning; panel shows Alert; full snapshot → no incomplete Alert; flag-off → Phase 18 behavior preserved.
+
+**Warning signs:**
+Single boolean `hasBody`; replay always enabled; Alert text still claims “仅方法与路径” after snapshots ship; live-send logs missing truncated flag.
+
+**Phase to address:** **W3** (contract); **W1** live-send logs must use existing writer flags correctly so W3 does not special-case panel rows.
 
 ---
 
 ## Moderate Pitfalls
 
-### Pitfall 7: Log replay reconstructs a different request than the one that was logged
+### Pitfall 7: Confirm UX theater (client-only confirm / accidental double live)
 
 **What goes wrong:**
-Call log stores truncated body, redacted headers, or normalized path; replay into try-match misses the branch that originally hit. Users believe matching regressed.
+Modal confirm not tied to server; Enter key / double-click fires two live requests (two log rows, double fault delay). Users think confirm “did nothing” and click again.
 
 **How to avoid:**
-- Document what log fields are authoritative for replay; disable replay or warn when `requestBodyTruncated` / missing headers.
-- Prefer storing enough of method/path/query/headers/body for Stage-2 replay, or deep-link “open in try-match” only when complete.
+- Server requires explicit live mode field; UI disables CTA while in-flight; confirm modal summarizes target URL/port, method/path, dirty-state block.
+- Idempotency optional (request id) — at least debounce + disable.
 
 **Warning signs:**
-Replay button always enabled; truncated flag ignored; try-match prefill drops Content-Type.
+No in-flight guard; confirm state in React only.
 
-**Phase to address:** **W2**.
+**Phase to address:** **W1**.
 
 ---
 
-### Pitfall 8: Unsaved draft vs saved registry mismatch (false confidence)
+### Pitfall 8: Near-miss shown in call-log detail “because we already computed it”
 
 **What goes wrong:**
-Try-match runs against last-saved config while the form shows edited asserts — or the reverse. User saves expecting the previewed behavior and gets another.
+Scope creep: MATCH-F08 was narrowed to **panel only**. Persisting near-miss blobs on `request_log` or rendering them on CallLogsPage explodes storage and couples ranking to every request.
 
 **How to avoid:**
-- Default dry-run target = **current Form draft**; label clearly 「未保存草稿」vs「已保存」.
-- After save, invalidate and re-run against registry snapshot.
-- Dirty-state banner when preview is stale.
+- Hard out-of-scope gate in CONTEXT/REQUIREMENTS; try-match response field only; no Flyway for near-miss.
+- If engineers want log near-miss later, separate milestone.
 
 **Warning signs:**
-No dirty indicator; API only accepts endpoint id; tests never cover draft payload path.
+Call log JSON column `near_misses`; CallLogsPage PR in same milestone.
 
-**Phase to address:** **W2** (UX + API); **W1** reserves copy/placement for the banner.
+**Phase to address:** Milestone scope lock; enforce in **W2**.
 
 ---
 
-### Pitfall 9: Empty OR groups / single-assert groups / default branch interaction
+### Pitfall 9: Live send via browser cross-origin to mock port (CORS / wrong host)
 
 **What goes wrong:**
-Empty group treated as true (vacuous OR) or false inconsistently; all groups empty soft-misses vs validate-at-save diverge; OR miss falls through to default branch in live traffic but try-match says “no match” (or vice versa).
+SPA calls mock port directly from the browser; CORS fails, cookies leak, or users hit `localhost` mock while team server admin points elsewhere. “真发” appears broken; people bypass via curl and blame the product.
 
 **How to avoid:**
-- Save-time: reject empty `assertGroups` and empty inner `asserts` (extend `BranchConfigValidator`).
-- Runtime soft-miss aligned with v2.1 empty-asserts behavior.
-- Try-match must show default-branch fallback explicitly when Stage-2 selects `isDefault`.
+- Prefer **admin-proxied live send** (server performs mock-plane dispatch or loopback HTTP to configured mock base URL) so the browser stays on admin origin.
+- If browser-direct is chosen, document mock CORS and base URL from server config — do not hardcode ports in UI.
+- Show resolved target base URL in confirm modal.
 
 **Warning signs:**
-Validator allows `assertGroups: [{}]`; try-match hides default wins.
+UI `fetch('http://localhost:8081/...')`; no config-driven mock base; CORS tickets after release.
 
-**Phase to address:** **W3** (+ W2 default-branch display).
+**Phase to address:** **W1**.
 
 ---
 
-### Pitfall 10: Full boolean AST creep
+### Pitfall 10: Snapshot opt-in ignored on live-send path (“debug must store body”)
 
 **What goes wrong:**
-Milestone expands from “OR across groups” to nested AND/OR/NOT trees, Mockoon-style rule OR across query+body, or WireMock-style arbitrary combinators — blowing schema, UI, and attribution.
+Live send always persists full body “so the panel can replay,” bypassing the global/endpoint opt-in. Quietly converts every confirmed send into a secret store.
 
 **How to avoid:**
-- Freeze MATCH-F03 as **one level**: groups OR, rows AND. No NOT-groups, no cross-dimension OR in v2.2.
-- Defer richer trees explicitly in roadmap.
+- One write path in `RequestLogWriter` / dispatch finalize — panel live and external clients identical policy.
+- Live send response may return **ephemeral** body echo for that response only without persisting when snapshot off.
 
 **Warning signs:**
-UI adds “add nested group”; schema needs recursive `MatchExpr`.
+`if (source == PANEL_LIVE) storeBody=true`; tests only cover external traffic flag.
 
-**Phase to address:** Scope lock at milestone plan; enforce in **W3**.
+**Phase to address:** **W3** (+ verify in **W1** that live send does not invent a second writer).
 
 ---
 
 ## Minor Pitfalls
 
-### Pitfall 11: Help/engine drift on OR (repeat of v2.1 HELP lesson)
+### Pitfall 11: Copy / icon regression — dry-run looks like production send
 
 **What goes wrong:**
-`matchingHelp.ts` documents OR before `BodyMatcherTest` matrix exists, or tooltips still say 且 only.
+Near-miss and live controls crowd the panel; primary button becomes「发送」; Phase 18 locked title regresses. Users on shared servers click live by habit.
 
 **How to avoid:**
-- Same rule as Phase 13→14: engine tests freeze semantics; help keys gated by tests.
+- Keep dry-run primary; live secondary/danger; title still communicates default non-side-effect mode (adjust only with explicit UX-SPEC).
+- Vitest locks on title/testid and confirm modal presence.
 
-**Phase to address:** **W3**.
+**Phase to address:** **W1** (+ UI-SPEC).
 
 ---
 
-### Pitfall 12: Performance theater — evaluating all groups after win
+### Pitfall 12: Near-miss attribution invents a parallel Chinese “原因” string in React
 
 **What goes wrong:**
-OR short-circuit skipped “for better diagnostics,” evaluating every assert on huge bodies; drawer paste of large JSON feels frozen.
+Panel formats failed asserts differently from `AttributionPayload` / OR `||`/`&&` narratives → try-match vs future log tooling disagree (v2.2 Pitfall 5 redux).
 
 **How to avoid:**
-- Short-circuit on first winning group for match boolean; optionally compute extra diagnostics only when attribution requested / miss path.
+- Server returns structured near-miss DTOs (branch id, failed dimensions, assert/group summaries) built beside `AttributionBuilder`; React only renders.
 
-**Phase to address:** **W3** (+ W2 body size caps).
+**Phase to address:** **W2**.
+
+---
+
+### Pitfall 13: H2 vs PostgreSQL CLOB / JSON column growth under snapshot default mistakes
+
+**What goes wrong:**
+Dev H2 fine with default-on snapshots; production PostgreSQL backups balloon; Flyway type mismatch (`CLOB` vs `TEXT`/`BYTEA`).
+
+**How to avoid:**
+- PostgreSQL-compatible types; default off; retention documented in deploy guide; Testcontainers IT for write+truncate.
+
+**Phase to address:** **W3**.
 
 ---
 
@@ -235,101 +256,126 @@ OR short-circuit skipped “for better diagnostics,” evaluating every assert o
 
 | Shortcut | Immediate Benefit | Long-term Cost | When Acceptable |
 |----------|-------------------|----------------|-----------------|
-| Client-side JsonPath “preview” | Fast UI demo | Permanent semantic fork vs Java engine | **Never** for hit/miss; client may syntax-highlight only |
-| Overload flat `asserts[]` as OR | No schema change | Breaks all AND configs; IMEX nightmare | **Never** |
-| Dry-run via full mock dispatch | Reuse code | Faults, logs, latency, dual-port confusion | **Never** for v2.2 try-match |
-| Drawer rewrite from scratch | Cleaner JSX | Mapper/regression loss | Only if MatchingRuleFields extracted unchanged |
-| Flatten OR→AND on old import | “Compatible” | Silent behavior change | **Never** — fail loud or dual-write with preview |
-| Attribution string-only in React | Ships UI faster | Log vs panel diverge | **Never** — share builder DTO |
+| Add `live=true` to existing try-match API without confirm field | One handler | Accidental live; dry-run tests lie | **Never** |
+| WireMock distance inside `BranchSelector` | Familiar near-miss UX | Semantic fork + no short-circuit | **Never** for winner selection |
+| Client-only confirm modal | Ships fast | Shared-server incidents | **Never** as sole control |
+| Default-on request body persistence | Better replay demo | PII/secret store + DB growth | **Never** on shared team server |
+| Truncate only in UI | Smaller JSON responses | DB still holds secrets; seed lies | **Never** |
+| Browser-direct mock port fetch | “True” live | CORS/host confusion | Only with config + CORS plan; prefer admin proxy |
+| Persist near-miss on every log row | Deep debug | Storage + scope creep | **Never** in v2.3 |
+| Hot-patch registry for draft live | Draft≡live illusion | Team-wide wrong routes | **Never** |
 
 ## Integration Gotchas
 
 | Integration | Common Mistake | Correct Approach |
 |-------------|----------------|------------------|
-| Live `BranchSelector` / `BodyMatcher` | Reimplement in TS | Admin dry-run calls same Java match path |
-| Call logs → try-match | Blind replay of truncated events | Gate on completeness; warn on truncate |
-| IMEX schemaVersion 1 | Assume ignoreUnknown is safe for groups | Fail-loud / document; round-trip IT |
-| `AttributionBuilder` | Keep AND-only join | Group-aware narrative shared with try-match |
-| RouteRegistry snapshot | Rebuild global table per keystroke | Draft-local match or scoped rebuild |
-| Mockoon/WireMock mental models | Copy their OR scope blindly | OR **only** across JSON_ASSERT groups; Q/H stay AND |
+| `TryMatchService` (match-only) | Inject writer/scheduler for live | Keep dry-run pure; separate live orchestration |
+| `MockDispatchFilter` / DelayScheduler | Skip faults on panel live “to be safe” | Live means real side effects — warn, don’t half-mock |
+| `RouteRegistry` snapshot | Mutate for unsaved draft live | Save → rebuild → live; dry-run stays draft-ephemeral |
+| `RequestLog` / `RequestLogWriter` | Second write path for panel | One finalize/log path; identical flags |
+| Try-match log seed | Assume Phase 18 Alert forever | Completeness enum + warnings[] from API |
+| `AttributionBuilder` | React-only near-miss copy | Structured DTO from server |
+| Dual ports (admin/mock) | Hardcode mock port in SPA | Config-driven base URL; prefer server-side live |
+| WireMock Near Misses API | Copy distance into match hot path | Panel-only diagnostic; boolean winner unchanged |
+| Mockoon full transaction log | Always store bodies | Opt-in + cap + header redaction |
 
 ## Performance Traps
 
 | Trap | Symptoms | Prevention | When It Breaks |
 |------|----------|------------|----------------|
-| Dry-run runs scripts/faults | Multi-second try-match; scheduler noise | Match-only dry-run | Dozens of concurrent editors |
-| No body size cap on paste | UI freeze; JsonPath CPU | Cap + reject with ProblemDetail | Multi-MB pastes |
-| Full registry rebuild per preview | Admin latency spikes | Draft endpoint match in isolation | Large route counts (100s+) |
-| Evaluate all OR groups always | Latency × group count | Short-circuit on win | Many groups × heavy EQ/REGEX |
+| Near-miss evaluates all branches/asserts always | Multi-second try-match | Budget N; miss-path only; keep short-circuit for win boolean | 10+ branches × heavy JSON_ASSERT |
+| Live send triggers long DELAY/TIMEOUT from panel | Admin UI “hangs” waiting | Async-aware UX; show “已调度故障” from log; don’t block drawer on full delay | Fault branches with multi-second delay |
+| Snapshot default on + large bodies | Disk / backup growth | Default off; 64KB cap; retention purge | Busy shared mock with big payloads |
+| Recompute near-miss per keystroke | Admin CPU spike | Debounce; explicit Run | Several concurrent editors |
+| Distance scoring on mock plane | Live latency ↑ | Never on dispatch hot path | High RPS mock traffic |
 
 ## Security Mistakes
 
 | Mistake | Risk | Prevention |
 |---------|------|------------|
-| Dry-run executes GraalJS “to show body” | Script side effects / resource abuse on shared server | No script render in try-match v2.2 |
-| Unbounded regex in assert via paste preview | ReDoS on admin thread | Keep save-time regex limits; apply on dry-run too |
-| Try-match accepts arbitrary SSRF “fetch URL to test” | Outbound abuse | Paste/log only — no remote fetch |
+| Accidental live on shared server | Faults + script exec + log pollution | Confirm + server mode field + dry-run default |
+| Snapshot stores Authorization/Cookie | Credential leak to all admin users | Redact sensitive headers at write |
+| Snapshot default on with bodies | PII/secret retention | Opt-in; warn; retention |
+| Live send executes GraalJS without user realizing | Resource abuse / unexpected script I/O within sandbox | Confirm modal lists 脚本/模板执行 |
+| Admin proxy live without authz change | Still team-trust model — OK | Do not expose unauthenticated live API |
+| Returning snapshots on log list API | Bulk secret exfil | Detail-only; flag-gated |
 
 ## UX Pitfalls
 
 | Pitfall | User Impact | Better Approach |
 |---------|-------------|-----------------|
-| OR toggle without visible groups | “Why did this match?” | Group cards with 组内且 / 组间或 labels |
-| Try-match looks like “发送” | Users think they hit mock port | Copy: 「试匹配（不发真实请求）」; no send icon that implies live |
-| Preview vs dirty form unclear | Save surprise | Explicit 草稿 / 已保存 target |
-| Attribution wall of English ops | QA can’t scan | Chinese summaries + winning group highlight |
-| IA buries Matching under Responses | Core value path slower | Matching Studio: matching + try-match above the fold |
+| One button for dry-run and live | Accidental side effects | Primary dry-run; secondary live + modal |
+| Near-miss looks like “recommended winner” | Users edit wrong branch | Label「未命中候选 / 失败摘要」; winner separate |
+| Dirty draft + live enabled | Preview≠live surprise | Disable live until save |
+| Stale “仅方法与路径” Alert after snapshots | Distrust or overtrust seed | Completeness-specific copy |
+| No mention of faults in confirm | Shock when timeout fires | Enumerate side effects in modal |
+| Near-miss wall of English ops | QA can’t scan | Reuse Chinese assert/group summaries |
 
 ## "Looks Done But Isn't" Checklist
 
-- [ ] **Try-match parity:** Same fixture → dry-run branch id ≡ live mock branch id (incl. default fallback)
-- [ ] **Draft dry-run:** Unsaved Form payload path works and is labeled
-- [ ] **Log replay:** Truncated/incomplete logs warn or disable replay
-- [ ] **No side effects:** Dry-run does not write call logs / fire faults / run scripts
-- [ ] **Drawer regressions:** Prior EndpointDrawer + MatchingRuleFields Vitest suites still green
-- [ ] **OR wire:** Flat legacy `asserts[]` ≡ one AND group; multi-group round-trips IMEX
-- [ ] **OR help:** matchingHelp no longer claims “多条仅为且” without 组间或
-- [ ] **Attribution:** Winning group index/path visible in logs **and** try-match
-- [ ] **Validation:** Empty groups rejected with `asserts`/`assertGroups` ProblemDetail pointers
-- [ ] **Q/H unchanged:** Query/Header lists remain AND; no accidental OR bleed
-- [ ] **IMEX docs:** `docs/imex-compatibility.md` updated in same change as wire
-- [ ] **Out of scope held:** No panel 真发; no multipart; no full boolean AST
+- [ ] **Dry-run default:** Primary CTA still evaluate-only; zero log/fault on dry-run IT
+- [ ] **Live confirm:** Server rejects live without explicit mode/confirm field; modal lists side effects
+- [ ] **Dirty/live gate:** Unsaved draft cannot live-send; labels 草稿 vs 已保存
+- [ ] **Live parity:** After save, dry-run branchId ≡ live-send log branchId ≡ mock-port hit
+- [ ] **No registry hot-patch:** Live never mutates global routes for draft experiments
+- [ ] **Near-miss non-semantic:** Winner selection tests unchanged; near-miss is diagnostic-only
+- [ ] **Near-miss budget:** Cap N; not on mock-plane hot path; not persisted on call logs
+- [ ] **Near-miss DTO:** Server-structured failures; no React-only reason builder
+- [ ] **Snapshot opt-in:** Default false; UI warning; header redaction at write
+- [ ] **Truncation:** Cap enforced at persist; `requestBodyTruncated` accurate; seed warnings[] updated
+- [ ] **Seed consistency:** Completeness enum covers none/partial/full; Phase 18 Alert not left lying
+- [ ] **One log writer:** Panel live and external traffic share policy
+- [ ] **Scope held:** No call-log near-miss detail; no multipart/F07 AST; no default-on bodies
 
 ## Recovery Strategies
 
 | Pitfall | Recovery Cost | Recovery Steps |
 |---------|---------------|----------------|
-| Dual matcher logic shipped | HIGH | Delete client eval; route all previews through Java dry-run; add parity IT |
-| Drawer mapper wipe | MEDIUM | Restore MatchingRuleFields mappers from v2.1; re-run Vitest; avoid second rewrite |
-| Silent IMEX strip of groups | HIGH | Fail-loud import; notify operators; re-export from authoring runtime; document |
-| Wrong OR default (list=OR) | HIGH | Migrate data back to grouped AND; feature-flag OR; communicate breaking change |
-| Attribution lie | LOW–MEDIUM | Fix builder; backfill not required; fix try-match to consume DTO |
-| Dry-run side effects | MEDIUM | Add dry-run flag; purge dry_run logs; disable fault path |
+| Accidental live default shipped | HIGH | Feature-flag off live; force dry-run; purge noisy logs; patch confirm server-side |
+| Distance scorer changed winners | HIGH | Revert selector; keep diagnostic-only API; add parity IT gate |
+| Snapshots default-on with secrets | HIGH | Flip default off; purge/null body columns; rotate exposed tokens; redact headers |
+| Truncation/seed lie | MEDIUM | Fix completeness contract + Alert copy; disable confident replay when truncated |
+| Draft hot-patched registry | HIGH | Rebuild from DB; ban API; communicate incident |
+| Near-miss persisted on logs | LOW–MEDIUM | Stop writing column; migrate drop; keep panel-only |
 
 ## Pitfall-to-Phase Mapping
 
 | Pitfall | Prevention Phase | Verification |
 |---------|------------------|--------------|
-| Drawer IA regressions | **W1** | Existing EndpointDrawer/MatchingRuleFields tests + UI-SPEC |
-| Try-match ≠ live matcher | **W2** | Parity IT: dry-run vs mock dispatch branch id |
-| Log replay / draft confusion / perf side effects | **W2** | Truncation warnings; no call-log on dry-run; match-only path |
-| OR semantics vs AND lists | **W3** | BodyMatcherTest group matrix + help key tests |
-| IMEX OR compatibility | **W3** | Round-trip IT + imex-compatibility.md + fail-loud story |
-| Attribution for OR | **W3** (display hook in **W2**) | AttributionBuilderTest + try-match consumes same DTO |
-| Boolean AST creep | Milestone scope lock | REQUIREMENTS / CONTEXT out-of-scope checklist |
+| Dry-run/live side-effect boundary | **W1** | IT: dry-run no log/fault; live writes log; confirm required |
+| Draft vs saved live semantics | **W1** | Dirty disables live; post-save parity IT |
+| Confirm / double-submit / mock base URL | **W1** | Vitest modal + in-flight; config-driven target |
+| Near-miss must not fork matcher | **W2** | BranchSelector winner unchanged; diagnostic golden tests |
+| Near-miss cost / panel-only scope | **W2** | Budget tests; no RequestLog near-miss column |
+| Snapshot PII / opt-in / redaction | **W3** | Default-off IT; header redaction IT; retention note |
+| Truncation ↔ seed consistency | **W3** | warnings[] matrix; truncated replay Alert |
+| Live send must not bypass snapshot policy | **W1** writer discipline + **W3** policy tests | Same flags for panel vs external |
 
-**Suggested roadmap order (unchanged from PROJECT.md):** W1 Drawer IA → W2 Try-match → W3 OR asserts. Reversing W2/W3 makes try-match attribution for OR a second rewrite; reversing W1/W2 forces mounting try-match into an unstable shell.
+**Suggested roadmap order:** **W1 Confirmed live send → W2 Panel near-miss → W3 Request snapshot.**
+
+**Ordering rationale:**
+- **W1 first** — highest shared-server blast radius; reopens the Phase 18 “no 真发” lock under explicit guards. Near-miss and snapshots are useless if users fear the panel.
+- **W2 second** — extends evaluate-only (and live result display) with diagnostics; must land after live UX so “near miss” is not confused with send; must not wait on Flyway.
+- **W3 last** — schema/retention/PII heaviest; improves seed for both dry-run and post-live debugging once completeness contract is designed against real live-send log rows.
+
+**Research flags for later phase deep-dives:**
+- **W1:** Exact live transport (admin loopback vs in-process dispatch core) — needs phase research; CORS if browser-direct.
+- **W2:** Whether failure explanation reuses private matcher helpers vs duplicated rule checks — avoid drift.
+- **W3:** Retention TTL and whether body field-level redaction is in or out (recommend out for v2.3 unless cheap key denylist).
 
 ## Sources
 
-- `.planning/PROJECT.md` — v2.2 Matching Studio goals, delivery order, out-of-scope (no 真发 / multipart)
-- `docs/imex-compatibility.md` — schemaVersion 1 additive; fail-loud unknown body types; nested ignoreUnknown hazard
-- Shipped code: `BodyMatcher.jsonAssert` (AND-fold), `BranchSelector`, `AttributionBuilder.summarizeBodyRule`, `EndpointDrawer` / `MatchingRuleFields`
-- WireMock Request Matching — Logical AND/OR combinators (explicit `or` / `and`; bodyPatterns default AND) — [wiremock.org/docs/request-matching](https://wiremock.org/docs/request-matching/) (confidence: LOW per classify-confidence; used as pattern contrast only)
-- Mockoon dynamic rules — OR\|AND within response rules; responses ordered — [mockoon.com/docs/latest/route-responses/dynamic-rules](https://mockoon.com/docs/latest/route-responses/dynamic-rules/) (confidence: LOW; UX caution)
-- StackOverflow / WireMock OR bodyPatterns — operators must be explicit or AND is assumed (community pattern)
-- Prior v2.1 `.planning/research/PITFALLS.md` — help/engine drift, mapper wipe, IMEX silent strip lessons carried forward
+- `.planning/PROJECT.md` — v2.3 Matching Debug Depth goals; F06/F08/TRY-F01; out-of-scope log near-miss / F04/F05/F07
+- `.planning/milestones/v2.2-phases/18-try-match-dry-run/18-CONTEXT.md` — D-02 match-only; D-04 draft-first; D-08/D-09 honest partial seed; MATCH-F06/TRY-F01 deferred
+- `.planning/milestones/v2.2-phases/18-try-match-dry-run/18-SECURITY.md` — T-18-01 spoofed live; T-18-03 no log on dry-run; body size cap
+- Shipped code: `TryMatchService` (no writer/scheduler); `TryMatchPanel` incomplete-seed Alert; `RequestLog` (bodies never stored; `requestBodyTruncated` size-only); `BranchSelector` boolean short-circuit; `MockDispatchFilter` + `DelayScheduler`
+- Prior v2.2 `.planning/research/PITFALLS.md` — dual matcher, dry-run side effects, incomplete replay (contrast: v2.3 reopens under guards)
+- WireMock Verifying / Near misses — distance-ranked unmatched stubs; useful UX, costly if on hot path — [wiremock.org/docs/verifying](https://wiremock.org/docs/verifying/) (confidence: MEDIUM; pattern contrast)
+- WireMock issues #1817 / #1611 — near-miss/distance evaluation prevents early exit (confidence: MEDIUM)
+- Mockoon request logging — full transaction log disk warning; sensitive header redaction — [mockoon.com/docs/latest/logging-and-recording/requests-logging](https://mockoon.com/docs/latest/logging-and-recording/requests-logging/) (confidence: MEDIUM)
+- Dry-run harness / side-effect boundary patterns — default dry-run, explicit opt-in to live (confidence: MEDIUM; cross-domain)
+- PII/secret retention in request-body logs — opt-in, truncate, redact at write, short retention (confidence: MEDIUM)
 
 ---
-*Pitfalls research for: mock-board Matching Studio (v2.2)*
-*Researched: 2026-07-30*
+*Pitfalls research for: mock-board Matching Debug Depth (v2.3)*
+*Researched: 2026-08-04*
