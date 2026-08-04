@@ -118,7 +118,7 @@ status: complete
 1. **Task 1: Config + CallLogEvent + writer mapping** - `98d1dcf` (feat)
 2. **Task 2: finalizeLog capture + SnapshotCapture ITs** - `3dc3da8` (feat)
 
-**Plan metadata:** (pending docs commit)
+**Plan metadata:** `62ff290` (docs: complete plan)
 
 ## Files Created/Modified
 

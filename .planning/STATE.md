@@ -79,7 +79,7 @@ v2.3 research locks (SUMMARY 2026-08-04):
 
 ## Next Actions
 
-1. Execute `20-03-PLAN.md` — finalizeLog capture + writer mapping + snapshot config defaults
+1. Execute `20-04-PLAN.md` — list metadata flags + `GET /api/logs/{id}` + seedCompleteness
 2. Continue Phase 20 waves through 20-06; then Phase 21 (NEAR-*) → Phase 22 (LIVE-*)
 
 ## Session
