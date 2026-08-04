@@ -18,6 +18,13 @@ export type AttributionPayload = {
 
 export type RenderFailureKind = 'template' | 'script'
 
+/** Server SeedCompleteness.toApiValue — lowercase snake_case (D-11). */
+export type SeedCompleteness =
+  | 'method_path_only'
+  | 'query_headers'
+  | 'body_partial'
+  | 'body_full'
+
 export type RequestLogEntry = {
   id: string
   timestamp: string
@@ -42,6 +49,15 @@ export type RequestLogEntry = {
   renderFailureStack?: string | null
   attributionSummary?: string
   attribution?: AttributionPayload | null
+  /** List/detail snapshot flags (D-14). */
+  requestSnapshotPresent?: boolean
+  requestSnapshotTruncated?: boolean
+  seedCompleteness?: SeedCompleteness
+  warnings?: string[]
+  /** Detail-only snapshot payload (omitted on list — D-14). */
+  requestQuery?: Record<string, string[]> | null
+  requestHeaders?: Record<string, string> | null
+  requestBodyText?: string | null
 }
 
 export type RequestLogPage = {
@@ -95,6 +111,15 @@ export async function listLogs(params: ListLogsParams = {}): Promise<RequestLogP
     throw new Error(`listLogs failed: ${res.status}`)
   }
   return res.json() as Promise<RequestLogPage>
+}
+
+/** Full snapshot detail for one log row (D-14). */
+export async function getLog(id: string): Promise<RequestLogEntry> {
+  const res = await fetch(`/api/logs/${id}`)
+  if (!res.ok) {
+    throw new Error(`getLog failed: ${res.status}`)
+  }
+  return res.json() as Promise<RequestLogEntry>
 }
 
 export async function clearLogs(): Promise<void> {
