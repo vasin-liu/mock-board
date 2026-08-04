@@ -12,7 +12,12 @@ import {
   Typography,
 } from 'antd'
 import { useEffect, useState } from 'react'
-import { listLogs, type AttributionPayload } from '../api/logs'
+import {
+  getLog,
+  listLogs,
+  type AttributionPayload,
+  type SeedCompleteness,
+} from '../api/logs'
 import {
   TryMatchApiError,
   postTryMatch,
@@ -22,6 +27,14 @@ import {
 
 const LOG_SEED_INCOMPLETE_DESCRIPTION =
   '调用日志仅保存方法与路径，未包含 Query / Header / Body。\n完整分支规则请手动粘贴后运行试匹配。'
+
+const LOG_SEED_QUERY_HEADERS_DESCRIPTION =
+  '已填充 Query / Header，但无完整 Body（可能因快照关闭、匹配缓冲超限或请求无体）。\n回放结果可能与线上不一致。'
+
+const LOG_SEED_BODY_PARTIAL_DESCRIPTION =
+  '已填充请求快照，但 Body 已截断（「已截断」）。\n完整分支规则可能无法复现。'
+
+const DETAIL_FETCH_ERROR_MESSAGE = '无法加载调用日志详情，请稍后重试'
 
 type KvRow = { name?: string; value?: string }
 
@@ -65,6 +78,48 @@ function rowsToHeaders(rows: KvRow[] | undefined): Record<string, string> | unde
     out[name] = row.value ?? ''
   }
   return Object.keys(out).length > 0 ? out : undefined
+}
+
+function queryMapToRows(query: Record<string, string[]> | null | undefined): KvRow[] {
+  if (!query) return []
+  const rows: KvRow[] = []
+  for (const [name, values] of Object.entries(query)) {
+    if (!values?.length) {
+      rows.push({ name, value: '' })
+      continue
+    }
+    for (const value of values) {
+      rows.push({ name, value })
+    }
+  }
+  return rows
+}
+
+function headersMapToRows(headers: Record<string, string> | null | undefined): KvRow[] {
+  if (!headers) return []
+  return Object.entries(headers).map(([name, value]) => ({ name, value }))
+}
+
+function defaultWarningForCompleteness(level: SeedCompleteness | undefined): string {
+  switch (level) {
+    case 'query_headers':
+      return LOG_SEED_QUERY_HEADERS_DESCRIPTION
+    case 'body_partial':
+      return LOG_SEED_BODY_PARTIAL_DESCRIPTION
+    case 'method_path_only':
+    default:
+      return LOG_SEED_INCOMPLETE_DESCRIPTION
+  }
+}
+
+function warningDescription(
+  completeness: SeedCompleteness | undefined,
+  warnings: string[] | undefined,
+): string {
+  if (warnings?.length) {
+    return warnings.join('\n')
+  }
+  return defaultWarningForCompleteness(completeness)
 }
 
 function matchedRuleLines(attr?: AttributionPayload | null): string[] {
@@ -179,6 +234,9 @@ export function TryMatchPanel({
   const [loading, setLoading] = useState(false)
   const [seedLoading, setSeedLoading] = useState(false)
   const [seedWarningVisible, setSeedWarningVisible] = useState(false)
+  const [seedWarningDescription, setSeedWarningDescription] = useState(
+    LOG_SEED_INCOMPLETE_DESCRIPTION,
+  )
   const [emptyLogsMessage, setEmptyLogsMessage] = useState<string | null>(null)
   const [result, setResult] = useState<TryMatchResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -218,14 +276,32 @@ export function TryMatchPanel({
         setEmptyLogsMessage('该接口暂无调用日志可填充')
         return
       }
-      const next: SampleFormValues = {
-        ...(form.getFieldsValue(true) as SampleFormValues),
-        method: newest.method,
-        path: newest.normalizedPath,
+
+      let detail
+      try {
+        detail = await getLog(newest.id)
+      } catch {
+        setSeedWarningVisible(false)
+        setEmptyLogsMessage(DETAIL_FETCH_ERROR_MESSAGE)
+        return
       }
-      form.setFieldsValue({ method: newest.method, path: newest.normalizedPath })
+
+      const completeness = detail.seedCompleteness ?? 'method_path_only'
+      const next: SampleFormValues = {
+        method: detail.method,
+        path: detail.normalizedPath,
+        query: queryMapToRows(detail.requestQuery),
+        headers: headersMapToRows(detail.requestHeaders),
+        body: detail.requestBodyText ?? '',
+      }
+      form.setFieldsValue(next)
       syncSampleReady(next)
-      setSeedWarningVisible(true)
+
+      const showWarning = completeness !== 'body_full'
+      setSeedWarningVisible(showWarning)
+      if (showWarning) {
+        setSeedWarningDescription(warningDescription(completeness, detail.warnings))
+      }
     } catch {
       setEmptyLogsMessage('该接口暂无调用日志可填充')
       setSeedWarningVisible(false)
@@ -360,7 +436,7 @@ export function TryMatchPanel({
               data-testid="try-match-log-seed-warning"
               message="日志填充不完整"
               description={
-                <span style={{ whiteSpace: 'pre-line' }}>{LOG_SEED_INCOMPLETE_DESCRIPTION}</span>
+                <span style={{ whiteSpace: 'pre-line' }}>{seedWarningDescription}</span>
               }
               style={{ marginTop: 8, marginBottom: 0 }}
             />
