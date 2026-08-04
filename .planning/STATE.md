@@ -2,11 +2,11 @@
 gsd_state_version: 1.0
 milestone: v2.3
 milestone_name: Matching Debug Depth
-status: planning
-last_updated: "2026-08-04T05:42:24.722Z"
+status: roadmap_ready
+last_updated: "2026-08-04T07:05:00.000Z"
 last_activity: 2026-08-04
 progress:
-  total_phases: 0
+  total_phases: 3
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
@@ -20,14 +20,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-08-04)
 
 **Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
-**Current focus:** Planning next milestone — run `/gsd-new-milestone`
+**Current focus:** v2.3 Matching Debug Depth — roadmap ready; next `/gsd-plan-phase 20`
 
 ## Current Position
 
-Phase: Not started (defining requirements)
+Phase: 20 (Request Snapshot) — next to plan
 Plan: —
-Status: Defining requirements
-Last activity: 2026-08-04 — Milestone v2.3 started
+Status: Roadmap ready (Phases 20–22 defined)
+Last activity: 2026-08-04 — v2.3 roadmap created (SNAP/NEAR/LIVE → Phases 20–22)
 
 ## Accumulated Context
 
@@ -35,16 +35,21 @@ Last activity: 2026-08-04 — Milestone v2.3 started
 
 See PROJECT.md Key Decisions (v1.0 + v2.0 + v2.1 + v2.2 validated).
 
+v2.3 research locks (SUMMARY 2026-08-04):
+- Dependency-safe order: snapshot → near-miss → live send (Phases 20→21→22)
+- Snapshot default **off** on shared deployments; ~64 KiB body cap; redact Authorization/Cookie at write
+- Near-miss panel-only; never changes `BranchSelector` winners; not on logs/404 bodies
+- Live send: separate endpoint + server `confirm`; evaluate-only remains primary CTA; dirty form disables live
+
 ### Deferred Items
 
 | Category | Item | Status |
 |----------|------|--------|
 | future | MATCH-F04 multipart / non-JSON body | deferred |
 | future | MATCH-F05 OpenAPI → JSON_ASSERT drafts | deferred |
-| future | MATCH-F06 Panel live send to mock plane | deferred |
 | future | MATCH-F07 Full boolean AST / nested OR-AND | deferred |
-| future | MATCH-F08 Near-miss distance ranking | deferred |
-| future | TRY-F01 Optional request snapshot on call logs | deferred |
+| future | MATCH-F08-LOG Near-miss in call-log detail | deferred (panel-only in v2.3) |
+| future | NEAR-F01 Always-on near-miss in mock 404 bodies | deferred |
 | product | IMEX-F01 Multi-sibling MERGE UX | deferred |
 | tech_debt | OPS-F01 podman local image build | deferred |
 | paperwork | Phase 18/19 VALIDATION.md Nyquist draft lag | deferred |
@@ -52,16 +57,17 @@ See PROJECT.md Key Decisions (v1.0 + v2.0 + v2.1 + v2.2 validated).
 ### Roadmap Evolution
 
 - v2.2 archived to `milestones/v2.2-*` + `milestones/v2.2-phases/`
-- Next: `/gsd-new-milestone`
+- v2.3 roadmap: Phases 20–22 (Request Snapshot → Panel Near-Miss → Confirmed Live Send)
 
 ## Next Actions
 
-1. `/gsd-new-milestone` — define next version (questioning → research → requirements → roadmap)
+1. `/gsd-plan-phase 20` — plan Request Snapshot (SNAP-01..04)
+2. Then Phase 21 (NEAR-*) → Phase 22 (LIVE-*)
 
 ## Session
 
 **Last session:** 2026-08-04
-**Stopped at:** v2.2 Matching Studio archived
+**Stopped at:** v2.3 roadmap written (Phases 20–22)
 **Resume file:** —
 
 ## Performance Metrics

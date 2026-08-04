@@ -69,24 +69,24 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| SNAP-01 | — | Pending |
-| SNAP-02 | — | Pending |
-| SNAP-03 | — | Pending |
-| SNAP-04 | — | Pending |
-| NEAR-01 | — | Pending |
-| NEAR-02 | — | Pending |
-| NEAR-03 | — | Pending |
-| NEAR-04 | — | Pending |
-| LIVE-01 | — | Pending |
-| LIVE-02 | — | Pending |
-| LIVE-03 | — | Pending |
-| LIVE-04 | — | Pending |
+| SNAP-01 | Phase 20 | Pending |
+| SNAP-02 | Phase 20 | Pending |
+| SNAP-03 | Phase 20 | Pending |
+| SNAP-04 | Phase 20 | Pending |
+| NEAR-01 | Phase 21 | Pending |
+| NEAR-02 | Phase 21 | Pending |
+| NEAR-03 | Phase 21 | Pending |
+| NEAR-04 | Phase 21 | Pending |
+| LIVE-01 | Phase 22 | Pending |
+| LIVE-02 | Phase 22 | Pending |
+| LIVE-03 | Phase 22 | Pending |
+| LIVE-04 | Phase 22 | Pending |
 
 **Coverage:**
 - v2.3 requirements: 12 total
-- Mapped to phases: 0
-- Unmapped: 12 (filled by roadmap)
+- Mapped to phases: 12
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-08-04*
-*Last updated: 2026-08-04 after milestone v2.3 scoping*
+*Last updated: 2026-08-04 after v2.3 roadmap (Phases 20–22)*
