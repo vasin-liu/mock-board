@@ -92,14 +92,14 @@ Phase artifacts: [milestones/v2.2-phases/](milestones/v2.2-phases/)
   3. From a call log that has a snapshot, the operator can one-click seed Try Match with the stored request and sees warnings when the seed is truncated or otherwise incomplete
   4. On shared deployments, snapshot capture defaults to **off**; with default off, no request bodies are persisted
 
-**Plans:** 3/7 plans executed
+**Plans:** 4/7 plans executed
 
 Plans:
 
 - [x] 20-00-PLAN.md — Wave 0 test stubs + CallLogEvent fixture inventory
 - [x] 20-01-PLAN.md — Flyway V5 + RequestLog entity + SeedCompleteness
 - [x] 20-02-PLAN.md — RequestSnapshotCapture redact + UTF-8 truncate
-- [ ] 20-03-PLAN.md — Wire filter/writer/config + SNAP-01/02/04 ITs
+- [x] 20-03-PLAN.md — Wire filter/writer/config + SNAP-01/02/04 ITs
 - [ ] 20-04-PLAN.md — Admin list flags + GET /api/logs/{id} + seedCompleteness
 - [ ] 20-05-PLAN.md — logs.ts getLog + TryMatchPanel completeness-aware seed
 - [ ] 20-06-PLAN.md — CallLogsPage expand 请求快照 + truncation Tag
@@ -152,7 +152,7 @@ Plans:
 | 8–12.2 | v2.0 | 39/39 | Complete | 2026-07-29 |
 | 13–16 | v2.1 | 16/16 | Complete | 2026-07-30 |
 | 17–19 | v2.2 | 14/14 | Complete | 2026-08-04 |
-| 20. Request Snapshot | v2.3 | 3/7 | In Progress|  |
+| 20. Request Snapshot | v2.3 | 4/7 | In Progress|  |
 | 21. Panel Near-Miss | v2.3 | 0/? | Not started | - |
 | 22. Confirmed Live Send | v2.3 | 0/? | Not started | - |
 
