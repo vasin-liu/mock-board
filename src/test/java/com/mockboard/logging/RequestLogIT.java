@@ -76,6 +76,7 @@ class RequestLogIT {
                         RenderFailureKind.SCRIPT,
                         message,
                         "script failed",
+                        null,
                         null))).isTrue();
 
         RequestLog saved = waitForPersisted(path, 8_000);
@@ -110,6 +111,7 @@ class RequestLogIT {
                         RenderFailureKind.TEMPLATE,
                         "missing helper",
                         "template failed",
+                        null,
                         null))).isTrue();
 
         RequestLog saved = waitForPersisted(path, 8_000);
@@ -145,6 +147,7 @@ class RequestLogIT {
                         RenderFailureKind.SCRIPT,
                         longMessage,
                         null,
+                        null,
                         null))).isTrue();
 
         RequestLog saved = waitForPersisted(path, 8_000);
@@ -179,6 +182,7 @@ class RequestLogIT {
                         RenderFailureKind.SCRIPT,
                         message,
                         "summary",
+                        null,
                         null))).isTrue();
 
         waitForPersisted(path, 8_000);

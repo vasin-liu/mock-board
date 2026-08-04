@@ -2,6 +2,7 @@ package com.mockboard.logging;
 
 import com.mockboard.domain.RenderFailureKind;
 import com.mockboard.domain.RequestLog;
+import com.mockboard.dispatch.RequestSnapshotCapture;
 import com.mockboard.repository.RequestLogRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -13,6 +14,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -112,6 +114,85 @@ class RequestLogWriterTest {
         holdFlush.countDown();
     }
 
+    @Test
+    void toEntityMapsSnapshotPayloadWhenPresent() throws InterruptedException {
+        writer = RequestLogWriter.forTest(repository, 8, 1, 100, 10_000);
+        when(repository.saveAll(anyList())).thenAnswer(inv -> inv.getArgument(0));
+        when(repository.count()).thenReturn(0L);
+
+        RequestSnapshotPayload snapshot =
+                new RequestSnapshotPayload(
+                        Map.of("q", List.of("1")),
+                        Map.of("authorization", RequestSnapshotCapture.REDACT_SENTINEL),
+                        "{\"id\":1}",
+                        true,
+                        false);
+        CallLogEvent event =
+                new CallLogEvent(
+                        Instant.now(),
+                        "POST",
+                        "/snap-map",
+                        200,
+                        LogOutcome.MATCHED,
+                        5L,
+                        "127.0.0.1",
+                        UUID.randomUUID(),
+                        "b1",
+                        1L,
+                        8,
+                        false,
+                        "application/json",
+                        12,
+                        null,
+                        false,
+                        false,
+                        null,
+                        null,
+                        "summary",
+                        null,
+                        snapshot);
+
+        writer.enqueue(event);
+        assertThat(pollUntilSaved(3_000)).isTrue();
+        verify(repository, atLeastOnce()).saveAll(batchCaptor.capture());
+
+        RequestLog saved =
+                batchCaptor.getAllValues().stream()
+                        .flatMap(List::stream)
+                        .filter(r -> "/snap-map".equals(r.getNormalizedPath()))
+                        .findFirst()
+                        .orElseThrow();
+        assertThat(saved.isRequestSnapshotPresent()).isTrue();
+        assertThat(saved.isRequestSnapshotTruncated()).isFalse();
+        assertThat(saved.getRequestQuery()).containsEntry("q", List.of("1"));
+        assertThat(saved.getRequestHeaders())
+                .containsEntry("authorization", RequestSnapshotCapture.REDACT_SENTINEL);
+        assertThat(saved.getRequestBodyText()).isEqualTo("{\"id\":1}");
+    }
+
+    @Test
+    void toEntityLeavesSnapshotColumnsEmptyWhenPayloadNull() throws InterruptedException {
+        writer = RequestLogWriter.forTest(repository, 8, 1, 100, 10_000);
+        when(repository.saveAll(anyList())).thenAnswer(inv -> inv.getArgument(0));
+        when(repository.count()).thenReturn(0L);
+
+        writer.enqueue(sampleEvent("/no-snap"));
+        assertThat(pollUntilSaved(3_000)).isTrue();
+        verify(repository, atLeastOnce()).saveAll(batchCaptor.capture());
+
+        RequestLog saved =
+                batchCaptor.getAllValues().stream()
+                        .flatMap(List::stream)
+                        .filter(r -> "/no-snap".equals(r.getNormalizedPath()))
+                        .findFirst()
+                        .orElseThrow();
+        assertThat(saved.isRequestSnapshotPresent()).isFalse();
+        assertThat(saved.isRequestSnapshotTruncated()).isFalse();
+        assertThat(saved.getRequestQuery()).isNull();
+        assertThat(saved.getRequestHeaders()).isNull();
+        assertThat(saved.getRequestBodyText()).isNull();
+    }
+
     private boolean pollUntilSaved(long timeoutMs) throws InterruptedException {
         long deadline = System.currentTimeMillis() + timeoutMs;
         while (System.currentTimeMillis() < deadline) {
@@ -155,7 +236,7 @@ class RequestLogWriterTest {
                 false,
                 null,
                 null,
-                "matched summary",
+                        "matched summary",
                 new AttributionPayload(
                         null,
                         "scoring",
@@ -164,6 +245,7 @@ class RequestLogWriterTest {
                         List.of(),
                         null,
                         false,
-                        1L));
+                        1L),
+                null);
     }
 }

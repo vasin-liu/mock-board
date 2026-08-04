@@ -15,6 +15,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.EnumSet;
+import java.util.List;
 
 @Configuration(proxyBeanMethods = false)
 public class MockDispatchFilterConfig {
@@ -59,7 +60,10 @@ public class MockDispatchFilterConfig {
             DelayScheduler delayScheduler,
             ExtendedFaultExecutor extendedFaultExecutor,
             RequestLogWriter requestLogWriter,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper,
+            @Value("${mock.logs.snapshot-enabled:false}") boolean snapshotEnabled,
+            @Value("${mock.logs.snapshot-body-max-bytes:65536}") int snapshotBodyMaxBytes,
+            @Value("${mock.logs.snapshot-redact-headers:}") String snapshotRedactHeaders) {
         FilterRegistrationBean<MockDispatchFilter> registration = new FilterRegistrationBean<>();
         registration.setFilter(
                 new MockDispatchFilter(
@@ -71,11 +75,24 @@ public class MockDispatchFilterConfig {
                         delayScheduler,
                         extendedFaultExecutor,
                         requestLogWriter,
-                        objectMapper));
+                        objectMapper,
+                        snapshotEnabled,
+                        snapshotBodyMaxBytes,
+                        splitCommaList(snapshotRedactHeaders)));
         registration.addUrlPatterns("/*");
         registration.setOrder(Ordered.HIGHEST_PRECEDENCE);
         registration.setAsyncSupported(true);
         registration.setDispatcherTypes(EnumSet.of(DispatcherType.REQUEST, DispatcherType.ERROR));
         return registration;
+    }
+
+    private static List<String> splitCommaList(String csv) {
+        if (csv == null || csv.isBlank()) {
+            return List.of();
+        }
+        return java.util.Arrays.stream(csv.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .toList();
     }
 }

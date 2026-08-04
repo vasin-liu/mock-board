@@ -29,4 +29,6 @@ public record CallLogEvent(
         RenderFailureKind failureKind,
         String failureMessage,
         String attributionSummary,
-        AttributionPayload attribution) {}
+        AttributionPayload attribution,
+        /** Optional request snapshot; null when {@code mock.logs.snapshot-enabled} is false (D-06). */
+        RequestSnapshotPayload snapshot) {}

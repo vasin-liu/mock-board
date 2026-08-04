@@ -70,6 +70,9 @@ public class MockDispatchFilter extends OncePerRequestFilter {
     private final ExtendedFaultExecutor extendedFaultExecutor;
     private final RequestLogWriter requestLogWriter;
     private final ObjectMapper objectMapper;
+    private final boolean snapshotEnabled;
+    private final int snapshotBodyMaxBytes;
+    private final List<String> snapshotRedactHeaders;
 
     public MockDispatchFilter(
             int mockPort,
@@ -80,7 +83,10 @@ public class MockDispatchFilter extends OncePerRequestFilter {
             DelayScheduler delayScheduler,
             ExtendedFaultExecutor extendedFaultExecutor,
             RequestLogWriter requestLogWriter,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper,
+            boolean snapshotEnabled,
+            int snapshotBodyMaxBytes,
+            List<String> snapshotRedactHeaders) {
         this.mockPort = mockPort;
         this.registry = registry;
         this.bodyReader = bodyReader;
@@ -90,6 +96,10 @@ public class MockDispatchFilter extends OncePerRequestFilter {
         this.extendedFaultExecutor = extendedFaultExecutor;
         this.requestLogWriter = requestLogWriter;
         this.objectMapper = objectMapper;
+        this.snapshotEnabled = snapshotEnabled;
+        this.snapshotBodyMaxBytes = snapshotBodyMaxBytes;
+        this.snapshotRedactHeaders =
+                snapshotRedactHeaders != null ? List.copyOf(snapshotRedactHeaders) : List.of();
     }
 
     @Override
@@ -473,7 +483,8 @@ public class MockDispatchFilter extends OncePerRequestFilter {
                         writeResult.renderFailureKind(),
                         writeResult.renderFailureMessage(),
                         summary,
-                        attribution);
+                        attribution,
+                        null);
         requestLogWriter.enqueue(event);
     }
 

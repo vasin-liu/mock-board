@@ -158,6 +158,16 @@ public class RequestLogWriter {
         log.setRenderFailureMessage(truncateMessage(event.failureMessage()));
         log.setAttributionSummary(event.attributionSummary());
         log.setAttribution(event.attribution());
+        RequestSnapshotPayload snapshot = event.snapshot();
+        if (snapshot != null) {
+            log.setRequestQuery(snapshot.query().isEmpty() ? null : snapshot.query());
+            log.setRequestHeaders(snapshot.headers().isEmpty() ? null : snapshot.headers());
+            log.setRequestBodyText(snapshot.bodyText());
+            log.setRequestSnapshotPresent(snapshot.present());
+            log.setRequestSnapshotTruncated(snapshot.truncated());
+        }
+        // When snapshot is null (capture disabled), leave present/truncated false and
+        // query/headers/body null — Phase 7 storage contract (D-01, D-17).
         return log;
     }
 

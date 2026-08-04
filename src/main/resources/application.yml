@@ -13,6 +13,13 @@ mock:
     queue-capacity: ${MOCK_LOG_QUEUE_CAPACITY:1000}
     batch-size: ${MOCK_LOG_BATCH_SIZE:50}
     flush-interval-ms: ${MOCK_LOG_FLUSH_INTERVAL_MS:500}
+    # D-01/D-03/SNAP-04: opt-in request snapshot; product default off (shared-server safety).
+    # Residual body PII/secret risk when enabled — no field-level body redaction (D-10).
+    snapshot-enabled: ${MOCK_LOG_SNAPSHOT_ENABLED:false}
+    # D-02/SNAP-01: UTF-8 byte ceiling for persisted snapshot body (independent of match buffer).
+    snapshot-body-max-bytes: ${MOCK_LOG_SNAPSHOT_BODY_MAX_BYTES:65536}
+    # Optional extra header names (comma-separated) unioned with fixed Auth/Cookie denylist (D-09).
+    snapshot-redact-headers: ${MOCK_LOG_SNAPSHOT_REDACT_HEADERS:}
   script:
     timeout-ms: ${MOCK_SCRIPT_TIMEOUT_MS:1000}
     pool-size: ${MOCK_SCRIPT_POOL_SIZE:4}
