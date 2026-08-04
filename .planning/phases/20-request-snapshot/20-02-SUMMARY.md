@@ -104,7 +104,7 @@ Each task was committed atomically:
 1. **Task 1: RED — enable RequestSnapshotCaptureTest assertions** - `5f35af4` + `7e14543` (test)
 2. **Task 2: GREEN — RequestSnapshotPayload + RequestSnapshotCapture** - `c44dfdf` (feat)
 
-**Plan metadata:** (docs commit follows)
+**Plan metadata:** `342f4bd` / `813641a` (docs: complete RequestSnapshotCapture redact+truncate plan)
 
 ## Files Created/Modified
 
