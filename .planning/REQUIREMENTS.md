@@ -69,8 +69,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| SNAP-01 | Phase 20 | Complete |
-| SNAP-02 | Phase 20 | Complete |
+| SNAP-01 | Phase 20 | Pending |
+| SNAP-02 | Phase 20 | Pending |
 | SNAP-03 | Phase 20 | Pending |
 | SNAP-04 | Phase 20 | Pending |
 | NEAR-01 | Phase 21 | Pending |
