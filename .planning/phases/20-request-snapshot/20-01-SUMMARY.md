@@ -102,6 +102,8 @@ Each task was committed atomically:
 1. **Task 1: Create V5__request_log_snapshot.sql (D-05)** - `1b28ab4` (feat)
 2. **Task 2: Map RequestLog entity + SeedCompleteness enum** - `d4eeb1f` (feat)
 
+**Plan metadata:** (pending docs commit)
+
 ## Files Created/Modified
 
 - `src/main/resources/db/migration/V5__request_log_snapshot.sql` — additive snapshot columns
