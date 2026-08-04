@@ -112,7 +112,7 @@ Each task was committed atomically:
 1. **Task 1: Scaffold RequestSnapshotCaptureTest + admin IT nested stubs** - `944120c` (test)
 2. **Task 2: Vitest matrix stubs + CallLogEvent fixture inventory** - `b3f16ea` (test)
 
-**Plan metadata:** _(pending docs commit)_
+**Plan metadata:** `a86389b` (docs: complete Wave 0 request-snapshot stub plan)
 
 ## Files Created/Modified
 
