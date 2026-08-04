@@ -4,17 +4,17 @@ milestone: v2.3
 milestone_name: Matching Debug Depth
 current_phase: 20
 current_phase_name: Request Snapshot
-status: executing
-stopped_at: Completed 20-05-PLAN.md
-last_updated: "2026-08-04T14:56:38.092Z"
+status: ready_for_verification
+stopped_at: Completed 20-06-PLAN.md
+last_updated: "2026-08-04T15:20:00.000Z"
 last_activity: 2026-08-04
-last_activity_desc: Try Match getLog seed + completeness Alert matrix (20-05)
+last_activity_desc: Call Logs expand 请求快照 + truncation Tag (20-06)
 progress:
   total_phases: 3
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 7
-  completed_plans: 6
-  percent: 0
+  completed_plans: 7
+  percent: 33
 ---
 
 # Project State
@@ -24,14 +24,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-08-04)
 
 **Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
-**Current focus:** v2.3 Matching Debug Depth — Phase 20 Request Snapshot (20-00..05 done; next 20-06)
+**Current focus:** v2.3 Matching Debug Depth — Phase 20 Request Snapshot (plans 00–06 complete; ready for phase verifier)
 
 ## Current Position
 
-Phase: 20 (Request Snapshot) — executing
+Phase: 20 (Request Snapshot) — ready_for_verification
 Plan: 7 of 7
-Status: Executing 20-05 complete — next 20-06 (Call Logs expand snapshot UI)
-Last activity: 2026-08-04 — Try Match getLog seed + completeness Alert matrix (20-05)
+Status: All Phase 20 plans complete — run phase verifier, then Phase 21
+Last activity: 2026-08-04 — Call Logs expand 请求快照 + truncation Tag (20-06)
 
 ## Accumulated Context
 
@@ -62,6 +62,8 @@ v2.3 research locks (SUMMARY 2026-08-04):
 - [Phase 20]: SNAP-03 UI seed deferred to 20-05; 20-04 ships list/detail API contract only
 - [Phase 20]: Client compares snake_case body_full (server toApiValue), not BODY_FULL
 - [Phase 20]: SNAP-03 complete via TryMatchPanel list→getLog seed; Call Logs expand stays 20-06
+- [Phase 20]: Call Logs expand getLog when present; 已截断 Tag separate from 请求体超限 (20-06)
+- [Phase 20]: No module snapshot detail cache — refetch on expand for Vitest isolation (20-06)
 
 ### Deferred Items
 
@@ -83,13 +85,13 @@ v2.3 research locks (SUMMARY 2026-08-04):
 
 ## Next Actions
 
-1. Execute `20-06-PLAN.md` — Call Logs expand snapshot detail / truncation visibility (D-15)
+1. Run Phase 20 verifier (plans 00–06 all have SUMMARYs)
 2. Then Phase 21 (NEAR-*) → Phase 22 (LIVE-*)
 
 ## Session
 
-**Last session:** 2026-08-04T14:56:38.075Z
-**Stopped at:** Completed 20-05-PLAN.md
+**Last session:** 2026-08-04T15:14:18.894Z
+**Stopped at:** Completed 20-06-PLAN.md
 **Resume file:** None
 
 ## Performance Metrics
@@ -107,3 +109,4 @@ v2.3 research locks (SUMMARY 2026-08-04):
 | Phase 20 P03 | 42min | 2 tasks | 8 files |
 | Phase 20 P04 | 23min | 2 tasks | 4 files |
 | Phase 20 P05 | 20min | 2 tasks | 3 files |
+| Phase 20 P06 | 18min | 2 tasks | 2 files |
