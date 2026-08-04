@@ -2,9 +2,13 @@
 gsd_state_version: 1.0
 milestone: v2.3
 milestone_name: Matching Debug Depth
+current_phase: 20
+current_phase_name: Request Snapshot
 status: roadmap_ready
-last_updated: "2026-08-04T07:05:00.000Z"
+stopped_at: Phase 20 context gathered
+last_updated: "2026-08-04T09:06:54.675Z"
 last_activity: 2026-08-04
+last_activity_desc: v2.3 roadmap created (SNAP/NEAR/LIVE → Phases 20–22)
 progress:
   total_phases: 3
   completed_phases: 0
@@ -36,6 +40,7 @@ Last activity: 2026-08-04 — v2.3 roadmap created (SNAP/NEAR/LIVE → Phases 20
 See PROJECT.md Key Decisions (v1.0 + v2.0 + v2.1 + v2.2 validated).
 
 v2.3 research locks (SUMMARY 2026-08-04):
+
 - Dependency-safe order: snapshot → near-miss → live send (Phases 20→21→22)
 - Snapshot default **off** on shared deployments; ~64 KiB body cap; redact Authorization/Cookie at write
 - Near-miss panel-only; never changes `BranchSelector` winners; not on logs/404 bodies
@@ -66,9 +71,9 @@ v2.3 research locks (SUMMARY 2026-08-04):
 
 ## Session
 
-**Last session:** 2026-08-04
-**Stopped at:** v2.3 roadmap written (Phases 20–22)
-**Resume file:** —
+**Last session:** 2026-08-04T09:06:54.622Z
+**Stopped at:** Phase 20 context gathered
+**Resume file:** .planning/phases/20-request-snapshot/20-CONTEXT.md
 
 ## Performance Metrics
 
