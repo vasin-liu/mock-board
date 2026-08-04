@@ -5,10 +5,10 @@ milestone_name: Matching Debug Depth
 current_phase: 20
 current_phase_name: Request Snapshot
 status: executing
-stopped_at: Completed 20-01-PLAN.md
-last_updated: "2026-08-04T13:54:03.067Z"
+stopped_at: Completed 20-03-PLAN.md
+last_updated: "2026-08-04T14:01:16.688Z"
 last_activity: 2026-08-04
-last_activity_desc: Flyway V5 + RequestLog entity + SeedCompleteness (20-01)
+last_activity_desc: Wire snapshot capture + SNAP ITs (20-03)
 progress:
   total_phases: 3
   completed_phases: 0
@@ -24,14 +24,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-08-04)
 
 **Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
-**Current focus:** v2.3 Matching Debug Depth — Phase 20 Request Snapshot (20-00/01/02 done; next 20-03)
+**Current focus:** v2.3 Matching Debug Depth — Phase 20 Request Snapshot (20-00..03 done; next 20-04)
 
 ## Current Position
 
 Phase: 20 (Request Snapshot) — executing
 Plan: 5 of 7
-Status: Executing 20-01 complete — next 20-03 (finalizeLog + writer)
-Last activity: 2026-08-04 — Flyway V5 + RequestLog entity + SeedCompleteness (20-01)
+Status: Executing 20-03 complete — next 20-04 (list/detail + seedCompleteness)
+Last activity: 2026-08-04 — Wire snapshot capture + SNAP ITs (20-03)
 
 ## Accumulated Context
 
@@ -56,6 +56,8 @@ v2.3 research locks (SUMMARY 2026-08-04):
 - [Phase 20]: request_body_text CLOB + SqlTypes.CLOB mapping for Hibernate validate (20-01)
 - [Phase 20]: SNAP-01/04 req checkboxes stay open until capture/wiring waves (20-01)
 - [Phase 20]: V5 body CLOB + RequestLog SqlTypes.CLOB mapping; SNAP reqs stay open until capture waves
+- [Phase 20]: Optional snapshot-redact-headers CSV unioned with fixed denylist at filter bean construction
+- [Phase 20]: SnapshotCapture ITs assert via repository entity; detail API deferred to 20-04
 
 ### Deferred Items
 
@@ -82,9 +84,9 @@ v2.3 research locks (SUMMARY 2026-08-04):
 
 ## Session
 
-**Last session:** 2026-08-04T13:54:02.794Z
-**Stopped at:** Completed 20-01-PLAN.md
-**Resume file:** .planning/phases/20-request-snapshot/20-03-PLAN.md
+**Last session:** 2026-08-04T13:59:01.984Z
+**Stopped at:** Completed 20-03-PLAN.md
+**Resume file:** .planning/phases/20-request-snapshot/20-04-PLAN.md
 
 ## Performance Metrics
 
@@ -98,3 +100,4 @@ v2.3 research locks (SUMMARY 2026-08-04):
 | Phase 20 P02 | 24min | 2 tasks | 3 files |
 | Phase 20 P01 | 50min | 2 tasks | 3 files |
 | Phase 20 P01 | 50min | 2 tasks | 3 files |
+| Phase 20 P03 | 42min | 2 tasks | 8 files |
