@@ -153,6 +153,53 @@
 
 ---
 
+## Milestone: v2.2 — Matching Studio
+
+**Shipped:** 2026-08-04  
+**Phases:** 3 | **Plans:** 14 | **Commits:** 89 since v2.1
+
+### What Was Built
+
+- Matching Studio Drawer IA — Tabs 匹配/响应/故障/试匹配 + sticky identity + field ownership split
+- Try-match dry-run — paste / log seed, draft-first, shared EndpointIndexer + matchContext, no mock-plane side effects
+- OR assert groups — BodyMatcher OR-of-AND, validator caps + nested ProblemDetail, UI 组内且/组间或, attribution `||`, IMEX round-trip
+
+### What Worked
+
+- Sequential Studio → Try → OR kept coupling explicit and avoided premature engine OR
+- Shared matching/attribution path made try-match parity cheap (TRY-03/05)
+- Milestone audit + UAT + SECURITY before archive kept verified_closeout clean
+
+### What Was Inefficient
+
+- Phases 18–19 VALIDATION.md left draft after VERIFICATION/UAT (Nyquist paperwork lag)
+- Verifier shell JDK 8 vs project JDK 21 caused Failsafe IT skips in some runs
+- Duplicate SECURITY commits during secure-phase handoff noise
+
+### Patterns Established
+
+- Evaluate-only try-match as first-class admin API (no MockDispatch / RequestLogWriter)
+- Additive assertGroups with groups-win + D-03 single-group flatten on save
+- Chinese locked vocabulary (组内且、组间或) mirrored in help + summaries
+
+### Key Lessons
+
+1. Prefer shared engine paths for dry-run over a parallel matcher — attribution and OR semantics come free
+2. Close VALIDATION.md when VERIFICATION passes, or audit will flag Nyquist PARTIAL as debt
+3. Keep OR scoped to body assert groups only — expanding to Q/H implies product-wide semantics change
+
+### Cost Observations
+
+- Timeline: 2026-07-30 → 2026-08-04 (~5 days)
+- 14 plans / 3 phases; UI-heavy 17+19 after thin try-match service waves
+
+### Known Gaps (verified closeout)
+
+- MATCH-F04..F08 / TRY-F01 / OPS-F01 / IMEX-F01 remain Future
+- 18/19 VALIDATION.md Nyquist paperwork; optional TryMatch assertGroups IT
+
+---
+
 ## Cross-Milestone Trends
 
 ### Process Evolution
@@ -162,6 +209,7 @@
 | v1.0 | — | 7 | GSD wave-based execute; yolo mode milestone close |
 | v2.0 | — | 7 (+2 inserted) | Milestone audit → decimal cleanup → verified_closeout |
 | v2.1 | — | 4 | Engine-first UX polish; audit clean → verified_closeout (no decimals) |
+| v2.2 | — | 3 | Studio → try-match → OR; UAT+SECURITY before archive |
 
 ### Cumulative Quality
 
@@ -170,6 +218,7 @@
 | v1.0 | RequestLogIT, BranchDispatchIT, LiveReloadIT, … | Playwright journeys per phase | Nyquist validation on Phases 5–7 |
 | v2.0 | MigrationPostgresIT, ScriptSandboxIT, ExtendedFaultDispatchIT, ImportExport*, OpenApi* | Playwright imex/openapi/faults | Nyquist compliant all v2 phases |
 | v2.1 | BodyMatcherTest, BranchDispatchIT JSON_ASSERT, ImportExportRoundTripIT | Vitest MatchingRuleFields / EndpointDrawer | Nyquist compliant 13–16 |
+| v2.2 | TryMatchApiTest, BodyMatcherTest OR, ImportExportRoundTripIT assertGroups | Vitest TryMatchPanel / MatchingRuleFields / EndpointDrawer | Nyquist PARTIAL (18/19 VALIDATION draft) |
 
 ### Top Lessons (Verified Across Milestones)
 
@@ -177,3 +226,4 @@
 2. Dual-port isolation prevents admin/mock routing accidents
 3. Audit-then-insert cleanup beats override_closeout for advisory WR debt
 4. Freeze engine semantics before UI help copy to avoid drift
+5. Dry-run should share live match/attribution paths — duplicate matchers drift

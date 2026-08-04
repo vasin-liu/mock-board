@@ -1,5 +1,26 @@
 # Milestones
 
+## v2.2 Matching Studio (Shipped: 2026-08-04)
+
+**Phases completed:** 3 phases (17–19), 14 plans, 28 tasks  
+**Closeout:** verified_closeout (all phase VERIFICATIONs passed; milestone audit 13/13; UAT complete; Phase 19 SECURITY verified)  
+**Git range:** `v2.1` → `v2.2` — 89 commits · 107 files · +14,880 / −1,475  
+**Timeline:** 2026-07-30 → 2026-08-04 (~5 days)
+
+**Key accomplishments:**
+
+- Matching Studio Drawer IA — Tabs 匹配/响应/故障/试匹配, sticky method/path, field ownership split; D-10 Vitest gate green
+- Try-match / dry-run — paste or call-log seed; draft-first evaluate-only; shared `EndpointIndexer`/`matchContext`/`AttributionBuilder`; no mock-plane traffic or log writes
+- OR assert groups — BodyMatcher OR-of-AND + groups-win; validator 8/32 caps + nested ProblemDetail pointers
+- Body UI — nested assert groups with 组内且、组间或; D-03 save policy (1→flat, 2+→assertGroups only)
+- Attribution + IMEX — `||` between groups / `&&` within; Q/H stay AND; schemaVersion 1 round-trip + fail-loud docs
+
+**Tech debt carried:** OPS-F01 podman; IMEX-F01 multi-sibling MERGE; MATCH-F04..F08 / TRY-F01 Future; 18/19 VALIDATION.md Nyquist paperwork lag
+
+See [milestones/v2.2-ROADMAP.md](milestones/v2.2-ROADMAP.md), [milestones/v2.2-REQUIREMENTS.md](milestones/v2.2-REQUIREMENTS.md), [milestones/v2.2-MILESTONE-AUDIT.md](milestones/v2.2-MILESTONE-AUDIT.md), [milestones/v2.2-phases/](milestones/v2.2-phases/).
+
+---
+
 ## v2.1 Matching UX + JSON Body Asserts (Shipped: 2026-07-30)
 
 **Phases completed:** 4 phases (13–16), 16 plans  

@@ -2,7 +2,7 @@
 
 ## What This Is
 
-mock-board 是一个面向开发团队和 QA 的第三方接口模拟与响应服务。使用者通过可视化 UI 配置 REST/HTTP 接口：按 method、path、query、header、body 多维匹配（含 `JSON_ASSERT` 路径断言与 Query/Header 紧凑编辑），在多个响应分支间确定性命中，返回静态、Handlebars 模板或 GraalJS 脚本动态响应，并可注入延迟、错误码与扩展故障（超时/RST/畸形）。配置持久化到 H2 或 PostgreSQL 供团队共享，保存后即时生效无需重启；支持版本化 JSON 导入导出与 OpenAPI 3.x 批量生成端点草稿。
+mock-board 是一个面向开发团队和 QA 的第三方接口模拟与响应服务。使用者通过可视化 Matching Studio 配置 REST/HTTP 接口：按 method、path、query、header、body 多维匹配（含 `JSON_ASSERT` 路径断言与 OR 组），在多个响应分支间确定性命中，返回静态、Handlebars 模板或 GraalJS 脚本动态响应，并可注入延迟、错误码与扩展故障（超时/RST/畸形）。抽屉内试匹配可粘贴样例或回放调用日志做 evaluate-only 预览。配置持久化到 H2 或 PostgreSQL 供团队共享，保存后即时生效无需重启；支持版本化 JSON 导入导出与 OpenAPI 3.x 批量生成端点草稿。
 
 ## Core Value
 
@@ -10,24 +10,11 @@ mock-board 是一个面向开发团队和 QA 的第三方接口模拟与响应�
 
 ## Current State
 
-**Shipped v2.1 (2026-07-30):** Matching UX + JSON Body Asserts — Phases 13–16, 16 plans, 14/14 requirements, verified_closeout.
+**Shipped v2.2 (2026-08-04):** Matching Studio — Phases 17–19, 14 plans, 13/13 requirements, verified_closeout.
 
-Delivered on top of v2.0: `JSON_ASSERT` engine/API, Body path-assert UI + in-editor help, Query/Header MatchingRuleFields polish, IMEX additive compatibility + verification suite green.
+Delivered on top of v2.1: EndpointDrawer Matching Studio IA (Tabs + sticky identity + Try-match shell), evaluate-only try-match (paste / log seed, draft-first, shared matching engine), OR-across / AND-within `JSON_ASSERT` groups (engine, validator, UI, attribution, IMEX).
 
-Prior: **v2.0 (2026-07-29)** Production Power & Extensibility; **v1.0 (2026-07-01)** REST/HTTP MVP.
-
-## Current Milestone: v2.2 Matching Studio
-
-**Goal:** 把 EndpointDrawer 重做成可扫读的匹配工作台，内嵌试匹配（样例/日志回放），并在引擎侧支持 assert 的 OR 组。
-
-**Target features:**
-- EndpointDrawer 近全量 IA 重做 — 重组 Matching / Responses / Faults，并接入试匹配面板
-- 试匹配 / dry-run — 粘贴样例请求，或回放最近一条调用日志；展示命中分支 + 归因
-- OR across assert groups（MATCH-F03）— JSON body 断言支持 OR 组；组内 AND 语义保持
-
-**Delivery order:** 抽屉 IA → 试匹配 → OR 断言引擎/UI
-
-**Out this milestone:** Multipart/非 JSON（MATCH-F04）；OAS→JSON_ASSERT；IMEX multi-sibling MERGE；Podman；面板内「真发」mock 请求
+Prior: **v2.1 (2026-07-30)** Matching UX + JSON Body Asserts; **v2.0 (2026-07-29)** Production Power; **v1.0 (2026-07-01)** REST/HTTP MVP.
 
 ## Requirements
 
@@ -53,11 +40,13 @@ Prior: **v2.0 (2026-07-29)** Production Power & Extensibility; **v1.0 (2026-07-0
 - ✓ 匹配规则页内说明 + 算子 tooltip（对齐 BodyMatcherTest）—— v2.1 (Phase 14)
 - ✓ Query/Header 紧凑行 + 快捷添加 + 中文摘要 —— v2.1 (Phase 15)
 - ✓ IMEX schemaVersion 1 可加性 round-trip + 文档 fail-loud + 验证门禁 —— v2.1 (Phase 16)
+- ✓ Matching Studio Drawer IA（匹配/响应/故障/试匹配 Tabs + sticky identity）—— v2.2 (Phase 17)
+- ✓ 试匹配 dry-run（粘贴/日志回放、草稿优先、无 mock 面副作用）—— v2.2 (Phase 18)
+- ✓ JSON_ASSERT OR 组（引擎 OR-of-AND、校验 caps、UI 组内且组间或、归因、IMEX）—— v2.2 (Phase 19)
 
 ### Active
 
-- EndpointDrawer Matching Studio IA + 试匹配面板（粘贴 / 日志回放）
-- JSON_ASSERT OR 组（引擎 + UI）；multipart 仍 Future
+（待 `/gsd-new-milestone` 定义下一里程碑需求）
 
 ### Out of Scope
 
@@ -67,11 +56,12 @@ Prior: **v2.0 (2026-07-29)** Production Power & Extensibility; **v1.0 (2026-07-0
 - 直接嵌入 MockServer/WireMock —— 自研引擎保持演进自由
 - 未沙箱脚本 —— 共享服务器等同 RCE 风险
 - 实时多人协同编辑 —— 用持久化 + 导入导出替代
-- Try-match「面板内真发」到 mock 平面 —— v2.2 仅粘贴/日志回放
+- Try-match「面板内真发」到 mock 平面 —— MATCH-F06 / 仍 Future
 - Multipart / 非 JSON body 匹配扩展 —— MATCH-F04 仍 Future
+- OpenAPI → JSON_ASSERT 草稿 —— MATCH-F05 仍 Future
 - 强制 Flyway 改写历史 `JSON_PATH` —— 兼容保留 + 可选 UI 转换（已交付）
 - Podman 本地镜像构建 / IMEX multi-sibling MERGE UX —— OPS-F01 / IMEX-F01 结转
-- OpenAPI → JSON_ASSERT 草稿 —— MATCH-F05 仍 Future
+- 完整布尔 AST / 嵌套 OR-AND —— MATCH-F07 仍 Future
 
 ## Context
 
@@ -81,9 +71,11 @@ Prior: **v2.0 (2026-07-29)** Production Power & Extensibility; **v1.0 (2026-07-0
 
 **Shipped v2.1 (2026-07-30):** 4 phases (13–16), 16 plans, verified_closeout; matching UX + JSON body asserts.
 
+**Shipped v2.2 (2026-08-04):** 3 phases (17–19), 14 plans, verified_closeout; Matching Studio + try-match + OR assert groups. Git range `v2.1`→`v2.2`: 89 commits · 107 files · +14,880/−1,475.
+
 **Stack:** JDK 21, Spring Boot 4.1, Spring MVC + virtual threads, JPA/H2 + PostgreSQL profile, Flyway, Handlebars, GraalJS, React 19 + Ant Design 6 + Vite 8, Vitest + Playwright.
 
-**Architecture:** 双端口隔离（admin / mock），不可变 `RoutingTable` 快照，GraalJS 沙箱脚本 bulkhead，异步故障调度，版本化 IMEX + OpenAPI import → 单次 `RouteRegistry.rebuild`；`JSON_ASSERT` 与 legacy `JSON_PATH` 并存。
+**Architecture:** 双端口隔离（admin / mock），不可变 `RoutingTable` 快照，GraalJS 沙箱脚本 bulkhead，异步故障调度，版本化 IMEX + OpenAPI import → 单次 `RouteRegistry.rebuild`；`JSON_ASSERT`（含 OR 组）与 legacy `JSON_PATH` 并存；试匹配复用 `matchContext` + `AttributionBuilder` 且不写日志。
 
 ## Constraints
 
@@ -108,10 +100,14 @@ Prior: **v2.0 (2026-07-29)** Production Power & Extensibility; **v1.0 (2026-07-0
 | v2.1 = structured body asserts + MatchingRuleFields polish | 比整抽屉重做 / try-match 更快交付可读可配 | ✓ Good — shipped |
 | Legacy `JSON_PATH` keep + convert→`NOT_EMPTY` | 无强制迁移；旧配置继续命中 | ✓ Good — ASSERT-04 + BODY-03 |
 | `REGEX` assert = find (partial) | 与常见「包含匹配」预期一致；help 写明 | ✓ Good — ASSERT-01 + HELP-02 |
-| Multi-assert = AND | 与 Query/Header 列表语义一致 | ✓ Good — ASSERT-01 |
+| Multi-assert = AND | 与 Query/Header 列表语义一致 | ✓ Good — ASSERT-01；OR 仅限 assert 组 |
 | Op matrix frozen Phase 13 = HELP source of truth | UI/help 不得漂移引擎语义 | ✓ Good — Phase 14 |
 | schemaVersion 1 additive; unknown BodyMatchType fail-loud | 旧 runtime 不得静默丢弃 JSON_ASSERT | ✓ Good — COMPAT-01 |
-| v2.2 = Drawer IA → try-match → OR asserts | 编辑面与试匹配耦合；引擎 OR 后置；不做 multipart/真发 | ⏳ Active |
+| v2.2 = Drawer IA → try-match → OR asserts | 编辑面与试匹配耦合；引擎 OR 后置；不做 multipart/真发 | ✓ Good — shipped |
+| Try-match evaluate-only（无面板真发） | 共享服务器副作用风险；MATCH-F06 Future | ✓ Good — TRY-05 |
+| Shared EndpointIndexer for draft/live parity | 试匹配与 live rebuild 不得分叉 | ✓ Good — Phase 18 |
+| Additive assertGroups; groups-win; D-03 save policy | 单组扁平化；多组不 flatten OR | ✓ Good — Phase 19 |
+| Attribution `\|\|` / `&&`；Q/H 不变 | 避免跨维度 OR 误解 | ✓ Good — OR-04 |
 
 ## Evolution
 
@@ -131,4 +127,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-07-30 — started milestone v2.2 Matching Studio*
+*Last updated: 2026-08-04 after v2.2 Matching Studio milestone*
