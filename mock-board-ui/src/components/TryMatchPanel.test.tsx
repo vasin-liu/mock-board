@@ -1,12 +1,13 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { ConfigProvider } from 'antd'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { RequestLogPage } from '../api/logs'
+import type { RequestLogEntry, RequestLogPage } from '../api/logs'
 import type { TryMatchResponse } from '../api/tryMatch'
 import { TryMatchPanel, type TryMatchPanelProps } from './TryMatchPanel'
 
 const postTryMatch = vi.hoisted(() => vi.fn())
 const listLogs = vi.hoisted(() => vi.fn())
+const getLog = vi.hoisted(() => vi.fn())
 
 vi.mock('../api/tryMatch', () => ({
   postTryMatch,
@@ -24,7 +25,7 @@ vi.mock('../api/tryMatch', () => ({
 
 vi.mock('../api/logs', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../api/logs')>()
-  return { ...actual, listLogs }
+  return { ...actual, listLogs, getLog }
 })
 
 afterEach(() => {
@@ -34,6 +35,7 @@ afterEach(() => {
 beforeEach(() => {
   postTryMatch.mockReset()
   listLogs.mockReset()
+  getLog.mockReset()
 })
 
 function renderPanel(props: TryMatchPanelProps = {}) {
@@ -67,6 +69,27 @@ function draftHitResponse(overrides: Partial<TryMatchResponse> = {}): TryMatchRe
     },
     warnings: [],
     ...overrides,
+  }
+}
+
+function listPage(row: Partial<RequestLogEntry> & Pick<RequestLogEntry, 'id'>): RequestLogPage {
+  return {
+    content: [
+      {
+        timestamp: '2026-08-01T00:00:00Z',
+        method: 'POST',
+        normalizedPath: '/api/pay/checkout',
+        statusCode: 200,
+        outcome: 'matched',
+        durationMs: 12,
+        endpointId: 'ep-1',
+        ...row,
+      },
+    ],
+    totalElements: 1,
+    page: 0,
+    size: 20,
+    retentionLimit: 1000,
   }
 }
 
@@ -227,26 +250,29 @@ describe('TryMatchPanel', () => {
     expect(screen.queryByTestId('try-match-log-seed')).not.toBeInTheDocument()
   })
 
-  it('seeds method/path from newest log and shows incomplete warning Alert', async () => {
-    const page: RequestLogPage = {
-      content: [
-        {
-          id: 'log-1',
-          timestamp: '2026-08-01T00:00:00Z',
-          method: 'POST',
-          normalizedPath: '/api/pay/checkout',
-          statusCode: 200,
-          outcome: 'matched',
-          durationMs: 12,
-          endpointId: 'ep-1',
-        },
+  it('seeds method/path from newest log via getLog and shows incomplete warning Alert', async () => {
+    listLogs.mockResolvedValue(
+      listPage({
+        id: 'log-1',
+        requestSnapshotPresent: false,
+        seedCompleteness: 'method_path_only',
+      }),
+    )
+    getLog.mockResolvedValue({
+      id: 'log-1',
+      timestamp: '2026-08-01T00:00:00Z',
+      method: 'POST',
+      normalizedPath: '/api/pay/checkout',
+      statusCode: 200,
+      outcome: 'matched',
+      durationMs: 12,
+      endpointId: 'ep-1',
+      requestSnapshotPresent: false,
+      seedCompleteness: 'method_path_only',
+      warnings: [
+        '调用日志仅保存方法与路径，未包含 Query / Header / Body。\n完整分支规则请手动粘贴后运行试匹配。',
       ],
-      totalElements: 1,
-      page: 0,
-      size: 20,
-      retentionLimit: 1000,
-    }
-    listLogs.mockResolvedValue(page)
+    } satisfies RequestLogEntry)
 
     renderPanel({ endpointId: 'ep-1' })
 
@@ -257,6 +283,7 @@ describe('TryMatchPanel', () => {
 
     await waitFor(() => {
       expect(listLogs).toHaveBeenCalledWith(expect.objectContaining({ endpointId: 'ep-1' }))
+      expect(getLog).toHaveBeenCalledWith('log-1')
     })
 
     await waitFor(() => {
@@ -289,83 +316,165 @@ describe('TryMatchPanel', () => {
     await waitFor(() => {
       expect(screen.getByText('该接口暂无调用日志可填充')).toBeInTheDocument()
     })
+    expect(getLog).not.toHaveBeenCalled()
     expect(screen.queryByTestId('try-match-log-seed-warning')).not.toBeInTheDocument()
     expect(screen.getByLabelText('方法')).toBeEnabled()
     expect(screen.getByLabelText('路径')).toBeEnabled()
   })
 
-  // Phase 20 Wave 0 — enable in 20-05 when getLog + seedCompleteness land (D-16, SNAP-03)
-  describe.skip('Phase 20 snapshot seed', () => {
-    const getLog = vi.fn()
+  it('shows detail-fetch failure message when getLog rejects', async () => {
+    listLogs.mockResolvedValue(listPage({ id: 'log-fail' }))
+    getLog.mockRejectedValue(new Error('getLog failed: 404'))
 
+    renderPanel({ endpointId: 'ep-1' })
+    fireEvent.click(screen.getByTestId('try-match-log-seed'))
+
+    await waitFor(() => {
+      expect(screen.getByText('无法加载调用日志详情，请稍后重试')).toBeInTheDocument()
+    })
+    expect(screen.queryByTestId('try-match-log-seed-warning')).not.toBeInTheDocument()
+  })
+
+  // Phase 20 — SNAP-03 completeness Alert matrix (D-12/D-13/D-16)
+  describe('Phase 20 snapshot seed', () => {
     beforeEach(() => {
-      getLog.mockReset()
-      listLogs.mockResolvedValue({
-        content: [
-          {
-            id: 'log-snap-1',
-            timestamp: '2026-08-01T00:00:00Z',
-            method: 'POST',
-            normalizedPath: '/api/pay/checkout',
-            statusCode: 200,
-            outcome: 'matched',
-            durationMs: 12,
-            endpointId: 'ep-1',
-            requestSnapshotPresent: true,
-          },
-        ],
-        totalElements: 1,
-        page: 0,
-        size: 20,
-        retentionLimit: 1000,
-      } satisfies RequestLogPage)
+      listLogs.mockResolvedValue(
+        listPage({
+          id: 'log-snap-1',
+          requestSnapshotPresent: true,
+        }),
+      )
     })
 
-    it('BODY_FULL seed fills form and shows no warning Alert (getLog mock)', async () => {
+    it('BODY_FULL seed fills form and shows no warning Alert', async () => {
       getLog.mockResolvedValue({
         id: 'log-snap-1',
+        timestamp: '2026-08-01T00:00:00Z',
         method: 'POST',
         normalizedPath: '/api/pay/checkout',
-        seedCompleteness: 'BODY_FULL',
+        statusCode: 200,
+        outcome: 'matched',
+        durationMs: 12,
+        endpointId: 'ep-1',
+        seedCompleteness: 'body_full',
+        requestSnapshotPresent: true,
+        requestSnapshotTruncated: false,
+        warnings: [],
         requestBodyText: '{"ok":true}',
         requestQuery: { tier: ['vip'] },
         requestHeaders: { 'x-token': 't' },
+      } satisfies RequestLogEntry)
+
+      renderPanel({ endpointId: 'ep-1' })
+      fireEvent.click(screen.getByTestId('try-match-log-seed'))
+
+      await waitFor(() => {
+        expect(getLog).toHaveBeenCalledWith('log-snap-1')
       })
-      // 20-05: mock getLog via vi.mock('../api/logs'); click try-match-log-seed;
-      // assert no try-match-log-seed-warning when BODY_FULL
-      expect(getLog).toBeDefined()
-      expect('BODY_FULL').toBe('BODY_FULL')
+
+      await waitFor(() => {
+        expect(screen.getByLabelText('方法')).toHaveValue('POST')
+        expect(screen.getByLabelText('路径')).toHaveValue('/api/pay/checkout')
+        expect(screen.getByLabelText('Body')).toHaveValue('{"ok":true}')
+      })
+
+      expect(screen.getByDisplayValue('tier')).toBeInTheDocument()
+      expect(screen.getByDisplayValue('vip')).toBeInTheDocument()
+      expect(screen.getByDisplayValue('x-token')).toBeInTheDocument()
+      expect(screen.getByDisplayValue('t')).toBeInTheDocument()
+      expect(screen.queryByTestId('try-match-log-seed-warning')).not.toBeInTheDocument()
     })
 
     it('BODY_PARTIAL seed shows truncated Alert after getLog', async () => {
       getLog.mockResolvedValue({
         id: 'log-snap-1',
-        seedCompleteness: 'BODY_PARTIAL',
+        timestamp: '2026-08-01T00:00:00Z',
+        method: 'POST',
+        normalizedPath: '/api/pay/checkout',
+        statusCode: 200,
+        outcome: 'matched',
+        durationMs: 12,
+        seedCompleteness: 'body_partial',
+        requestSnapshotPresent: true,
         requestSnapshotTruncated: true,
         requestBodyText: '{"partial":',
-        warnings: ['Body truncated'],
+        warnings: [
+          '已填充请求快照，但 Body 已截断（「已截断」）。\n完整分支规则可能无法复现。',
+        ],
+      } satisfies RequestLogEntry)
+
+      renderPanel({ endpointId: 'ep-1' })
+      fireEvent.click(screen.getByTestId('try-match-log-seed'))
+
+      await waitFor(() => {
+        expect(screen.getByLabelText('Body')).toHaveValue('{"partial":')
       })
-      expect('BODY_PARTIAL').toBe('BODY_PARTIAL')
+
+      const warning = screen.getByTestId('try-match-log-seed-warning')
+      expect(warning).toBeInTheDocument()
+      expect(within(warning).getByText('日志填充不完整')).toBeInTheDocument()
+      expect(warning).toHaveTextContent('已填充请求快照，但 Body 已截断')
+      expect(warning).toHaveTextContent('完整分支规则可能无法复现')
     })
 
     it('QUERY_HEADERS seed warns when body absent after getLog', async () => {
       getLog.mockResolvedValue({
         id: 'log-snap-1',
-        seedCompleteness: 'QUERY_HEADERS',
+        timestamp: '2026-08-01T00:00:00Z',
+        method: 'GET',
+        normalizedPath: '/api/pay/checkout',
+        statusCode: 200,
+        outcome: 'matched',
+        durationMs: 12,
+        seedCompleteness: 'query_headers',
+        requestSnapshotPresent: true,
         requestQuery: { a: ['1'] },
         requestHeaders: { accept: 'application/json' },
         requestBodyText: null,
+        warnings: [],
+      } satisfies RequestLogEntry)
+
+      renderPanel({ endpointId: 'ep-1' })
+      fireEvent.click(screen.getByTestId('try-match-log-seed'))
+
+      await waitFor(() => {
+        expect(screen.getByDisplayValue('a')).toBeInTheDocument()
+        expect(screen.getByDisplayValue('1')).toBeInTheDocument()
+        expect(screen.getByDisplayValue('accept')).toBeInTheDocument()
       })
-      expect('QUERY_HEADERS').toBe('QUERY_HEADERS')
+
+      expect(screen.getByLabelText('Body')).toHaveValue('')
+      const warning = screen.getByTestId('try-match-log-seed-warning')
+      expect(warning).toHaveTextContent('已填充 Query / Header，但无完整 Body')
+      expect(warning).toHaveTextContent('回放结果可能与线上不一致')
     })
 
     it('METHOD_PATH_ONLY keeps Phase 18 incomplete copy after getLog', async () => {
       getLog.mockResolvedValue({
         id: 'log-snap-1',
-        seedCompleteness: 'METHOD_PATH_ONLY',
+        timestamp: '2026-08-01T00:00:00Z',
+        method: 'POST',
+        normalizedPath: '/api/pay/checkout',
+        statusCode: 200,
+        outcome: 'matched',
+        durationMs: 12,
+        seedCompleteness: 'method_path_only',
         requestSnapshotPresent: false,
+        warnings: [],
+      } satisfies RequestLogEntry)
+
+      renderPanel({ endpointId: 'ep-1' })
+      fireEvent.click(screen.getByTestId('try-match-log-seed'))
+
+      await waitFor(() => {
+        expect(screen.getByLabelText('方法')).toHaveValue('POST')
       })
-      expect('METHOD_PATH_ONLY').toBe('METHOD_PATH_ONLY')
+
+      const warning = screen.getByTestId('try-match-log-seed-warning')
+      expect(warning).toHaveTextContent(
+        '调用日志仅保存方法与路径，未包含 Query / Header / Body。',
+      )
+      expect(warning).toHaveTextContent('完整分支规则请手动粘贴后运行试匹配。')
     })
   })
 })
