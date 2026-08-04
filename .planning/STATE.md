@@ -24,14 +24,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-08-04)
 
 **Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
-**Current focus:** v2.3 Matching Debug Depth — Phase 20 Request Snapshot (20-00..03 done; next 20-04)
+**Current focus:** v2.3 Matching Debug Depth — Phase 20 Request Snapshot (20-00..04 done; next 20-05)
 
 ## Current Position
 
 Phase: 20 (Request Snapshot) — executing
 Plan: 6 of 7
-Status: Executing 20-03 complete — next 20-04 (list/detail + seedCompleteness)
-Last activity: 2026-08-04 — Wire snapshot capture + SNAP ITs (20-03)
+Status: Executing 20-04 complete — next 20-05 (Try Match seed UI)
+Last activity: 2026-08-04 — Admin list flags + GET /api/logs/{id} + seedCompleteness (20-04)
 
 ## Accumulated Context
 
