@@ -417,20 +417,23 @@ setSeedWarningText(warningCopy(detail.seedCompleteness, detail.warnings))
 | A4 | Optional secondary redact-headers property is worth including | Discretion | Slightly more config surface than fixed-four-only |
 | A5 | Playwright E2E not required if Vitest+IT cover SNAP-03 | Validation | automated-testing allows Playwright for journeys — planner may still add one smoke |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **UTF-8 truncation algorithm detail**
    - What we know: Cap is bytes (65536), body stored as text [CITED: D-02]
    - What's unclear: Exact boundary handling for multibyte chars / unpaired surrogates
    - Recommendation: Implement byte-safe truncate helper with unit tests; do not use naive `substring(0, 65536)` on Java chars
+   - RESOLVED: Plan `20-02` implements UTF-8 byte-safe truncate in `RequestSnapshotCapture` with unit tests; no char-based `substring` for the body cap.
 
 2. **Header multi-value loss**
    - What we know: Filter stores `Map<String,String>` via `request.getHeader(name)` (first value) [VERIFIED: headers()]
    - What's unclear: Whether seed fidelity needs all values
    - Recommendation: Accept single-value headers (matches today’s match engine); out of scope to change matching
+   - RESOLVED: Plans keep single-value headers (match engine parity); multi-value header fidelity deferred / out of scope for Phase 20.
 
 3. **Graph context**
    - `.planning/graphs/graph.json` absent — no graphify relationships available this session [VERIFIED: ls]
+   - RESOLVED: No graphify dependency; planning proceeds from CONTEXT + RESEARCH + codebase patterns only.
 
 ## Environment Availability
 

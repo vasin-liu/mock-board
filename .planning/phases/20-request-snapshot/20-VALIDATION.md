@@ -38,16 +38,16 @@ created: 2026-08-04
 
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
-| 20-00-01 | 00 | 0 | SNAP-* | T-20-00 | Wave 0 stubs; no class-level snapshot-on | unit/IT scaffold | `mvn -q -Dtest=RequestSnapshotCaptureTest,RequestLogIT test` | ❌ W0 | ⬜ pending |
+| 20-00-01 | 00 | 0 | SNAP-* | T-20-00 | Wave 0 stubs; no class-level snapshot-on | unit/IT scaffold | `mvn -q -Dtest=RequestSnapshotCaptureTest test && mvn -q "-Dit.test=com.mockboard.admin.RequestLogIT$SnapshotCapture" verify` | ❌ W0 | ⬜ pending |
 | 20-00-02 | 00 | 0 | SNAP-03 | — | Vitest skip-matrix + CallLogEvent inventory | Vitest scaffold | `npx vitest run TryMatchPanel/CallLogsPage --maxWorkers=1` | ⚠️ Partial | ⬜ pending |
-| 20-01-01 | 01 | 1 | SNAP-01 | T-20-01 | V5 columns default present/truncated false | IT boot | `mvn -q -Dtest=RequestLogIT -DfailIfNoTests=false test` | ❌ W0 | ⬜ pending |
-| 20-01-02 | 01 | 1 | SNAP-01 | T-20-03 | Entity + SeedCompleteness; residual PII accepted | unit compile | `mvn -q -Dtest=RequestLogWriterTest,RequestLogIT test` | ❌ W0 | ⬜ pending |
+| 20-01-01 | 01 | 1 | SNAP-01 | T-20-01 | V5 columns default present/truncated false | IT boot | `mvn -q -Dit.test=com.mockboard.admin.RequestLogIT verify` | ❌ W0 | ⬜ pending |
+| 20-01-02 | 01 | 1 | SNAP-01 | T-20-03 | Entity + SeedCompleteness; residual PII accepted | unit + IT | `mvn -q -Dtest=RequestLogWriterTest test && mvn -q -Dit.test=com.mockboard.admin.RequestLogIT verify` | ❌ W0 | ⬜ pending |
 | 20-02-01 | 02 | 1 | SNAP-02 | T-20-04 | RED capture unit assertions | unit | `mvn -q -Dtest=RequestSnapshotCaptureTest test` | ❌ W0 | ⬜ pending |
 | 20-02-02 | 02 | 1 | SNAP-01/02 | T-20-04/05 | GREEN redact + UTF-8 byte truncate | unit | `mvn -q -Dtest=RequestSnapshotCaptureTest test` | ❌ W0 | ⬜ pending |
 | 20-03-01 | 03 | 2 | SNAP-04 | T-20-07 | Config default off; CallLogEvent.snapshot | unit | `mvn -q -Dtest=RequestLogWriterTest test` | ❌ W0 | ⬜ pending |
-| 20-03-02 | 03 | 2 | SNAP-01/02/04 | T-20-07/08/09 | finalizeLog + IT off/on/oversize/Auth | IT | `mvn -q -Dit.test=com.mockboard.admin.RequestLogIT verify` | ❌ W0 | ⬜ pending |
-| 20-04-01 | 04 | 3 | SNAP-03 | T-20-11 | List flags; completeness mapping | unit/IT | `mvn -q -Dtest=RequestLogWriterTest,RequestLogIT test` | ❌ W0 | ⬜ pending |
-| 20-04-02 | 04 | 3 | SNAP-01/03 | T-20-11/12 | GET detail + 404; list omits bodies | IT | `mvn -q -Dit.test=com.mockboard.admin.RequestLogIT verify` | ❌ W0 | ⬜ pending |
+| 20-03-02 | 03 | 2 | SNAP-01/02/04 | T-20-07/08/09 | finalizeLog + IT off/on/oversize/Auth | IT nested | `mvn -q "-Dit.test=com.mockboard.admin.RequestLogIT$SnapshotCapture" verify` | ❌ W0 | ⬜ pending |
+| 20-04-01 | 04 | 3 | SNAP-03 | T-20-11 | List flags; completeness mapping | unit compile | `mvn -q -Dtest=RequestLogWriterTest test && mvn -q compile test-compile` | ❌ W0 | ⬜ pending |
+| 20-04-02 | 04 | 3 | SNAP-01/03 | T-20-11/12 | GET detail + 404; list omits bodies | IT nested | `mvn -q "-Dit.test=com.mockboard.admin.RequestLogIT$SnapshotCapture" verify` | ❌ W0 | ⬜ pending |
 | 20-05-01 | 05 | 4 | SNAP-03 | — | logs.ts getLog + types | tsc | `cd mock-board-ui && npx tsc --noEmit -p tsconfig.json` | ❌ W0 | ⬜ pending |
 | 20-05-02 | 05 | 4 | SNAP-03 | T-20-14 | Seed Alert matrix BODY_* | Vitest | `npx vitest run src/components/TryMatchPanel.test.tsx --maxWorkers=1 --pool=threads` | ⚠️ Partial | ⬜ pending |
 | 20-06-01 | 06 | 5 | SNAP-01/03 | T-20-17 | RED expand Vitest | Vitest | `npx vitest run src/components/CallLogsPage.test.tsx --maxWorkers=1 --pool=threads` | ⚠️ Partial | ⬜ pending |
