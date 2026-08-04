@@ -15,13 +15,18 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
- * Persisted mock-plane call log row (D-01–D-06, D-15).
+ * Persisted mock-plane call log row (Phase 7 D-01–D-06, D-15; Phase 20 D-04/D-05/D-08).
  *
- * <p>v1 stores no Authorization/Cookie redaction — team LAN debugging assumption (D-05).
- * Request/response bodies and response headers are never stored (D-02–D-04).
+ * <p>Request query, headers, and body are never stored unless the opt-in snapshot path is enabled
+ * ({@code mock.logs.snapshot-enabled}). When that path is on, sensitive headers are redacted at
+ * write time (Authorization, Proxy-Authorization, Cookie, Set-Cookie) before persist. Response
+ * bodies and response headers remain unstored. Residual body PII/secrets may still appear in the
+ * snapshot body when capture is enabled — prefer default-off on shared deployments (D-10).
  */
 @Entity
 @Table(name = "request_log")
@@ -96,6 +101,24 @@ public class RequestLog {
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "attribution", columnDefinition = "jsonb")
     private AttributionPayload attribution;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "request_query_json", columnDefinition = "jsonb")
+    private Map<String, List<String>> requestQuery;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "request_headers_json", columnDefinition = "jsonb")
+    private Map<String, String> requestHeaders;
+
+    @JdbcTypeCode(SqlTypes.CLOB)
+    @Column(name = "request_body_text", columnDefinition = "clob")
+    private String requestBodyText;
+
+    @Column(name = "request_snapshot_present", nullable = false)
+    private boolean requestSnapshotPresent;
+
+    @Column(name = "request_snapshot_truncated", nullable = false)
+    private boolean requestSnapshotTruncated;
 
     public UUID getId() {
         return id;
@@ -271,5 +294,45 @@ public class RequestLog {
 
     public void setAttribution(AttributionPayload attribution) {
         this.attribution = attribution;
+    }
+
+    public Map<String, List<String>> getRequestQuery() {
+        return requestQuery;
+    }
+
+    public void setRequestQuery(Map<String, List<String>> requestQuery) {
+        this.requestQuery = requestQuery;
+    }
+
+    public Map<String, String> getRequestHeaders() {
+        return requestHeaders;
+    }
+
+    public void setRequestHeaders(Map<String, String> requestHeaders) {
+        this.requestHeaders = requestHeaders;
+    }
+
+    public String getRequestBodyText() {
+        return requestBodyText;
+    }
+
+    public void setRequestBodyText(String requestBodyText) {
+        this.requestBodyText = requestBodyText;
+    }
+
+    public boolean isRequestSnapshotPresent() {
+        return requestSnapshotPresent;
+    }
+
+    public void setRequestSnapshotPresent(boolean requestSnapshotPresent) {
+        this.requestSnapshotPresent = requestSnapshotPresent;
+    }
+
+    public boolean isRequestSnapshotTruncated() {
+        return requestSnapshotTruncated;
+    }
+
+    public void setRequestSnapshotTruncated(boolean requestSnapshotTruncated) {
+        this.requestSnapshotTruncated = requestSnapshotTruncated;
     }
 }
