@@ -10,6 +10,7 @@ created: 2026-08-04
 # Phase 19 — Security
 
 > Per-phase security contract: threat register, accepted risks, and audit trail.
+> ASVS L1 · block_on: high · register authored at plan time (Plans 01–05 `<threat_model>`).
 
 ---
 
@@ -17,13 +18,11 @@ created: 2026-08-04
 
 | Boundary | Description | Data Crossing |
 |----------|-------------|---------------|
-| HTTP request body → BodyMatcher | Untrusted request JSON evaluated against team-authored assertGroups at match time | Request JSON; persisted BodyRule config |
-| Admin API / IMEX JSON → BranchConfigValidator | Untrusted config from UI or external package must be rejected before persist | MockConfig response branches; nested assertGroups |
-| Persisted BodyRule JSON → Engine | Config from DB/IMEX; malformed groups must not crash match path | assertGroups[][] / flat asserts[] |
-| Browser form → Admin API | User-authored assert groups on save; must not dual-write unsafe wire shape | BodyRule JSON (assertGroups vs asserts) |
-| External IMEX package → ImportExportService | Untrusted package JSON from another env/version | Full endpoint package including assertGroups |
-| Pre-OR runtime import | Older runtime may ignore unknown nested keys | assertGroups on JSON_ASSERT rules |
-| Attribution strings → UI/logs | Read-only display; must not mislead about Q/H OR semantics | Summarized match attribution text |
+| Admin API → BranchConfigValidator | Save/import JSON_ASSERT body rules | `assertGroups` / `asserts` payloads |
+| Mock plane → BodyMatcher | Live / try-match request bodies | JSON body + assert rows (incl. REGEX) |
+| UI Form → Admin API | MatchingRuleFields mappers | D-03 wire shape (flat vs groups) |
+| IMEX package → Import path | schemaVersion 1 packages | Nested `BodyRule` JSON; Jackson ignoreUnknown |
+| Operator → pre-OR runtime | Cross-version import | Documented strip hazard (not silent on current runtime) |
 
 ---
 
@@ -31,55 +30,48 @@ created: 2026-08-04
 
 | Threat ID | Category | Component | Severity | Disposition | Mitigation | Status |
 |-----------|----------|-----------|----------|-------------|------------|--------|
-| T-19-01 | Denial of Service | REGEX assert value length / ReDoS | high | mitigate | `BranchConfigValidator.MAX_REGEX_LENGTH=512` enforced on every grouped and flat assert row (`validateAssertValue`); `BranchConfigValidatorTest.regexValueLongerThan512RejectedOnValuePointer`; engine `jsonAssert` soft-miss on compile/eval errors (no 500) | closed |
-| T-19-02 | Denial of Service | assertGroups payload size | high | mitigate | `MAX_ASSERT_GROUPS=8`, `MAX_ASSERTS=32` total rows in `validateAssertGroups`; caps apply on admin save and IMEX import (`ImportExportService` → `BranchConfigValidator`); engine soft-miss only at runtime; UI disables at 8/32 (`MatchingRuleFields.tsx`) | closed |
-| T-19-03 | Tampering | groups-win precedence / flatten OR / pre-OR silent strip | high | mitigate | Single precedence: non-empty `assertGroups` wins over flat `asserts` in `BodyMatcher.jsonAssert`, `BranchConfigValidator.groupsWin`, `AttributionBuilder.summarizeBodyRule`; D-03 mapper emits `assertGroups` only for multi-group saves (`buildBodyRule`, Vitest D-03 regression); pre-OR hazard documented in `docs/imex-compatibility.md` with operator contract; current runtime validator fail-loud on invalid groups | closed |
-| T-19-04 | Tampering | Malformed groups / cap bypass / bad import package | high | mitigate | Validator rejects empty groups/lists, blank paths, invalid ops (`validateAssertGroups`); `ImportExportRoundTripIT.jsonAssertGroupsEmptyInnerGroupFailsImport`; server validator authoritative over UI affordances (ASVS L1 V5) | closed |
-| T-19-05 | Spoofing | Q/H OR confusion in summary or help | medium | mitigate | Q/H summarize methods unchanged; body keeps `json_assert` prefix with `\|\|` joiners only for groups; help states Query/Header remain 且 (`matchingHelp.ts`, Vitest) | closed — below high threshold (non-blocking) |
-| T-19-SC | Tampering | npm/Maven supply chain | high | mitigate | Zero new npm/Maven deps (D-12/D-16); UI/API changes only | closed |
+| T-19-01 | Denial of Service | BodyMatcher / BranchConfigValidator REGEX | high | mitigate | `MAX_REGEX_LENGTH=512` on grouped rows in `validateAssertValue`; engine reuses `evalOne` REGEX path — no new regex entry points | closed |
+| T-19-02 | Denial of Service | assertGroups caps | high | mitigate | `MAX_ASSERT_GROUPS=8`, `MAX_ASSERTS=32` total in `BranchConfigValidator`; UI disables add at same caps; IMEX import reuses validator | closed |
+| T-19-03 | Tampering | Flatten OR / precedence drift / silent strip | high | mitigate | D-03 mapper: multi-group emits `assertGroups` only (never flatten to `asserts`); engine + validator + AttributionBuilder groups-win; `docs/imex-compatibility.md` pre-OR operator contract | closed |
+| T-19-04 | Tampering | Malformed groups accepted / client bypass | high | mitigate | Reject empty lists/inner groups; ProblemDetail nested paths; server validator authoritative; ImportExportRoundTripIT negative empty-inner-group case | closed |
+| T-19-05 | Spoofing | Q/H OR confusion | medium | mitigate | Query/Header summarize paths untouched; help states Q/H remain 且; body prefix `body json_assert` | closed |
+| T-19-SC | Tampering | Dependency supply chain | high | mitigate | Zero new Maven/npm deps (D-12/D-16) across Plans 01–05 | closed |
 
-*Severity: critical > high > medium > low — only open threats at or above `workflow.security_block_on` (high) count toward `threats_open`.*
-
----
-
-## Accepted Risks
-
-| Risk | Rationale |
-|------|-----------|
-| Pre-OR runtime silent strip of assertGroups | Transferred to operator contract in `docs/imex-compatibility.md`; deploy OR-capable runtime before sharing multi-group packages |
-| Runtime regex length not re-checked in BodyMatcher.evalRegex | Save/import path enforces 512-char cap; direct DB tampering out of L1 scope — same model as other admin-authored config |
-
-*Accepted risks do not resurface in future audit runs.*
+*Status: open · closed · open — below high threshold (non-blocking)*
+*Severity: critical > high > medium > low — only open threats at or above `workflow.security_block_on` (high) count toward `threats_open`*
 
 ---
 
-## Verification Evidence
+## Accepted Risks Log
 
-| Threat | Evidence |
-|--------|----------|
-| T-19-01 | `BranchConfigValidator.java:236-240`; `BranchConfigValidatorTest.regexValueLongerThan512RejectedOnValuePointer`; `BodyMatcher.jsonAssert` catch → soft miss |
-| T-19-02 | `BranchConfigValidator.java:19-21,106-128`; `BranchConfigValidatorTest` cap cases; `MatchingRuleFields.tsx:115-116,738-774` |
-| T-19-03 | `BodyMatcher.java:106-123`; `BranchConfigValidator.java:95-99`; `AttributionBuilder.java:196-212`; `MatchingRuleFields.test.tsx` D-03; `docs/imex-compatibility.md` Pre-OR section |
-| T-19-04 | `BranchConfigValidator.validateAssertGroups` empty-group rejection; `ImportExportRoundTripIT` negative import case |
-| T-19-05 | `AttributionBuilderTest` Q/H no-OR assertions; `matchingHelp.test.ts` 组内且/组间或 copy |
-| T-19-SC | Phase plans D-16; no new dependency coordinates in phase scope |
+| Risk ID | Threat Ref | Rationale | Accepted By | Date |
+|---------|------------|-----------|-------------|------|
+| AR-19-01 | T-19-03 (pre-OR import) | Older runtimes with `@JsonIgnoreProperties(ignoreUnknown=true)` may strip `assertGroups` while keeping `type: JSON_ASSERT`. Current runtime fail-loud; residual risk is **operator process** documented in `docs/imex-compatibility.md`, not a code gap on this build. | Phase 19 secure-phase (L1) | 2026-08-04 |
 
-**Audit method:** State B — threat register from PLAN `<threat_model>` blocks (Plans 19-01..19-05); L1 grep + code verification against implementation and test artifacts. UAT 16/16 passed (`19-UAT.md`).
+*Accepted residual is documented operator hazard, not an open implementation threat on the OR-capable runtime.*
 
 ---
 
 ## Security Audit Trail
 
-| Audit Date | Threats Total | Closed | Open (≥ high) | Run By |
-|------------|---------------|--------|---------------|--------|
-| 2026-08-04 | 6 | 6 | 0 | gsd-secure-phase |
+| Audit Date | Threats Total | Closed | Open | Run By |
+|------------|---------------|--------|------|--------|
+| 2026-08-04 | 6 | 6 | 0 | gsd-secure-phase (ASVS L1 short-circuit + code evidence) |
+
+### Evidence (L1)
+
+- `BranchConfigValidator.java` — `MAX_ASSERT_GROUPS`, `MAX_ASSERTS`, `MAX_REGEX_LENGTH`, `groupsWin`, empty-group reject
+- `MatchingRuleFields.tsx` `buildBodyRule` — single group → `asserts`; multi → `assertGroups` only
+- `docs/imex-compatibility.md` — assertGroups operator contract + pre-OR strip hazard
+- `ImportExportRoundTripIT` — empty inner group → `IMEX_VALIDATION`
+- Plans 01–05 — `<threat_model>` register authored at plan time
 
 ---
 
 ## Sign-Off
 
 - [x] All threats have a disposition (mitigate / accept / transfer)
-- [x] Accepted risks documented in Accepted Risks
+- [x] Accepted risks documented in Accepted Risks Log
 - [x] `threats_open: 0` confirmed
 - [x] `status: verified` set in frontmatter
 

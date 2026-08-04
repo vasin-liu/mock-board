@@ -5,8 +5,8 @@ milestone_name: Matching Studio
 current_phase: 19
 current_phase_name: OR assert groups
 status: complete
-stopped_at: Phase 19 UAT complete — 16/16 passed
-last_updated: "2026-08-04T01:53:03.851Z"
+stopped_at: Phase 19 UAT + SECURITY complete
+last_updated: "2026-08-04T02:11:39.740Z"
 last_activity: 2026-08-03
 last_activity_desc: Plan 19-05 IMEX assertGroups round-trip + docs shipped (OR-05)
 progress:
@@ -91,9 +91,9 @@ Phase 17 plan locks (2026-07-30):
 
 ## Session
 
-**Last session:** 2026-08-04T01:53:03.801Z
-**Stopped at:** Phase 19 UAT complete — 16/16 passed
-**Resume file:** .planning/phases/19-or-assert-groups/19-UAT.md
+**Last session:** 2026-08-04T02:11:38.629Z
+**Stopped at:** Phase 19 UAT + SECURITY complete
+**Resume file:** .planning/phases/19-or-assert-groups/19-SECURITY.md
 
 ## Performance Metrics
 
