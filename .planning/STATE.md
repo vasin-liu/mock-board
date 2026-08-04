@@ -5,15 +5,15 @@ milestone_name: Matching Debug Depth
 current_phase: 20
 current_phase_name: Request Snapshot
 status: executing
-stopped_at: Completed 20-00-PLAN.md — next 20-01
-last_updated: "2026-08-04T11:57:47.886Z"
+stopped_at: Completed 20-02-PLAN.md
+last_updated: "2026-08-04T12:31:25.125Z"
 last_activity: 2026-08-04
 last_activity_desc: Wave 0 Nyquist stubs landed (20-00)
 progress:
   total_phases: 3
   completed_phases: 0
   total_plans: 7
-  completed_plans: 1
+  completed_plans: 2
   percent: 0
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-08-04)
 ## Current Position
 
 Phase: 20 (Request Snapshot) — executing
-Plan: 2 of 7
+Plan: 4 of 7
 Status: Executing 20-00 complete — ready for 20-01
 Last activity: 2026-08-04 — Wave 0 Nyquist stubs landed (20-00)
 
@@ -48,6 +48,12 @@ v2.3 research locks (SUMMARY 2026-08-04):
 
 - [Phase 20]: Wave 0 stubs stay @Disabled/describe.skip; no production RequestSnapshotCapture yet (20-00)
 - [Phase 20]: SnapshotCapture IT has no class-level snapshot-enabled=true (T-20-00)
+- [Phase 20]: Optional extra redact names accepted as List (yml comma-split deferred to 20-03)
+- [Phase 20]: RequestSnapshotPayload uses Map.copyOf + List.copyOf null-safe empties like AttributionPayload
+- [Phase 20]: present=true whenever capture() is called; disabled path stays outside helper
+- [Phase 20]: Optional extra redact names accepted as List (yml comma-split deferred to 20-03)
+- [Phase 20]: RequestSnapshotPayload uses Map.copyOf + List.copyOf null-safe empties like AttributionPayload
+- [Phase 20]: present=true whenever capture() is called; disabled path stays outside helper
 
 ### Deferred Items
 
@@ -74,9 +80,9 @@ v2.3 research locks (SUMMARY 2026-08-04):
 
 ## Session
 
-**Last session:** 2026-08-04T11:57:47.873Z
-**Stopped at:** Completed 20-00-PLAN.md — next 20-01
-**Resume file:** .planning/phases/20-request-snapshot/20-01-PLAN.md
+**Last session:** 2026-08-04T12:31:24.953Z
+**Stopped at:** Completed 20-02-PLAN.md
+**Resume file:** None
 
 ## Performance Metrics
 
@@ -86,3 +92,5 @@ v2.3 research locks (SUMMARY 2026-08-04):
 | Phase 18 P01–P05 | — | 5 plans | Try-match end-to-end |
 | Phase 19 P01–P05 | — | 5 plans | OR assert groups |
 | Phase 20 P00 | 23min | 2 tasks | 5 files |
+| Phase 20 P02 | 18min | 2 tasks | 3 files |
+| Phase 20 P02 | 24min | 2 tasks | 3 files |
