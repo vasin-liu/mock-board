@@ -38,7 +38,7 @@ patterns-established:
   - "TDD RED stubs return wrong payload so Surefire reports assertion failures before GREEN"
   - "Fixed four-name denylist always unioned with optional extras via Locale.ROOT lower"
 
-requirements-completed: [SNAP-01, SNAP-02]
+requirements-completed: []  # SNAP-01/02 write-path helper only; mark-complete deferred until 20-03+ wiring/ITs land full reqs
 
 coverage:
   - id: D1
@@ -138,10 +138,17 @@ Each task was committed atomically:
 - **Verification:** Diff vs HEAD shows `@Disabled` removed + real capture calls
 - **Committed in:** `7e14543` (Task 1)
 
+**3. [Rule 2 - Critical] Revert premature SNAP-01/02 mark-complete**
+- **Found during:** State/docs wrap-up (parallel with 20-01)
+- **Issue:** Plan frontmatter lists SNAP-01/02 but this plan only delivers the capture helper — persist/IT wiring is 20-03+
+- **Fix:** `aec74ac` cleared REQUIREMENTS checkboxes; SUMMARY `requirements-completed` left empty
+- **Files modified:** `.planning/REQUIREMENTS.md`, `20-02-SUMMARY.md`
+- **Committed in:** `aec74ac` (+ follow-up SUMMARY sync)
+
 ---
 
-**Total deviations:** 2 auto-fixed (2 blocking)
-**Impact on plan:** Necessary for TDD RED gate; no scope creep; Flyway V5 / RequestLog entity left untouched for 20-01.
+**Total deviations:** 3 auto-fixed (2 blocking + 1 critical correctness)
+**Impact on plan:** Necessary for TDD RED gate; no scope creep; Flyway V5 / RequestLog entity left to 20-01; SNAP-* remain Pending until wiring waves.
 
 ## Issues Encountered
 
