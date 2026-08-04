@@ -331,7 +331,7 @@ describe('CallLogsPage', () => {
       expect(screen.getByTestId('log-request-snapshot-body')).toHaveTextContent(
         '{"userId":1,"note":"partial…"}',
       )
-      expect(screen.getByText('[REDACTED]')).toBeInTheDocument()
+      expect(screen.getByTestId('log-request-snapshot')).toHaveTextContent('[REDACTED]')
       // D-07: match-buffer field stays 请求体超限 — not overloaded with 已截断
       expect(screen.getByText('请求体超限')).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: /用此日志填充试匹配/ })).not.toBeInTheDocument()

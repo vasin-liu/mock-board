@@ -12,6 +12,7 @@ import {
   Row,
   Select,
   Space,
+  Spin,
   Table,
   Tag,
   Tooltip,
@@ -24,6 +25,7 @@ import { useSearchParams } from 'react-router-dom'
 import { listEndpoints, type Endpoint } from '../api/endpoints'
 import {
   clearLogs,
+  getLog,
   listLogs,
   type ListLogsParams,
   type LogOutcome,
@@ -67,6 +69,13 @@ function renderFailureKindLabel(kind?: RenderFailureKind | null): string {
   return '—'
 }
 
+function formatSnapshotMap(
+  value?: Record<string, string | string[]> | null,
+): string {
+  if (!value || Object.keys(value).length === 0) return '—'
+  return JSON.stringify(value, null, 2)
+}
+
 function LogExpandPanel({
   record,
   endpointsById,
@@ -81,12 +90,45 @@ function LogExpandPanel({
   const showFallback = ['catchall', 'global_fallback', 'no_match', 'delay_saturated'].includes(
     record.outcome,
   )
+  const snapshotPresent = record.requestSnapshotPresent === true
+
+  const [snapshotDetail, setSnapshotDetail] = useState<RequestLogEntry | null>(null)
+  const [snapshotLoading, setSnapshotLoading] = useState(snapshotPresent)
+  const [snapshotError, setSnapshotError] = useState(false)
+
+  useEffect(() => {
+    if (!snapshotPresent) return
+    let cancelled = false
+    setSnapshotLoading(true)
+    setSnapshotError(false)
+    setSnapshotDetail(null)
+    void getLog(record.id)
+      .then((detail) => {
+        if (cancelled) return
+        setSnapshotDetail(detail)
+        setSnapshotLoading(false)
+      })
+      .catch(() => {
+        if (cancelled) return
+        setSnapshotError(true)
+        setSnapshotLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [record.id, snapshotPresent])
 
   const matchedRules = [
     ...(attr?.matchedQueryRules ?? []).map((r) => `Query: ${r}`),
     ...(attr?.matchedHeaderRules ?? []).map((r) => `Header: ${r}`),
     ...(attr?.matchedBodyRule ? [`Body: ${attr.matchedBodyRule}`] : []),
   ]
+
+  const truncated =
+    snapshotDetail?.requestSnapshotTruncated ?? record.requestSnapshotTruncated === true
+  const bodyText = snapshotDetail?.requestBodyText?.trim()
+    ? snapshotDetail.requestBodyText
+    : '—'
 
   return (
     <div style={{ padding: 16, background: '#fff', borderLeft: '2px solid #1677ff' }}>
@@ -112,6 +154,76 @@ function LogExpandPanel({
           {boolLabel(record.requestBodyTruncated)}
         </Descriptions.Item>
       </Descriptions>
+
+      {snapshotPresent ? (
+        <div data-testid="log-request-snapshot" style={{ marginTop: 24 }}>
+          <Typography.Title level={5} style={{ marginTop: 0 }}>
+            请求快照
+            {truncated && !snapshotLoading && !snapshotError ? (
+              <Tag
+                color="warning"
+                data-testid="log-snapshot-truncated-tag"
+                style={{ marginLeft: 8 }}
+              >
+                已截断
+              </Tag>
+            ) : null}
+          </Typography.Title>
+          {snapshotLoading ? (
+            <Space>
+              <Spin size="small" />
+              <Typography.Text type="secondary">加载快照…</Typography.Text>
+            </Space>
+          ) : null}
+          {snapshotError ? (
+            <Typography.Text type="danger">快照详情加载失败，请收起后重试</Typography.Text>
+          ) : null}
+          {!snapshotLoading && !snapshotError && snapshotDetail ? (
+            <Descriptions bordered size="small" column={1}>
+              <Descriptions.Item label="快照截断">
+                {boolLabel(truncated)}
+              </Descriptions.Item>
+              <Descriptions.Item label="Query">
+                <pre
+                  style={{
+                    margin: 0,
+                    fontFamily: 'monospace',
+                    whiteSpace: 'pre-wrap',
+                    fontSize: 12,
+                  }}
+                >
+                  {formatSnapshotMap(snapshotDetail.requestQuery)}
+                </pre>
+              </Descriptions.Item>
+              <Descriptions.Item label="Header">
+                <pre
+                  style={{
+                    margin: 0,
+                    fontFamily: 'monospace',
+                    whiteSpace: 'pre-wrap',
+                    fontSize: 12,
+                  }}
+                >
+                  {formatSnapshotMap(snapshotDetail.requestHeaders)}
+                </pre>
+              </Descriptions.Item>
+              <Descriptions.Item label="Body">
+                <pre
+                  data-testid="log-request-snapshot-body"
+                  style={{
+                    margin: 0,
+                    fontFamily: 'monospace',
+                    whiteSpace: 'pre-wrap',
+                    fontSize: 12,
+                  }}
+                >
+                  {bodyText}
+                </pre>
+              </Descriptions.Item>
+            </Descriptions>
+          ) : null}
+        </div>
+      ) : null}
 
       <Typography.Title level={5} style={{ marginTop: 24 }}>
         响应信息
