@@ -1,0 +1,92 @@
+# Requirements: mock-board v2.3 Matching Debug Depth
+
+**Defined:** 2026-08-04
+**Core Value:** 打开 UI 就能新建一个接口——设置匹配规则、配置多个响应分支、注入延迟/错误，保存后立刻就能被调通。
+
+## v2.3 Requirements
+
+Requirements for Matching Debug Depth. Each maps to roadmap phases 20–22.
+
+### Request Snapshot
+
+- [ ] **SNAP-01**: Operator can enable optional request snapshot capture so call logs store method, path, query, headers, and body (body truncated at a configured cap, default ~64 KiB), with truncation metadata visible
+- [ ] **SNAP-02**: When snapshots are written, sensitive headers (at least Authorization and Cookie) are redacted at persist time
+- [ ] **SNAP-03**: From a call log that has a snapshot, operator can one-click seed Try Match with the stored request and sees warnings when the seed is truncated or otherwise incomplete
+- [ ] **SNAP-04**: Snapshot capture defaults to **off** on shared deployments (opt-in config); with default off, no request bodies are persisted
+
+### Panel Near-Miss
+
+- [ ] **NEAR-01**: On Try Match evaluate (miss or when multiple candidates matter), the panel lists near-miss branches within a server-enforced candidate budget
+- [ ] **NEAR-02**: Each near-miss entry shows failed assert/rule summaries in Chinese-readable form, including OR-group (组内且 / 组间或) semantics where applicable
+- [ ] **NEAR-03**: Near-miss diagnostics appear only in the Try Match panel response — they are not persisted on call logs and not injected into mock-plane 404 bodies
+- [ ] **NEAR-04**: Near-miss ranking/diagnostics never change which branch wins live matching (`BranchSelector` / winner path unchanged)
+
+### Confirmed Live Send
+
+- [ ] **LIVE-01**: Try Match remains evaluate-only by default; live send requires an explicit secondary confirmation that lists side effects (logs, faults/delays, scripts)
+- [ ] **LIVE-02**: Live send is rejected unless the server receives an explicit confirm flag; unsaved/dirty draft forms disable live send (live uses saved registry only; evaluate stays draft-first)
+- [ ] **LIVE-03**: Confirmed live send hits the local mock plane (loopback), writes call logs, and can trigger configured faults — result can be correlated with the evaluate branch id for parity checks
+- [ ] **LIVE-04**: Evaluate-only path continues to produce zero mock-plane traffic and zero new call-log writes (Phase 18 contract preserved)
+
+## Future Requirements
+
+Deferred beyond v2.3.
+
+### Matching / Debug
+
+- **MATCH-F04**: Multipart / non-JSON body matching expansion
+- **MATCH-F05**: OpenAPI import emits `JSON_ASSERT` drafts from schema
+- **MATCH-F07**: Full boolean AST / nested OR-AND beyond group list
+- **MATCH-F08-LOG**: Near-miss in call-log detail / unmatched journal APIs
+- **NEAR-F01**: Always-on near-miss in mock 404 response bodies
+
+### Product / Ops
+
+- **OPS-F01**: Podman local image build
+- **IMEX-F01**: Multi-sibling MERGE UX
+- **NOTIF-01**: Webhook proactive callbacks
+- **AUTH-ADMIN**: Admin-plane login / authorization
+- **PROXY / STATE / RECORD**: Proxy forward, state machine, record/replay tracks
+
+## Out of Scope
+
+| Feature | Reason |
+|---------|--------|
+| MATCH-F04 multipart / non-JSON | Explicitly deferred; not debug-depth |
+| MATCH-F05 OAS → JSON_ASSERT | Explicitly deferred |
+| MATCH-F07 full boolean AST | Too large; separate milestone |
+| Log-detail near-miss | User scoped MATCH-F08 to panel only (B1) |
+| Live-as-default / auto live | Shared-server safety; anti-feature |
+| Draft live without save | Preview ≠ live; registry must be authoritative |
+| Unbounded / default-on body journal | Secrets + DB growth |
+| WireMock / MockServer embed | Engine ownership |
+| WebSocket / MQ / SOAP | Still REST/HTTP |
+| PROXY / STATE / Webhook / Record | New capability tracks — not v2.3 |
+
+## Traceability
+
+Which phases cover which requirements. Updated during roadmap creation.
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| SNAP-01 | — | Pending |
+| SNAP-02 | — | Pending |
+| SNAP-03 | — | Pending |
+| SNAP-04 | — | Pending |
+| NEAR-01 | — | Pending |
+| NEAR-02 | — | Pending |
+| NEAR-03 | — | Pending |
+| NEAR-04 | — | Pending |
+| LIVE-01 | — | Pending |
+| LIVE-02 | — | Pending |
+| LIVE-03 | — | Pending |
+| LIVE-04 | — | Pending |
+
+**Coverage:**
+- v2.3 requirements: 12 total
+- Mapped to phases: 0
+- Unmapped: 12 (filled by roadmap)
+
+---
+*Requirements defined: 2026-08-04*
+*Last updated: 2026-08-04 after milestone v2.3 scoping*
