@@ -10,7 +10,7 @@ import { CallLogsPage } from './CallLogsPage'
 
 vi.mock('../api/logs', async () => {
   const actual = await vi.importActual<typeof logsApi>('../api/logs')
-  return { ...actual, listLogs: vi.fn(), clearLogs: vi.fn() }
+  return { ...actual, listLogs: vi.fn(), clearLogs: vi.fn(), getLog: vi.fn() }
 })
 
 vi.mock('../api/endpoints', async () => {
@@ -280,18 +280,115 @@ describe('CallLogsPage', () => {
     })
   })
 
-  // Phase 20 Wave 0 — enable in 20-06 when 请求快照 expand + getLog land (D-16, SNAP-01/03)
-  describe.skip('Phase 20 request snapshot expand', () => {
+  // Phase 20 — Call Logs expand 请求快照 (D-15, D-07, SNAP-01)
+  describe('Phase 20 request snapshot expand', () => {
+    const snapshotListRow: RequestLogEntry = {
+      ...sampleLog,
+      id: 'log-snap-1',
+      requestSnapshotPresent: true,
+      requestSnapshotTruncated: true,
+      requestBodyTruncated: false,
+      seedCompleteness: 'body_partial',
+    }
+
+    const snapshotDetail: RequestLogEntry = {
+      ...snapshotListRow,
+      requestQuery: { tier: ['gold'] },
+      requestHeaders: {
+        'Content-Type': 'application/json',
+        Authorization: '[REDACTED]',
+      },
+      requestBodyText: '{"userId":1,"note":"partial…"}',
+      requestSnapshotTruncated: true,
+    }
+
+    beforeEach(() => {
+      vi.mocked(logsApi.getLog).mockResolvedValue(snapshotDetail)
+    })
+
     it('expand with requestSnapshotPresent fetches getLog and shows 已截断 Tag', async () => {
-      // 20-06: mock getLog; list row with requestSnapshotPresent + requestSnapshotTruncated;
-      // expand → expect getLog(id) + log-snapshot-truncated-tag「已截断」+ 请求快照 section
-      expect('已截断').toBe('已截断')
-      expect('getLog').toContain('getLog')
+      const user = userEvent.setup()
+      vi.mocked(logsApi.listLogs).mockResolvedValue({
+        content: [snapshotListRow],
+        totalElements: 1,
+        page: 0,
+        size: 20,
+        retentionLimit: 10_000,
+      })
+
+      renderPage()
+      await screen.findByText('/users')
+      const expandButton = document.querySelector('.ant-table-row-expand-icon') as HTMLElement
+      await user.click(expandButton)
+
+      await waitFor(() => {
+        expect(logsApi.getLog).toHaveBeenCalledWith('log-snap-1')
+      })
+
+      expect(await screen.findByTestId('log-request-snapshot')).toBeInTheDocument()
+      expect(screen.getByText('请求快照')).toBeInTheDocument()
+      expect(screen.getByTestId('log-snapshot-truncated-tag')).toHaveTextContent('已截断')
+      expect(screen.getByTestId('log-request-snapshot-body')).toHaveTextContent(
+        '{"userId":1,"note":"partial…"}',
+      )
+      expect(screen.getByText('[REDACTED]')).toBeInTheDocument()
+      // D-07: match-buffer field stays 请求体超限 — not overloaded with 已截断
+      expect(screen.getByText('请求体超限')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /用此日志填充试匹配/ })).not.toBeInTheDocument()
     })
 
     it('absent snapshot omits 请求快照 section on expand', async () => {
-      // 20-06: requestSnapshotPresent=false → no data-testid=log-request-snapshot / 请求快照
-      expect('请求快照').toBe('请求快照')
+      const user = userEvent.setup()
+      vi.mocked(logsApi.listLogs).mockResolvedValue({
+        content: [
+          {
+            ...sampleLog,
+            requestSnapshotPresent: false,
+            requestSnapshotTruncated: false,
+            requestBodyTruncated: true,
+          },
+        ],
+        totalElements: 1,
+        page: 0,
+        size: 20,
+        retentionLimit: 10_000,
+      })
+
+      renderPage()
+      await screen.findByText('/users')
+      const expandButton = document.querySelector('.ant-table-row-expand-icon') as HTMLElement
+      await user.click(expandButton)
+
+      expect(await screen.findByText('请求信息')).toBeInTheDocument()
+      expect(logsApi.getLog).not.toHaveBeenCalled()
+      expect(screen.queryByTestId('log-request-snapshot')).not.toBeInTheDocument()
+      expect(screen.queryByText('请求快照')).not.toBeInTheDocument()
+      expect(screen.queryByTestId('log-snapshot-truncated-tag')).not.toBeInTheDocument()
+      expect(screen.queryByText('已截断')).not.toBeInTheDocument()
+      // Match-buffer truncation still shown under 请求信息 (D-07)
+      expect(screen.getByText('请求体超限')).toBeInTheDocument()
+    })
+
+    it('detail load error shows retry message without false truncation Tag', async () => {
+      const user = userEvent.setup()
+      vi.mocked(logsApi.listLogs).mockResolvedValue({
+        content: [snapshotListRow],
+        totalElements: 1,
+        page: 0,
+        size: 20,
+        retentionLimit: 10_000,
+      })
+      vi.mocked(logsApi.getLog).mockRejectedValue(new Error('getLog failed: 500'))
+
+      renderPage()
+      await screen.findByText('/users')
+      const expandButton = document.querySelector('.ant-table-row-expand-icon') as HTMLElement
+      await user.click(expandButton)
+
+      expect(
+        await screen.findByText('快照详情加载失败，请收起后重试'),
+      ).toBeInTheDocument()
+      expect(screen.queryByTestId('log-request-snapshot-body')).not.toBeInTheDocument()
     })
   })
 })
