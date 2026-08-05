@@ -73,7 +73,7 @@ Phase artifacts: [milestones/v2.2-phases/](milestones/v2.2-phases/)
 
 - [x] **Phase 20: Request Snapshot** — Optional truncated request capture on call logs + one-click Try Match seed (completed 2026-08-04)
 - [x] **Phase 21: Panel Near-Miss** — Evaluate-path near-miss branches + Chinese failed-assert summaries (panel only) (completed 2026-08-05)
-- [ ] **Phase 22: Confirmed Live Send** — Explicit confirm gate for live mock-plane send; evaluate-only remains default
+- [x] **Phase 22: Confirmed Live Send** — Explicit confirm gate for live mock-plane send; evaluate-only remains default (completed 2026-08-05)
 
 ## Phase Details
 
@@ -149,7 +149,7 @@ Plans:
   3. Confirmed live send hits the local mock plane (loopback), writes call logs, and can trigger configured faults — result can be correlated with the evaluate branch id for parity checks
   4. Evaluate-only path continues to produce zero mock-plane traffic and zero new call-log writes (Phase 18 contract preserved)
 
-**Plans:** 4/5 plans executed
+**Plans:** 5/5 plans complete
 
 Plans:
 **Wave 1**
@@ -167,7 +167,7 @@ Plans:
 
 **Wave 4** *(blocked on Wave 3 completion)*
 
-- [ ] 22-04-PLAN.md — EndpointDrawer formDirty + live result parity display
+- [x] 22-04-PLAN.md — EndpointDrawer formDirty + live result parity display
 
 **UI hint**: yes
 
@@ -181,7 +181,7 @@ Plans:
 | 17–19 | v2.2 | 14/14 | Complete | 2026-08-04 |
 | 20. Request Snapshot | v2.3 | 7/7 | Complete   | 2026-08-04 |
 | 21. Panel Near-Miss | v2.3 | 6/6 | Complete    | 2026-08-05 |
-| 22. Confirmed Live Send | v2.3 | 4/5 | In Progress|  |
+| 22. Confirmed Live Send | v2.3 | 5/5 | Complete   | 2026-08-05 |
 
 ### Coverage
 

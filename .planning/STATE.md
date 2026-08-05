@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v2.3
 milestone_name: Matching Debug Depth
-status: executing
-stopped_at: Completed 22-03-PLAN.md
-last_updated: "2026-08-05T13:01:56.776Z"
-last_activity: 2026-08-05 -- Phase 22 plan 03 postTryMatchLive + TryMatchPanel Modal/CTA complete
+status: verifying
+stopped_at: Completed 22-04-PLAN.md
+last_updated: "2026-08-05T13:40:42.693Z"
+last_activity: 2026-08-05 -- Phase 22 plan 04 formDirty wire + live result parity complete
 progress:
   total_phases: 3
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 18
-  completed_plans: 17
-  percent: 94
+  completed_plans: 18
+  percent: 100
 current_phase: 22
 current_phase_name: Confirmed Live Send
 ---
@@ -27,10 +27,10 @@ See: .planning/PROJECT.md (updated 2026-08-04)
 
 ## Current Position
 
-Phase: 22 (confirmed-live-send) — EXECUTING
+Phase: 22 (confirmed-live-send) — COMPLETE (ready for verification)
 Plan: 5 of 5
-Status: Executing Phase 22 — 22-03 complete; next 22-04
-Last activity: 2026-08-05 -- Phase 22 plan 03 postTryMatchLive + TryMatchPanel Modal/CTA complete
+Status: Phase complete — ready for verification
+Last activity: 2026-08-05 -- Phase 22 plan 04 formDirty wire + live result parity complete
 
 ## Accumulated Context
 
@@ -56,6 +56,8 @@ v2.3 research locks (SUMMARY 2026-08-04):
 - [Phase 22]: validateSavedOnly(JsonNode) + ignoreUnknown=false for D-04; LIVE-02 stays Pending until dirty CTA + HTTP ITs — Unit AC needs Chinese IAE at confirm rigor; typed DTO alone cannot carry draft fields; full LIVE-02 spans 22-01..22-04
 - [Phase 22]: Controller JsonNode + validateSavedOnly for Chinese draft/scope 400; requestLogId soft null — ignoreUnknown alone yields English Jackson detail; soft log id avoids async writer race
 - [Phase 22]: Modal body hosts try-match-live-modal; onOk returns live Promise; LIVE-02 prop gate before drawer wire — AntD closes Modal if onOk discards Promise; formDirty prop tested in 22-03, EndpointDrawer wiring is 22-04
+- [Phase 22]: Mirror formDirtyRef into useState for live CTA re-render — Close-guard needs sync ref; panel needs React state so dirty flips disable 真发 without remount
+- [Phase 22]: Live result Tag + parity helper; no P2 call-log deep-link — UI-SPEC D-06/D-10; soft requestLogId deep-link deferred
 
 ### Deferred Items
 
@@ -77,13 +79,13 @@ v2.3 research locks (SUMMARY 2026-08-04):
 
 ## Next Actions
 
-1. Execute 22-04-PLAN.md — EndpointDrawer formDirty wire + live result polish
-2. Keep `workflow._auto_chain_active` true for chain
+1. `/gsd-verify-work 22` — UAT / phase verification for Confirmed Live Send
+2. Milestone closeout when Phase 22 verified (`/gsd-complete-milestone` or next milestone planning)
 
 ## Session
 
-**Last session:** 2026-08-05T13:01:56.759Z
-**Stopped at:** Completed 22-03-PLAN.md
+**Last session:** 2026-08-05T13:40:42.676Z
+**Stopped at:** Completed 22-04-PLAN.md
 **Resume file:** None
 
 ## Performance Metrics
@@ -102,3 +104,4 @@ v2.3 research locks (SUMMARY 2026-08-04):
 | Phase 22 P01 | 12min | 2 tasks | 5 files |
 | Phase 22-confirmed-live-send P02 | 14min | 2 tasks | 4 files |
 | Phase 22-confirmed-live-send P03 | 25min | 2 tasks | 3 files |
+| Phase 22-confirmed-live-send P04 | 32min | 2 tasks | 4 files |
