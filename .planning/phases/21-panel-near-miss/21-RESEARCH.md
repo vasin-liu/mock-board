@@ -1,7 +1,7 @@
 # Phase 21: Panel Near-Miss - Research
 
 **Researched:** 2026-08-05
-**Domain:** Evaluate-path near-miss diagnostics (MATCH-F08 / NEAR-01..04) on shipped Try Match
+**Domain:** Evaluate-path near-miss diagnostics (Try Match panel) — diagnose helpers beside boolean matchers
 **Confidence:** HIGH
 
 <user_constraints>
@@ -54,43 +54,42 @@
 
 | ID | Description | Research Support |
 |----|-------------|------------------|
-| NEAR-01 | On Try Match evaluate (miss or when multiple candidates matter), the panel lists near-miss branches within a server-enforced candidate budget | `NearMissDiagnostics` after boolean winner; K=5; distance formula D-05; always attach on hit+miss |
-| NEAR-02 | Each near-miss entry shows failed assert/rule summaries in Chinese-readable form, including OR-group (组内且 / 组间或) semantics | Additive `diagnoseJsonAssert` / `failedRules`; best OR group; server Chinese copy; React renders only |
-| NEAR-03 | Near-miss diagnostics appear only in the Try Match panel response — not persisted on call logs and not injected into mock-plane 404 bodies | Evaluate-only seam; no Flyway; no `RequestLogWriter`; no `MockDispatchFilter` changes |
-| NEAR-04 | Near-miss ranking/diagnostics never change which branch wins live matching | `BranchSelector.select` / `RoutingTable.matchContext` untouched; golden mutate-assert→pass |
+| NEAR-01 | On Try Match evaluate (miss or when multiple candidates matter), the panel lists near-miss branches within a server-enforced candidate budget | `NearMissDiagnostics` after `matchContext`; K=5 via `mock.try-match.near-miss-limit`; rank by failed-rule distance − ε specificity; always attach capped `nearMisses[]` on hit+miss |
+| NEAR-02 | Each near-miss entry shows failed assert/rule summaries in Chinese-readable form, including OR-group (组内且 / 组间或) semantics | Additive `BodyMatcher.diagnoseJsonAssert` + Query/Header `failedRules`; best OR group; server Chinese summary fields / structured DTO; React render-only |
+| NEAR-03 | Near-miss diagnostics appear only in the Try Match panel response — not persisted on call logs and not injected into mock-plane 404 bodies | Wire only from `TryMatchService.evaluate`; no `RequestLogWriter` / `MockDispatchFilter` / Flyway touch; CallLogsPage must not render |
+| NEAR-04 | Near-miss ranking/diagnostics never change which branch wins live matching | Leave `BranchSelector.select` / `BRANCH_ORDER` untouched; golden winner tests remain green; distance is panel sort only |
 </phase_requirements>
 
 ## Project Constraints (from .cursor/rules/)
 
 | Directive | Implication for Phase 21 |
 |-----------|--------------------------|
-| All new features / UI behavior need automated tests in the same change | Near-miss ranking, diagnose parity, service no-log, Vitest list/copy — all required (aligns D-11) |
-| Backend: JUnit `*Test.java`; integration `*IT.java` via failsafe | Prefer unit/service tests for near-miss; MockMvc IT optional for DTO JSON shape |
-| Frontend: Vitest + RTL for components; Playwright for user journeys | Vitest on `TryMatchPanel` mandatory; Playwright optional (panel-only, no new journey critical path) |
-| Not required: pure visual style/layout | Skip pixel/color checks; human UI-SPEC if any |
-| Still required: interactive behavior (submit, validation, API errors, list refresh) | Evaluate → near-miss list appears; empty list hidden |
-| Do not mark complete without passing tests; bugs need regression tests | Phase gate = scoped surefire + Vitest green |
+| All new features / UI behavior need automated tests in the same change | Near-miss list UI + evaluate enrichment must ship with JUnit + Vitest (D-11) |
+| Backend: `*Test.java`; IT via failsafe as needed | Prefer unit/service tests; no new IT required unless API contract needs MockMvc (existing `TryMatchApiTest` can assert JSON field) |
+| Frontend: Vitest + RTL for components; Playwright for journeys | Vitest for TryMatchPanel list/copy; Playwright not required for this phase (no new user-journey CTA) |
+| Pure visual style not required | Skip color/spacing asserts; assert presence of section + Chinese strings + branch labels |
+| Interactive behavior still required | Evaluate result refresh showing `nearMisses` is interactive behavior — test it |
+| Do not mark complete without passing tests | Phase gate = surefire + Vitest green for touched modules |
 
 ## Summary
 
-Phase 21 adds **panel-only near-miss diagnostics** on the existing evaluate-only try-match path. After `RoutingTable.matchContext` / `BranchSelector` compute the boolean winner (unchanged), a new `NearMissDiagnostics` walk ranks up to **K=5** enabled non-default non-winning branches on the Stage-1-matched endpoint within the scoped table, attaching `TryMatchResponse.nearMisses[]` with failed query/header/body summaries. Chinese OR semantics (**组内且 / 组间或**) are built on the server beside Phase 19 attribution vocabulary; React only renders.
+Phase 21 extends the **already-shipped evaluate-only** try-match path with panel near-miss diagnostics. After `RoutingTable.matchContext` picks a boolean winner (or miss), a new `NearMissDiagnostics` component ranks up to **K=5** enabled non-default non-winning branches on the scoped table, attaches structured failure summaries to `TryMatchResponse.nearMisses`, and `TryMatchPanel` renders them. Live dispatch, call logs, and 404 bodies stay untouched. [VERIFIED: codebase TryMatchService / BranchSelector / CONTEXT D-01..D-11]
 
-This is **application-code only** — zero new Maven/npm deps, no Flyway, no call-log or 404 pollution. Inspiration is MockServer-style per-field diffs ranked by fewest failures, **not** WireMock continuous distance on the hot path (which historically blocks early exit). Critical seam: `matchContext` returning `Optional.empty()` discards Stage-1 endpoint identity on branch miss — diagnostics must **re-run Stage-1 path/method filter** independently rather than changing winner APIs.
+WireMock’s near-miss model is the **anti-pattern**: continuous distance during matching prevents early exit and can fork winner semantics ([CITED: wiremock.org/docs/verifying/], [CITED: github.com/wiremock/wiremock/issues/1817]). mock-board keeps boolean short-circuit on `BranchSelector` and computes explain-failure diagnostics **only** on the admin evaluate path with a hard candidate budget. [VERIFIED: websearch + ARCHITECTURE Pattern 2]
 
-**Primary recommendation:** Implement `NearMissDiagnostics.analyze(scopedEndpoints, request, winnerBranchId?)` called only from `TryMatchService.evaluate`; add package-private-shared `evalOne` reuse via additive diagnose helpers on `BodyMatcher` / `QueryMatcher` / `HeaderMatcher`; extend DTOs + `TryMatchPanel` List/Collapse; leave `BranchSelector` byte-identical for winner semantics.
+**Primary recommendation:** Implement `NearMissDiagnostics.analyze(scopedEndpoints, matchRequest, winnerBranchId?, objectMapper)` called solely from `TryMatchService.evaluate`; add matcher diagnose helpers that share `evalOne` / `matchesRule`; extend DTO + panel; zero new dependencies.
 
 ## Architectural Responsibility Map
 
 | Capability | Primary Tier | Secondary Tier | Rationale |
 |------------|-------------|----------------|-----------|
-| Boolean winner selection | API / Backend (engine) | — | Already owned by `RoutingTable` + `BranchSelector`; must stay sole authority (NEAR-04) |
-| Near-miss ranking + K budget | API / Backend | — | Server-enforced; admin CPU only; never mock plane |
-| Failed rule / assert diagnose | API / Backend (matchers) | — | Engine is source of truth; avoid client JsonPath |
-| Chinese OR / dimension copy | API / Backend (DTO builders) | Browser renders | D-07: no parallel React string builder |
-| Try Match evaluate orchestration | API / Backend | — | `TryMatchService` only entry (D-01) |
-| Near-miss list UI | Browser / Client | — | `TryMatchPanel` Ant Design List/Collapse |
-| Call log / 404 bodies | — (explicit non-owner) | — | NEAR-03 / deferred MATCH-F08-LOG / NEAR-F01 |
-| Persistence / Flyway | — | — | No schema for near-miss |
+| Boolean winner selection | API / Backend (`BranchSelector`) | — | Live + dry-run correctness; must not change (NEAR-04) |
+| Near-miss ranking + budget | API / Backend (`NearMissDiagnostics`) | — | Server-enforced K; distance is diagnostic only |
+| Diagnose query/header/body failures | API / Backend (matchers) | — | Shared eval with `matches()`; avoids React drift |
+| Chinese OR-group summaries | API / Backend (DTO assembly) | Browser (render) | Server builds structured/Chinese fields; React displays |
+| Try Match evaluate orchestration | API / Backend (`TryMatchService`) | — | Sole call site for near-miss (D-01) |
+| Near-miss list UI | Browser / Client (`TryMatchPanel`) | — | Ant Design List/Collapse; no Call Logs |
+| Persist near-miss / 404 inject | — (forbidden) | — | Deferred MATCH-F08-LOG / NEAR-F01 |
 
 ## Standard Stack
 
@@ -98,384 +97,445 @@ This is **application-code only** — zero new Maven/npm deps, no Flyway, no cal
 
 | Library | Version | Purpose | Why Standard |
 |---------|---------|---------|--------------|
-| JDK 21 + Spring Boot 4.1 | project-locked | Admin evaluate API | Existing stack; no change [VERIFIED: `pom.xml` java.version / Phase 20] |
-| First-party matchers (`BodyMatcher`, `QueryMatcher`, `HeaderMatcher`, `BranchScorer`) | in-app | Diagnose beside `matches()` | Zero-deps; shared `evalOne` prevents drift [VERIFIED: codebase] |
-| `TryMatchService` / `TryMatchResponse` | in-app | Attach `nearMisses[]` | Additive DTO; evaluate-only contract preserved [VERIFIED: codebase] |
-| Ant Design List / Collapse | 6.4.x (locked UI) | Near-miss section | Already in `package.json`; D-09 [VERIFIED: `mock-board-ui/package.json`] |
-| JUnit Jupiter + MockMvc + Vitest | BOM / Vitest 4.x | Parity, K-cap, panel render | Automated-testing rule + D-11 [VERIFIED: pom + package.json] |
+| JDK 21 (toolchain) | 21.0.x | Compile/test | Project `java.version=21`; Maven toolchains lock [VERIFIED: pom.xml + ~/.m2/toolchains.xml] |
+| Spring Boot | 4.1.x (BOM) | Admin API | Existing try-match controller/service |
+| JUnit Jupiter | via `spring-boot-starter-test` | Backend unit tests | Boot 4 baseline |
+| React | ^19.2.6 | Panel | Existing SPA |
+| Ant Design | ^6.4.5 | List/Collapse UI | Already in `package.json` — **do not bump/install** |
+| Vitest | ^4.1.9 | Frontend component tests | Existing `TryMatchPanel.test.tsx` |
 
 ### Supporting
 
 | Library | Version | Purpose | When to Use |
 |---------|---------|---------|-------------|
-| Jayway JsonPath 3.0.0 | existing | Same paths as boolean `JSON_ASSERT` | Inside diagnose helpers only — already on classpath |
-| Jackson 3 (`tools.jackson`) | Boot BOM | Serialize near-miss DTOs | Existing try-match JSON |
-| React 19 + Vite 8 | locked | Panel types + Vitest | Extend `tryMatch.ts` / `TryMatchPanel.tsx` |
+| AssertJ | BOM | Fluent Java asserts | Ranking / parity tests |
+| Jackson 3 (`tools.jackson`) | BOM | DTO JSON | Additive `nearMisses` on record |
+| JsonPath | 3.0.0 (existing) | Assert path eval | Shared by `evalOne` + diagnose |
+| Testing Library | existing | RTL | Panel list presence |
 
 ### Alternatives Considered
 
 | Instead of | Could Use | Tradeoff |
 |------------|-----------|----------|
-| First-party diagnose | Embed WireMock near-miss / MockServer `debugMismatch` | Forbidden by PROJECT; forks data model [CITED: `.planning/research/STACK.md`] |
-| Continuous distance in `BranchSelector` | WireMock `MatchResult.distance` | Semantic fork + no early exit — **never** [CITED: github.com/wiremock/wiremock/issues/1817] |
-| Client-side assert summarizer | Server DTO | Drifts from Attribution / OR vocabulary (Pitfall 12) |
-| `includeNearMisses` flag | Always-on K=5 | Locked D-02; flag deferred |
+| Failed-rule distance | WireMock continuous distance | **Never** — forks winners + kills short-circuit (PITFALLS / #1817) |
+| Server Chinese DTO | React-only reason strings | Forbidden by D-07 / Pitfall 12 |
+| Always-on mock-plane near-miss | Panel evaluate only | Deferred NEAR-F01; hot-path cost |
+| New ranking library | First-party `NearMissDiagnostics` | Zero deps (D-10 / STACK) |
 
-**Installation:** none — zero new packages (D-10).
+**Installation:** None — zero new Maven/npm packages (D-10).
 
-**Version verification:** Baseline already locked; no registry installs this phase. Confirmed host has `zulu-jdk21.0.9` (PATH default remains Java 8 — see Environment).
+**Version verification:** Existing deps only; `antd@^6.4.5`, `vitest@^4.1.9`, `react@^19.2.6` confirmed in `mock-board-ui/package.json` [VERIFIED: package.json]. No registry installs planned.
 
 ## Package Legitimacy Audit
 
-> **No external packages installed this phase** (D-10 / STACK zero-new-deps).
+> No external packages are installed in this phase.
 
 | Package | Registry | Age | Downloads | Source Repo | Verdict | Disposition |
 |---------|----------|-----|-----------|-------------|---------|-------------|
-| — | — | — | — | — | N/A | No new installs |
+| — | — | — | — | — | N/A | No installs |
 
 **Packages removed due to [SLOP] verdict:** none  
-**Packages flagged as suspicious [SUS]:** none
+**Packages flagged as suspicious [SUS]:** none for this phase (pre-existing `antd` was probed as too-new by the legitimacy seam — **not** an install candidate; leave version alone)
 
 ## Architecture Patterns
 
 ### System Architecture Diagram
 
-```text
+```
 [TryMatchPanel] --POST /api/endpoints/try-match--> [TryMatchController]
-                                                        |
-                                                        v
-                                              [TryMatchService.evaluate]
-                                                     /          \
-                                                    /            \
-                                     build MatchRequest     resolve ScopedTable
-                                                    \            /
-                                                     \          /
-                                                      v        v
-                                              RoutingTable.matchContext
-                                              (Stage-1 path+method → Stage-2 BranchSelector)
-                                                        |
-                                          +-------------+-------------+
-                                          | boolean winner / miss     |
-                                          | BranchSelector UNCHANGED  |
-                                          +-------------+-------------+
-                                                        |
-                                                        v
-                                         NearMissDiagnostics.analyze
-                                         (re-run Stage-1 filter → candidates)
-                                         Query/Header/Body diagnose helpers
-                                         distance sort → cap K=5
-                                                        |
-                                                        v
-                                         TryMatchResponse{ attribution, nearMisses[] }
-                                                        |
-                                                        v
-                                         TryMatchPanel List/Collapse (if length>0)
-
-MockDispatchFilter / RequestLogWriter / 404 JSON ──X── never called for near-miss
+                                                      |
+                                                      v
+                                               [TryMatchService.evaluate]
+                                                      |
+                      +-------------------------------+-------------------------------+
+                      |                                                               |
+                      v                                                               v
+            [RoutingTable.matchContext]                                    [NearMissDiagnostics]
+                      |                                                               |
+                      |  BranchSelector.select (BOOLEAN, UNCHANGED)                   |
+                      |  Query/Header/BodyMatcher.matches short-circuit               |
+                      v                                                               v
+              winner | miss                                              for each enabled non-default
+                      |                                                  non-winning branch (cap K=5):
+                      |                                                    QueryMatcher.failedRules
+                      |                                                    HeaderMatcher.failedRules
+                      |                                                    BodyMatcher.diagnose*
+                      |                                                    distance = fails − ε*spec
+                      v                                                               v
+              AttributionBuilder                                      sorted NearMissCandidate[]
+                      |                                                               |
+                      +---------------- TryMatchResponse -----------------------------+
+                              matched, attribution, nearMisses[], warnings
+                                      |
+                                      v
+                              TryMatchPanel result region
+                              (List/Collapse — not Call Logs)
+                                      |
+                                      X  MockDispatchFilter / RequestLogWriter / 404 body
 ```
 
 ### Recommended Project Structure
 
-```text
+```
 src/main/java/com/mockboard/
 ├── admin/
-│   ├── TryMatchService.java              # MOD — call NearMissDiagnostics; fill nearMisses
+│   ├── TryMatchService.java              # MOD — call NearMissDiagnostics after matchContext
 │   └── dto/
 │       ├── TryMatchResponse.java         # MOD — nearMisses field
 │       ├── NearMissCandidate.java        # NEW — panel DTO
-│       └── FailedAssertDetail.java       # NEW — structured body failure (or nested records)
+│       └── FailedAssertDetail.java       # NEW — or nested record
 ├── engine/matching/
-│   ├── BodyMatcher.java                  # MOD — diagnoseJsonAssert (+ shared eval)
+│   ├── NearMissDiagnostics.java          # NEW — rank + assemble
+│   ├── BodyMatcher.java                  # MOD — diagnoseJsonAssert (+ body-type diagnose)
 │   ├── QueryMatcher.java                 # MOD — failedRules(...)
 │   ├── HeaderMatcher.java                # MOD — failedRules(...)
-│   ├── BranchSelector.java               # UNCHANGED winner path
-│   ├── BranchScorer.java                 # READ — specificityScore / BRANCH_ORDER
-│   └── NearMissDiagnostics.java          # NEW — rank + assemble
+│   ├── BranchSelector.java               # UNCHANGED semantics
+│   └── BranchScorer.java                 # READ — specificityScore for ε tie-break
 mock-board-ui/src/
-├── api/tryMatch.ts                       # MOD — NearMiss types
-└── components/TryMatchPanel.tsx          # MOD — near-miss section
+├── api/tryMatch.ts                       # MOD — NearMissCandidate types
+└── components/TryMatchPanel.tsx          # MOD — near-miss List/Collapse
 ```
 
-### Pattern 1: Evaluate-path diagnostic projection (locked)
+### Pattern 1: Evaluate-path near-miss (ARCHITECTURE Pattern 2)
 
-**What:** After boolean match, project non-winners into ranked diagnostics.  
+**What:** After boolean `matchContext`, diagnose non-winning enabled non-default branches on the scoped table; return capped `nearMisses[]`.  
 **When to use:** Only `TryMatchService.evaluate`.  
 **Example:**
 
 ```java
-// Source: .planning/research/ARCHITECTURE.md Pattern 2 + in-repo TryMatchService
+// Source: .planning/research/ARCHITECTURE.md Pattern 2 + codebase seams
 Optional<MatchContext> hit = scoped.table().matchContext(matchRequest);
 String winnerId = hit.map(ctx -> ctx.branch().branchId()).orElse(null);
-List<NearMissCandidate> nearMisses =
-        NearMissDiagnostics.analyze(
-                scoped.table().endpoints(),
-                matchRequest,
-                winnerId,
-                objectMapper,
-                K /* 5 */,
-                EPS /* 0.001 */);
-return new TryMatchResponse(..., attribution, warnings, nearMisses);
+List<NearMissCandidate> nearMisses = NearMissDiagnostics.analyze(
+        scoped.table().endpoints(),
+        matchRequest,
+        winnerId,
+        objectMapper,
+        nearMissLimit, // default 5
+        draftConfigForNames); // optional branchName resolve
 ```
 
-### Pattern 2: Shared eval — diagnose collects, matches short-circuits
+### Pattern 2: Diagnose beside boolean (shared eval)
 
-**What:** Keep `matches()` fail-fast; diagnose walks full rule/assert sets using the **same** `evalOne` / `matchesRule` predicates.  
-**When to use:** All matcher diagnose APIs (D-06).  
-**Anti-drift:** Extract package-private or private helpers called by both paths; parity tests assert `!matches ⇒ diagnose non-empty` and `matches ⇒ diagnose empty` for JSON_ASSERT (incl. OR).
+**What:** Extract or reuse private `matchesRule` / `evalOne` so `failedRules` / `diagnoseJsonAssert` cannot drift from `matches()`.  
+**When to use:** All three matchers.  
+**Example:**
 
-### Pattern 3: Stage-1 re-filter for candidates
+```java
+// BodyMatcher — additive; matches() unchanged for dispatch
+public record FailedAssertDetail(
+        int groupIndex, String path, String op, String expected, String actual) {}
 
-**What:** `RoutingTable.matchContext` does `.flatMap(BranchSelector.select)` — when all non-defaults fail and no default exists, the Optional is empty and **Stage-1 endpoint is lost**. [VERIFIED: `RoutingTable.java` L46–64]  
-**When to use:** Always inside `NearMissDiagnostics` — independently filter endpoints with the same `MatchScorer` + `PathMatcher` rules, take the Stage-1 winner endpoint (same `winnerOrder`), then diagnose its enabled non-default branches excluding `winnerId`.  
-**Do not:** Change `matchContext` return type this phase unless needed; prefer diagnostics-local Stage-1.
+static List<FailedAssertDetail> diagnoseJsonAssert(
+        MockConfig.BodyRule rule, BodySnapshot snap, ObjectMapper om) {
+    // For assertGroups: pick group with fewest failures; return those FailedAssertDetail
+    // For flat asserts: return all failing rows (groupIndex = 0)
+    // MUST call same evalOne as jsonAssert()
+}
+```
+
+### Pattern 3: Candidate scope resolution
+
+**What:** Candidates come from the **scoped** `RoutingTable` endpoints already built for draft/endpoint/live (same as evaluate). [VERIFIED: TryMatchService.resolveTable]  
+**Rules:**
+1. Filter `IndexedBranch`: `enabled && !isDefault && !branchId.equals(winnerId)`.
+2. On Stage-1 miss (`hit.isEmpty()`), still diagnose branches on scoped endpoints (draft/endpoint typically one endpoint) — all non-default enabled are non-winning; path miss still yields useful Q/H/B failure summaries for the sample.
+3. On hit (including default-branch fallback), exclude the winning branch id; include other non-defaults as runner-ups.
+4. Cap after sort: `stream.limit(K)`.
 
 ### Anti-Patterns to Avoid
 
-- **WireMock distance inside `BranchSelector`:** forks live winners; kills short-circuit [CITED: wiremock#1817]
-- **Persist nearMisses on `request_log` / CallLogsPage:** deferred MATCH-F08-LOG
-- **React-built assert Chinese strings:** Pitfall 12 / D-07
-- **Per-keystroke recompute:** debounce = explicit 运行试匹配 only
-- **Styling near-miss as send/primary CTA:** Phase 22 territory; keep evaluate chrome
+- **WireMock distance inside `BranchSelector`:** semantic fork + no short-circuit — never (NEAR-04 / PITFALLS Pitfall 3).
+- **Persist `nearMisses` on `request_log` / attribution JSON:** scope creep MATCH-F08-LOG.
+- **React-built assert failure strings:** Chinese/OR drift (D-07).
+- **Near-miss styled as live-send CTA:** confuses Phase 22 safety (Pitfall 11).
+- **Recompute on keystroke:** debounce stays explicit「运行试匹配」(D-02).
+- **New Maven/npm deps for ranking/UI:** forbidden (D-10).
 
 ## Don't Hand-Roll
 
 | Problem | Don't Build | Use Instead | Why |
 |---------|-------------|-------------|-----|
-| Continuous match distance engine | Custom WireMock-like scorer | Failed-rule count − ε specificity | Diagnostic-only; winners stay boolean |
-| Client JsonPath for failures | npm JsonPath | `BodyMatcher.diagnoseJsonAssert` | Engine truth; Jackson 3 aligned |
-| Ranking library | npm/Maven ranker | First-party sort + K=5 | Domain-specific dims |
-| Parallel Chinese templates in UI | React formatters for asserts | Server DTO fields / summary strings | Attribution parity |
-| Second dispatcher for diagnose | Copy of BranchSelector | Diagnose helpers + diagnostics class | Drift risk |
+| Continuous match distance | Custom WireMock-like scorer in hot path | Failed-rule count + ε specificity | Preserves boolean winners; bounded CPU |
+| Parallel assert evaluator | Copy-paste JsonPath checks in NearMissDiagnostics | Shared `evalOne` / `matchesRule` | Parity with live match |
+| Chinese reason DSL in React | Client string templates for OR groups | Server DTO + Phase 19 vocabulary | Single source of truth |
+| Near-miss persistence | Flyway column / log JSON | In-response `nearMisses` only | No schema; panel-only |
 
-**Key insight:** MockServer separates fail-fast matching from full mismatch diagnostics (`matchersFailFast` vs `debugMismatch`). Mirror that split: boolean short-circuit for winners, budgeted diagnose for the panel. [CITED: mock-server.com/mock_server/troubleshooting_matching.html]
+**Key insight:** Near-miss is a **projection** of existing matcher truth for the admin UI — not a second matching engine.
 
-## Common Pitfalls
-
-### Pitfall 1: Ranking forks winner semantics
-**What goes wrong:** Distance influences which branch “should” win; panel #1 ≠ dry-run winner after fixing one assert.  
-**Why:** Copying WireMock distance into Stage-2.  
-**How to avoid:** Never call diagnostics from `BranchSelector`; golden test mutate fail→pass.  
-**Warning signs:** `DistanceScorer` imported by selector; BRANCH_ORDER tests changed.
-
-### Pitfall 2: Unbounded diagnose cost
-**What goes wrong:** Every branch × every OR group × every assert on each evaluate freezes the drawer.  
-**Why:** Desire for “complete” diffs.  
-**How to avoid:** K=5; Stage-1 single endpoint; best OR group only for body cost; existing body max-bytes.  
-**Warning signs:** Try-match >1s with 10+ branches.
-
-### Pitfall 3: Boolean/diagnose drift
-**What goes wrong:** `matches()` true but diagnose lists failures (or inverse).  
-**Why:** Duplicated eval.  
-**How to avoid:** Shared `evalOne` / `matchesRule`; parity unit tests.  
-**Warning signs:** Separate copy-paste of EQ/REGEX logic.
-
-### Pitfall 4: Lost Stage-1 endpoint on miss
-**What goes wrong:** `nearMisses` always empty on NO_MATCH even when path matched an endpoint with failing branches.  
-**Why:** `matchContext` empties when `BranchSelector` finds no branch.  
-**How to avoid:** Diagnostics re-run Stage-1; unit-test this miss shape.  
-**Warning signs:** Service returns empty nearMisses whenever `matched=false`.
-
-### Pitfall 5: Log / 404 / Call Logs leakage
-**What goes wrong:** Near-miss written to attribution JSONB or shown on CallLogsPage.  
-**Why:** “We already computed it.”  
-**How to avoid:** Hard gate — try-match response only; no Flyway; no CallLogsPage edits.  
-**Warning signs:** PRs touching `RequestLogWriter` or CallLogsPage for near-miss.
-
-### Pitfall 6: UX confuses near-miss with send
-**What goes wrong:** Primary CTA becomes「发送」; near-miss looks actionable for live.  
-**How to avoid:** Secondary List/Collapse; Phase 18 evaluate title/CTA unchanged (D-09).
-
-## Code Examples
-
-### Diagnose JSON_ASSERT (best OR group)
-
-```java
-// Source: ARCHITECTURE Pattern 2 + BodyMatcher.jsonAssert structure [VERIFIED: BodyMatcher.java]
-// Pseudocode for planner — implement by reusing evalOne, not reimplementing ops.
-static List<FailedAssertDetail> diagnoseJsonAssert(
-        MockConfig.BodyRule rule, BodySnapshot snap, ObjectMapper om) {
-    List<List<MockConfig.BodyAssert>> groups = rule.assertGroups();
-    if (groups != null && !groups.isEmpty()) {
-        List<FailedAssertDetail> best = null;
-        int bestIdx = -1;
-        for (int i = 0; i < groups.size(); i++) {
-            List<FailedAssertDetail> fails = collectGroupFailures(i, groups.get(i), snap, om);
-            if (best == null || fails.size() < best.size()) {
-                best = fails;
-                bestIdx = i;
-            }
-            if (fails.isEmpty()) return List.of(); // would match
-        }
-        // Attach OR narrative metadata (groupIndex=bestIdx) for Chinese 组间或 copy
-        return best;
-    }
-    return collectFlatFailures(rule.asserts(), snap, om);
-}
-```
-
-### Distance + K cap
-
-```java
-// Source: CONTEXT D-04/D-05 [ASSUMED ε=0.001 — discretion]
-double distance =
-        failedQuery
-        + failedHeader
-        + failedBodyCost
-        - 0.001d * BranchScorer.specificityScore(branch);
-// sort by distance ASC, then BranchScorer.BRANCH_ORDER; limit 5
-```
-
-### Discretion recommendations (for planner)
+## Discretion Recommendations (planner defaults)
 
 | Topic | Recommendation | Rationale |
 |-------|----------------|-----------|
-| Section title | 「接近匹配的分支」 | Distinct from winner attribution; not CTA language |
-| Empty state | Hide section when `nearMisses.length === 0` | D-09 already; no empty noise |
-| `failedBody` shape | Structured objects always: `{ groupIndex?, path?, op?, expected?, actual?, type?, summary?, orSemantics? }` — non-assert types fill `type` + `summary` | One React renderer; OR fields optional |
-| ε | `0.001` | Specificity scores are tens–hundreds; ε keeps integer failure counts dominant |
-| `warnings[]` | Optional append if JSON_ASSERT diagnose skipped (null/non-JSON body): e.g. 「正文非 JSON，无法展开断言详情」 | Uses existing warnings channel; do not invent new top-level field |
+| ε | **`0.001`** | Integer failure counts dominate; max specificity ~ hundreds ⇒ subtract &lt; 1 so a +1 failure never loses to specificity [ASSUMED] |
+| Section title | **「接近命中的分支」** | Distinct from winner tags; not「推荐」/「发送」[ASSUMED] |
+| Empty list | Omit section when `nearMisses.length === 0` (D-09) — no empty-state noise | Locked UI rule |
+| `failedBody` shape | Always **objects**: JSON_ASSERT → `FailedAssertDetail`; other body types → `{ "type": "JSON_EQUAL", "summary": "…" }` (groupIndex omitted or -1) | Uniform React map [ASSUMED] |
+| OR preface | Server field `bodyGroupSemantics` or prefix first summary: `组间或：最接近的一组仍失败（组内且）` | D-07 |
+| `warnings[]` | Optional append if body diagnose skipped (null snapshot / non-JSON for JSON_ASSERT): e.g. `近失诊断：请求体不可解析为 JSON` | Discretion; reuse existing warnings list |
+
+## Common Pitfalls
+
+### Pitfall 1: Distance scorer changes winners
+**What goes wrong:** `BranchSelector` starts using distance.  
+**Why:** Copying WireMock Near Misses API.  
+**How to avoid:** Do not edit `BranchSelector.select` logic; keep golden tests unchanged (D-03/D-11).  
+**Warning signs:** PR touches `BranchSelector.java` beyond imports/comments.
+
+### Pitfall 2: Diagnose / boolean drift
+**What goes wrong:** Panel says assert failed but `matches()` would pass (or vice versa).  
+**Why:** Duplicated JsonPath/op switches.  
+**How to avoid:** Shared `evalOne`; parity unit tests for flat + OR groups.  
+**Warning signs:** Separate `diagnoseEq` without calling `evalOne`.
+
+### Pitfall 3: Unbounded diagnose cost
+**What goes wrong:** Try-match p95 spikes with many branches × heavy asserts.  
+**Why:** Diagnose all branches without K.  
+**How to avoid:** Rank then `limit(K)`; optionally short-circuit dimension collection once enough failures for ranking if needed later — v1 may fully diagnose candidates before cap if branch count is small (scoped draft/endpoint). Prefer: compute distance for all non-winning candidates on scoped endpoint, sort, take top K (scoped lists are naturally small). [VERIFIED: ARCHITECTURE bottleneck note]  
+**Warning signs:** No `@Value("${mock.try-match.near-miss-limit:5}")`.
+
+### Pitfall 4: Panel looks like send / pollutes Call Logs
+**What goes wrong:** Users click near-miss as action; logs show near-miss.  
+**How to avoid:** Secondary List under attribution; no Button primary; CallLogsPage untouched.  
+**Warning signs:** `nearMisses` in `logs.ts` types.
+
+### Pitfall 5: Record / Jackson additive field breaks clients
+**What goes wrong:** Forgetting frontend type → UI ignores field.  
+**How to avoid:** Extend `TryMatchResponse` Java record + `tryMatch.ts` together; compact ctor default `nearMisses` to `List.of()`.  
+**Warning signs:** Backend returns field; Vitest fixtures omit it and tests don’t assert list.
+
+### Pitfall 6: Treating Stage-1 path miss as “no diagnostics”
+**What goes wrong:** Operators on draft path typo see empty near-miss always.  
+**How to avoid:** Still run diagnostics on scoped endpoint branches (D-04); path miss and branch rule failures are independent. Document in plan.  
+**Warning signs:** `if (hit.isEmpty()) return emptyNearMisses`.
+
+## Code Examples
+
+### TryMatchResponse enrichment
+
+```java
+// Source: codebase TryMatchResponse.java — additive field pattern
+public record TryMatchResponse(
+        boolean matched,
+        String scopeUsed,
+        UUID endpointId,
+        String branchId,
+        Integer branchListIndex,
+        String branchName,
+        Boolean defaultBranch,
+        Integer statusCode,
+        AttributionPayload attribution,
+        List<String> warnings,
+        List<NearMissCandidate> nearMisses) {
+
+    public TryMatchResponse {
+        warnings = warnings != null ? List.copyOf(warnings) : List.of();
+        nearMisses = nearMisses != null ? List.copyOf(nearMisses) : List.of();
+    }
+}
+```
+
+### Ranking comparator
+
+```java
+// Source: CONTEXT D-05 + BranchScorer
+Comparator<ScoredNearMiss> byDistanceThenBranchOrder =
+        Comparator.comparingDouble(ScoredNearMiss::distance)
+                .thenComparing(ScoredNearMiss::branch, BranchScorer.BRANCH_ORDER);
+// distance = failedQuery + failedHeader + failedBodyCost
+//          - EPSILON * BranchScorer.specificityScore(branch);
+```
+
+### QueryMatcher.failedRules
+
+```java
+// Source: QueryMatcher.java — reuse matchesRule
+public static List<String> failedRules(
+        List<CompiledQueryRule> rules, Map<String, List<String>> queryParams) {
+    if (rules == null || rules.isEmpty()) {
+        return List.of();
+    }
+    Map<String, List<String>> params = queryParams != null ? queryParams : Map.of();
+    List<String> failed = new ArrayList<>();
+    for (CompiledQueryRule compiled : rules) {
+        if (!matchesRule(compiled, params)) {
+            // human-readable summary aligned with AttributionBuilder style
+            failed.add(summarize(compiled.rule()));
+        }
+    }
+    return List.copyOf(failed);
+}
+```
+
+### Panel render sketch
+
+```tsx
+// Source: existing TryMatchPanel + antd List (no new deps)
+{result.nearMisses && result.nearMisses.length > 0 && (
+  <div data-testid="try-match-near-misses">
+    <Typography.Text strong>接近命中的分支</Typography.Text>
+    <List
+      size="small"
+      dataSource={result.nearMisses}
+      renderItem={(item) => (
+        <List.Item>
+          <Space direction="vertical" size={0}>
+            <span>{item.branchName ?? item.branchId}</span>
+            {/* render failedQuery / failedHeader / failedBody summaries */}
+          </Space>
+        </List.Item>
+      )}
+    />
+  </div>
+)}
+```
 
 ## State of the Art
 
 | Old Approach | Current Approach | When Changed | Impact |
 |--------------|------------------|--------------|--------|
-| Hit/miss attribution only (Phase 18) | + capped nearMisses on evaluate | Phase 21 | Explains runner-ups / almost-hits |
-| WireMock hot-path distance | Panel diagnostic projection | Explicit anti-pattern | Keeps short-circuit winners |
-| MockServer journal + 404 diffs | Panel-only try-match DTO | PROJECT scope | No log pollution |
+| WireMock distance-ranked near misses on match path | Panel-only failed-rule diagnostics after boolean match | v2.3 research | Keeps short-circuit; safe shared server |
+| Opaque try-match miss | Structured `nearMisses[]` + Chinese OR copy | Phase 21 | Operators see almost-hit branches |
+| Log-detail near-miss | Deferred MATCH-F08-LOG | Milestone scope | No Flyway / storage growth |
 
 **Deprecated/outdated:**
-- Embedding WireMock `/__admin/near-misses/*` as product API — inspiration only
-- Client `includeNearMisses` for MVP — deferred; always-on K=5
+- Embedding WireMock/MockServer near-miss APIs into Stage-2 selection — explicitly out of project scope.
 
 ## Assumptions Log
 
 | # | Claim | Section | Risk if Wrong |
 |---|-------|---------|---------------|
-| A1 | ε = `0.001` is appropriate for specificity tie-break | Discretion / Code Examples | Ties may feel arbitrary; tune in review — does not affect winners |
-| A2 | On Stage-1 miss (no path match), `nearMisses` may be empty | Architecture Pattern 3 | Users on wrong path see no near-miss — acceptable for MVP; cross-endpoint distance deferred |
-| A3 | `failedBody` unified structured objects for all body types | Discretion | Slightly richer JSON than string arrays in ARCHITECTURE sketch — still additive |
+| A1 | ε = `0.001` is sufficient tie-break | Discretion | Extremely high specificity could theoretically reorder equal-failure candidates oddly — still BRANCH_ORDER secondary sort mitigates |
+| A2 | Section title「接近命中的分支」 | Discretion | UX wording only — easy rename |
+| A3 | Uniform object shape for all `failedBody` entries | Discretion | Slightly more verbose JSON for CONTAINS/REGEX fails |
+| A4 | On Stage-1 path miss, still diagnose scoped endpoint branches | Architecture Patterns | If product wanted empty-only on path miss, UI shows Q/H/B noise — confirm at plan check if needed |
 
-**If this table is empty:** — not empty; confirm A1–A3 at plan/discuss if needed (CONTEXT already grants discretion).
+**If this table is empty:** — not empty; A1–A4 are discretion defaults for planner.
 
 ## Open Questions
 
-1. **Cross-endpoint near-miss when Stage-1 misses?**
-   - What we know: D-04 scopes to same table; draft/endpoint usually one endpoint.
-   - What's unclear: live scope wrong-path UX.
-   - Recommendation: empty list on Stage-1 miss; do not invent path-distance this phase.
+1. **Live scope multi-endpoint fan-out**
+   - What we know: live scope uses full `routeRegistry.current()`; many endpoints could yield many candidate branches.
+   - What's unclear: Should candidates be limited to Stage-1 path-matched endpoint(s) only when live?
+   - Recommendation: **Yes for live** — only diagnose branches on the Stage-1 selected endpoint when `hit` present; when live Stage-1 miss, either empty nearMisses or diagnose top MatchScorer path-matched candidates (prefer **empty on live Stage-1 miss** to bound CPU). Draft/endpoint scopes always use their single scoped endpoint.
 
-2. **Config property `mock.try-match.near-miss-limit`?**
-   - What we know: ARCHITECTURE suggests default 5; D-04 locks K=5.
-   - What's unclear: whether to hardcode vs `@Value`.
-   - Recommendation: `@Value("${mock.try-match.near-miss-limit:5}")` with default 5 — zero new deps; easy ops tweak without client flag.
+2. **Expose `distance` in UI?**
+   - What we know: D-08 includes `distance` in JSON.
+   - What's unclear: Show numeric distance to operators?
+   - Recommendation: **Hide number in UI**; use for sort only; show failure summaries (avoids “score” confusion).
 
 ## Environment Availability
 
 | Dependency | Required By | Available | Version | Fallback |
 |------------|------------|-----------|---------|----------|
-| JDK 21 | surefire/compile | ✓ installed (`E:\Home\vasin.GENSOKYO\sdk\zulu-jdk21.0.9`); ✗ default PATH = 8 | 21.0.9 | Set `JAVA_HOME` / toolchains before `mvn` |
-| Maven 3.9+ | tests | ✓ | 3.9.3 | — |
-| Node 20.19+ / 22.12+ | Vitest | ✓ | v24.5.0 | — |
-| Docker/Testcontainers | optional IT | not required for core near-miss unit path | — | Prefer surefire unit/service; MockMvc on H2 admin if needed |
-| New npm/Maven pkgs | — | N/A | — | Forbidden (D-10) |
+| JDK 21 (Maven toolchain) | Compile/test | ✓ | zulu-jdk21.0.9 via `~/.m2/toolchains.xml` | — |
+| Default `JAVA_HOME` | Shell `java` | ✗ (points to JDK 8) | 1.8.0_472 | Always invoke Maven (toolchains) / set JAVA_HOME to 21 for ad-hoc `java` |
+| Maven | Backend tests | ✓ | 3.9.3 | — |
+| Node.js | Vitest | ✓ | v24.5.0 | — |
+| npm / Vitest | Panel tests | ✓ | vitest ^4.1.9 | — |
+| New external services | — | N/A | — | Code-only phase |
 
 **Missing dependencies with no fallback:**
-- none for product code; agent hosts must use JDK 21 for verify (document in plans like Phase 20).
+- None for phase execution **if** tests run via `mvn` (toolchain) + `npm test`.
 
 **Missing dependencies with fallback:**
-- Default PATH Java 8 → use explicit `JAVA_HOME=…\zulu-jdk21.0.9`.
+- Shell `java` on PATH is JDK 8 — do not use for compiling this project; use Maven toolchain.
 
-Step 2.6: external tools are toolchain only (no new services).
+Step 2.6 note: Phase is application-code only; no Docker/Postgres required for unit/Vitest path.
 
 ## Validation Architecture
-
-> `workflow.nyquist_validation`: **true** in `.planning/config.json` — section required.
 
 ### Test Framework
 
 | Property | Value |
 |----------|-------|
-| Framework | JUnit Jupiter 6 via `spring-boot-starter-test` (BOM); Vitest ^4.1.9 + RTL |
-| Config file | `pom.xml` (surefire `*Test`, failsafe `*IT`); `mock-board-ui/vitest.config.ts` |
-| Quick run command | `mvn -q "-Dtest=NearMissDiagnosticsTest,BodyMatcherDiagnoseTest,TryMatchServiceTest,BranchSelectorTest" test` (JDK 21) |
-| Full suite command | `mvn -q "-Dtest=NearMissDiagnosticsTest,BodyMatcher*,QueryMatcher*,HeaderMatcher*,BranchSelectorTest,TryMatch*" test` + `npm test --prefix mock-board-ui -- TryMatchPanel` |
+| Framework | JUnit Jupiter 6 (via `spring-boot-starter-test`) + Vitest ^4.1.9 + RTL |
+| Config file | `pom.xml` (surefire/failsafe); `mock-board-ui/vitest` via `package.json` `"test": "vitest run"` |
+| Quick run command | `mvn -Dtest=NearMissDiagnosticsTest,BodyMatcherTest,QueryMatcherTest,HeaderMatcherTest,TryMatchServiceTest,BranchSelectorTest test` / `npm test -- TryMatchPanel.test.tsx` (cwd `mock-board-ui`) |
+| Full suite command | `mvn -Dfrontend.skip=true test` + `npm test` in `mock-board-ui` |
 
 ### Phase Requirements → Test Map
 
 | Req ID | Behavior | Test Type | Automated Command | File Exists? |
-|--------|----------|-----------|-------------------|--------------|
-| NEAR-01 | K=5 cap + distance sort (failed counts − ε specificity, then BRANCH_ORDER) | unit | `mvn -q "-Dtest=NearMissDiagnosticsTest" test` | ❌ Wave 0 |
-| NEAR-01 | Evaluate hit+miss both return `nearMisses` (possibly empty) | service | `mvn -q "-Dtest=TryMatchServiceTest" test` | ✅ extend existing |
-| NEAR-02 | Best OR-group failures + 组内且/组间或 in DTO/copy fields | unit | `mvn -q "-Dtest=BodyMatcherDiagnoseTest" test` | ❌ Wave 0 |
-| NEAR-02 | Panel renders Chinese summaries / list when length>0 | Vitest | `npm test --prefix mock-board-ui -- TryMatchPanel` | ✅ extend `TryMatchPanel.test.tsx` |
-| NEAR-03 | Evaluate does not write logs / touch dispatch | service | `TryMatchServiceTest` (no RequestLogWriter beans — already) + assert nearMisses present | ✅ extend |
-| NEAR-03 | CallLogsPage does not render near-miss | Vitest / grep gate | Prefer no CallLogsPage edits; optional assert absence | ✅ no change expected |
-| NEAR-04 | `BranchSelector` goldens unchanged | unit | `mvn -q "-Dtest=BranchSelectorTest" test` | ✅ must stay green unmodified semantics |
-| NEAR-04 | Mutate one failing assert → pass ⇒ boolean winner = former near-miss | unit | `NearMissDiagnosticsTest` golden | ❌ Wave 0 |
+|--------|----------|-----------|-------------------|-------------|
+| NEAR-01 | K=5 cap + ranking order (failed rules − ε spec, then BRANCH_ORDER) | unit | `mvn -Dtest=NearMissDiagnosticsTest test` | ❌ Wave 0 |
+| NEAR-01 | Evaluate hit+miss returns `nearMisses` ≤ K | unit | `mvn -Dtest=TryMatchServiceTest test` | ⚠️ extend existing |
+| NEAR-02 | JSON_ASSERT diagnose best OR group; Chinese 组内且/组间或 in DTO/summary | unit | `mvn -Dtest=BodyMatcherTest,NearMissDiagnosticsTest test` | ⚠️ extend + new |
+| NEAR-02 | Panel renders near-miss list + Chinese copy | component | `npm test -- TryMatchPanel.test.tsx` | ⚠️ extend existing |
+| NEAR-03 | TryMatchService has no RequestLogWriter; response-only field | unit | `mvn -Dtest=TryMatchServiceTest test` | ⚠️ extend (constructor already log-free) |
+| NEAR-03 | CallLogsPage / logs API unchanged (no nearMiss render) | manual/grep gate | ripgrep `nearMiss` under CallLogs — expect none | ❌ checklist |
+| NEAR-04 | BranchSelector winner goldens unchanged | unit | `mvn -Dtest=BranchSelectorTest test` | ✅ exists |
+| NEAR-04 | Mutate one failing assert → pass ⇒ boolean winner becomes that branch | unit | `mvn -Dtest=NearMissDiagnosticsTest,BranchSelectorTest test` | ❌ Wave 0 golden |
+| NEAR-01/02 | API JSON includes `nearMisses` | unit/API | `mvn -Dtest=TryMatchApiTest test` | ⚠️ extend optional |
 
 ### Sampling Rate
 
-- **Per task commit:** scoped surefire for touched classes (`NearMiss*` / `BodyMatcher*` / `TryMatchServiceTest`) under JDK 21
-- **Per wave merge:** quick suite above + `npm test --prefix mock-board-ui -- TryMatchPanel`
-- **Phase gate:** Full mapped suite green before `/gsd-verify-work`; prefer `-Dfrontend.skip=true` on Maven verify if failsafe used (Phase 20 pattern)
+- **Per task commit:** scoped surefire for touched `*Test` + Vitest file if UI touched
+- **Per wave merge:** `mvn -Dfrontend.skip=true test` + `npm test` in `mock-board-ui`
+- **Phase gate:** Full backend unit suite green + TryMatchPanel Vitest green before `/gsd-verify-work`
 
 ### Wave 0 Gaps
 
-- [ ] `src/test/java/com/mockboard/engine/matching/NearMissDiagnosticsTest.java` — K-cap, ranking, Stage-1 miss/hit, golden mutate-assert (NEAR-01/04)
-- [ ] `src/test/java/com/mockboard/engine/matching/BodyMatcherDiagnoseTest.java` (or nested in `BodyMatcherTest`) — diagnose/boolean parity + OR best-group (NEAR-02)
-- [ ] Extend `TryMatchServiceTest` — `nearMisses` on hit/miss; still no log writer
-- [ ] Extend `TryMatchPanel.test.tsx` — list visible with fixture nearMisses; hidden when `[]`; copy includes 组间或/组内且 when provided
-- [ ] Optional: `TryMatchApiTest` JSON shape for `nearMisses` — nice-to-have Wave 1+
-- [ ] Framework install: none — reuse existing JUnit/Vitest
+- [ ] `src/test/java/com/mockboard/engine/matching/NearMissDiagnosticsTest.java` — K-cap, ranking, live/draft scope rules, winner exclusion
+- [ ] Extend `BodyMatcherTest` — `diagnoseJsonAssert` parity with `matches` (flat + assertGroups best-group)
+- [ ] Extend `QueryMatcherTest` / `HeaderMatcherTest` — `failedRules` vs `matches` parity
+- [ ] Extend `TryMatchServiceTest` — `nearMisses` on hit & miss; empty when no candidates; size ≤ 5
+- [ ] Extend `TryMatchPanel.test.tsx` — list when `nearMisses.length > 0`; omit when empty; Chinese section title / 组间或 copy presence
+- [ ] Extend `tryMatch.ts` types + fixtures in tests
+- [ ] Framework install: none
+
+*(Existing infrastructure covers runners; Wave 0 is new/extended test files, not framework bootstrap.)*
 
 ## Security Domain
-
-> `security_enforcement`: **true** (ASVS level 1).
 
 ### Applicable ASVS Categories
 
 | ASVS Category | Applies | Standard Control |
-|---------------|---------|------------------|
-| V2 Authentication | no | Team-trust admin plane unchanged |
+|---------------|---------|-----------------|
+| V2 Authentication | no | Admin API assumed existing trust model (unchanged) |
 | V3 Session Management | no | — |
-| V4 Access Control | no* | Same admin API authz as try-match (*no new public surface) |
-| V5 Input Validation | yes | Existing sample body max-bytes; K-cap bounds CPU; ProblemDetail on invalid scope/sample |
+| V4 Access Control | no* | Near-miss only on admin try-match; not exposed on mock port (*same as Phase 18 evaluate) |
+| V5 Input Validation | yes | Existing `TryMatchRequest` validation + body max bytes; diagnose must not throw uncontrolled on bad JSON (catch → fail detail / warning) |
 | V6 Cryptography | no | — |
 
-### Known Threat Patterns for try-match diagnose
+### Known Threat Patterns for try-match diagnostics
 
 | Pattern | STRIDE | Standard Mitigation |
 |---------|--------|---------------------|
-| Admin CPU DoS via huge branch lists / assert storms | Denial of Service | K=5; Stage-1 single endpoint; body byte cap; explicit Run only |
-| Accidental secret amplification into logs | Information Disclosure | Do **not** persist nearMisses; panel response only (same trust as sample paste) |
-| SSRF / mock-plane abuse via near-miss | — | N/A this phase (no live send; Phase 22) |
-| Semantic confusion (fix wrong branch in prod) | Tampering (indirect) | Diagnostics never alter winners; document distance ≠ engine score |
+| CPU DoS via huge branch × assert diagnose | Denial of Service | K=5 cap; scoped tables; existing body max bytes |
+| Leak secrets via failedBody.actual | Information Disclosure | Evaluate sample is operator-supplied; **do not persist** near-miss; never write to `request_log` |
+| Inject near-miss into mock 404 (info leak / coupling) | Information Disclosure | Never call diagnostics from `MockDispatchFilter` (NEAR-03) |
+| Semantic sabotage via alternate scorer | Tampering (config trust) | Winner path unchanged; diagnostic-only distance |
+
+`security_enforcement: true` in `.planning/config.json` — controls above are mandatory for the plan.
 
 ## Sources
 
 ### Primary (HIGH confidence)
-- `.planning/phases/21-panel-near-miss/21-CONTEXT.md` — D-01..D-11 locks
-- `.planning/REQUIREMENTS.md` — NEAR-01..04; deferred MATCH-F08-LOG / NEAR-F01
-- `.planning/ROADMAP.md` — Phase 21 success criteria
-- `.planning/research/{SUMMARY,ARCHITECTURE,FEATURES,PITFALLS,STACK}.md` — Pattern 2, pitfalls 3/4/8/12
-- In-repo: `TryMatchService.java`, `TryMatchResponse.java`, `BranchSelector.java`, `BodyMatcher.java`, `QueryMatcher.java`, `HeaderMatcher.java`, `BranchScorer.java`, `RoutingTable.java`, `TryMatchPanel.tsx`, `tryMatch.ts`, `AttributionBuilder.java`
-- `.cursor/rules/automated-testing.mdc`
-- `.planning/config.json` — nyquist_validation + security_enforcement
+- `.planning/phases/21-panel-near-miss/21-CONTEXT.md` — locked D-01..D-11
+- `.planning/research/ARCHITECTURE.md` — Pattern 2 ranking, JSON sketch, K=5
+- `.planning/research/PITFALLS.md` — Pitfalls 3, 4, 8, 12 (distance fork, budget, panel-only, React copy)
+- `.planning/research/SUMMARY.md` — Phase 21 deliverables
+- Codebase: `TryMatchService`, `TryMatchResponse`, `BranchSelector`, `BranchScorer`, `BodyMatcher`, `QueryMatcher`, `HeaderMatcher`, `TryMatchPanel`, `tryMatch.ts`
+- `~/.m2/toolchains.xml` — JDK 21 home for Maven
 
 ### Secondary (MEDIUM confidence)
-- MockServer troubleshooting / `debugMismatch` field diffs — [CITED: mock-server.com/mock_server/troubleshooting_matching.html]
-- WireMock early-exit / distance cost — [CITED: github.com/wiremock/wiremock/issues/1817]
+- [wiremock.org/docs/verifying/](https://wiremock.org/docs/verifying/) — Near misses + distance concept (contrast only)
+- [github.com/wiremock/wiremock/issues/1817](https://github.com/wiremock/wiremock/issues/1817) — early-exit vs near-miss evaluation cost
 
 ### Tertiary (LOW confidence)
-- Exact ε numeric value — discretion [ASSUMED]
-- Whether ops wants configurable K beyond default 5 — optional `@Value`
+- ε numeric default and exact Chinese microcopy — discretion (Assumptions A1–A2)
 
 ## Metadata
 
 **Confidence breakdown:**
-- Standard stack: HIGH — zero-new-deps + in-repo seams verified
-- Architecture: HIGH — Pattern 2 + Stage-1 gap verified in `RoutingTable`
-- Pitfalls: HIGH — milestone PITFALLS + WireMock contrast cited
+- Standard stack: HIGH — zero new deps; versions from repo manifests
+- Architecture: HIGH — locked CONTEXT + Pattern 2 + verified seams
+- Pitfalls: HIGH — project PITFALLS + WireMock issue corroboration
 
 **Research date:** 2026-08-05  
-**Valid until:** 2026-09-04 (30 days — stable domain; no new deps)
+**Valid until:** 2026-09-04 (30 days — stable internal feature; no fast-moving deps)
+
+**Graph:** `.planning/graphs/graph.json` absent — no graphify context.
+
+**Commit:** Skipped per orchestrator instruction (do not git commit).
