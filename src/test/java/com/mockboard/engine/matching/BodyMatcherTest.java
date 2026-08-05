@@ -6,10 +6,10 @@ import com.jayway.jsonpath.spi.json.Jackson3JsonProvider;
 import com.jayway.jsonpath.spi.json.JsonProvider;
 import com.jayway.jsonpath.spi.mapper.Jackson3MappingProvider;
 import com.jayway.jsonpath.spi.mapper.MappingProvider;
+import com.mockboard.admin.dto.FailedAssertDetail;
 import com.mockboard.dispatch.RequestBodyReader;
 import com.mockboard.domain.MockConfig;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.ObjectMapper;
 
@@ -286,30 +286,66 @@ class BodyMatcherTest {
         assertThat(matchAssert("{\"a\":{}}", exists("$.a"))).isTrue();
     }
 
-    // --- Phase 21 Wave 0 — diagnoseJsonAssert parity (D-06/D-07); enable in 21-02 ---
+    // --- Phase 21 Wave 1 — diagnoseJsonAssert parity (D-06/D-07) ---
 
     @Test
-    @Disabled("Phase 21 Wave 1 — enable when BodyMatcher.diagnoseJsonAssert lands (21-02)")
     void diagnoseJsonAssert_flatAsserts_parityWithMatches() {
-        // 21-02: diagnoseJsonAssert on flat asserts returns FailedAssertDetail for each failing
-        // row (groupIndex=0); matches() false ⇔ diagnose non-empty; matches() true ⇔ empty.
-        assertThat("diagnoseJsonAssert").as("D-06 flat parity stub").isNotBlank();
+        var passRule = assertRule(eq("$.id", "\"u1\""), empty("$.items"));
+        var passSnap = snapshot("{\"id\":\"u1\",\"items\":[]}", "application/json");
+        assertThat(BodyMatcher.matches(passRule, passSnap, MAPPER)).isTrue();
+        assertThat(BodyMatcher.diagnoseJsonAssert(passRule, passSnap, MAPPER)).isEmpty();
+
+        var failRule = assertRule(eq("$.id", "\"u1\""), empty("$.items"));
+        var failSnap = snapshot("{\"id\":\"u2\",\"items\":[1]}", "application/json");
+        assertThat(BodyMatcher.matches(failRule, failSnap, MAPPER)).isFalse();
+        List<FailedAssertDetail> details = BodyMatcher.diagnoseJsonAssert(failRule, failSnap, MAPPER);
+        assertThat(details).hasSize(2);
+        assertThat(details).allSatisfy(d -> assertThat(d.groupIndex()).isZero());
+        assertThat(details).extracting(FailedAssertDetail::path).containsExactlyInAnyOrder("$.id", "$.items");
+        assertThat(details).extracting(FailedAssertDetail::op).contains("EQ", "EMPTY");
+        assertThat(details).allSatisfy(d -> assertThat(d.summary()).isNotBlank());
     }
 
     @Test
-    @Disabled("Phase 21 Wave 1 — enable when BodyMatcher.diagnoseJsonAssert lands (21-02)")
     void diagnoseJsonAssert_assertGroups_reportsBestGroupFewestFailures() {
-        // 21-02: assertGroups pick group with fewest failures; return those FailedAssertDetail
-        // with groupIndex; body cost for distance uses that count (D-05/D-06).
-        assertThat("best OR group").as("D-06 assertGroups best-group stub").isNotBlank();
+        // Group 0 fails both asserts; group 1 fails only one → best is group 1
+        var rule = assertGroupsRule(
+                List.of(eq("$.a", "\"1\""), eq("$.b", "\"2\"")),
+                List.of(eq("$.c", "\"hit\""), exists("$.ok")));
+        var snap = snapshot("{\"a\":\"x\",\"b\":\"y\",\"c\":\"miss\",\"ok\":1}", "application/json");
+        assertThat(BodyMatcher.matches(rule, snap, MAPPER)).isFalse();
+
+        List<FailedAssertDetail> details = BodyMatcher.diagnoseJsonAssert(rule, snap, MAPPER);
+        assertThat(details).hasSize(1);
+        assertThat(details.getFirst().groupIndex()).isEqualTo(1);
+        assertThat(details.getFirst().path()).isEqualTo("$.c");
+
+        // Fully matching group → empty diagnose, matches true
+        var winSnap = snapshot("{\"c\":\"hit\",\"ok\":1}", "application/json");
+        assertThat(BodyMatcher.matches(rule, winSnap, MAPPER)).isTrue();
+        assertThat(BodyMatcher.diagnoseJsonAssert(rule, winSnap, MAPPER)).isEmpty();
     }
 
     @Test
-    @Disabled("Phase 21 Wave 1 — enable when BodyMatcher.diagnoseJsonAssert lands (21-02)")
     void diagnoseJsonAssert_orGroupSummariesIncludeChineseZuNeiAndZuJianVocabulary() {
-        // 21-02 / D-07: server summary includes 组内且 / 组间或 (e.g. 组间或：最接近的一组仍失败（组内且）)
-        assertThat("组间或").as("D-07 OR vocabulary").contains("组间");
-        assertThat("组内且").as("D-07 AND-in-group vocabulary").contains("组内");
+        var rule = assertGroupsRule(
+                List.of(eq("$.a", "\"1\""), eq("$.b", "\"2\"")),
+                List.of(eq("$.c", "\"hit\"")));
+        var snap = snapshot("{\"a\":\"x\",\"b\":\"y\",\"c\":\"miss\"}", "application/json");
+        List<FailedAssertDetail> details = BodyMatcher.diagnoseJsonAssert(rule, snap, MAPPER);
+        assertThat(details).isNotEmpty();
+        String joined = details.stream().map(FailedAssertDetail::summary).reduce("", String::concat);
+        assertThat(joined).as("D-07 OR vocabulary").contains("组间或");
+        assertThat(joined).as("D-07 AND-in-group vocabulary").contains("组内且");
+    }
+
+    @Test
+    void diagnoseJsonAssert_nonJsonBodyReturnsEmptyWithoutThrowing() {
+        var rule = assertRule(exists("$.a"));
+        var snap = snapshot("not-json", "text/plain");
+        assertThat(BodyMatcher.matches(rule, snap, MAPPER)).isFalse();
+        assertThatCode(() -> BodyMatcher.diagnoseJsonAssert(rule, snap, MAPPER)).doesNotThrowAnyException();
+        assertThat(BodyMatcher.diagnoseJsonAssert(rule, snap, MAPPER)).isEmpty();
     }
 
     private static boolean matchAssert(String body, MockConfig.BodyAssert... asserts) {

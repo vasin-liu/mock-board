@@ -3,6 +3,7 @@ package com.mockboard.engine.matching;
 import com.jayway.jsonpath.JsonPath;
 import com.jayway.jsonpath.JsonPathException;
 import com.jayway.jsonpath.PathNotFoundException;
+import com.mockboard.admin.dto.FailedAssertDetail;
 import com.mockboard.dispatch.RequestBodyReader.BodySnapshot;
 import com.mockboard.domain.MockConfig;
 import tools.jackson.core.JacksonException;
@@ -49,6 +50,15 @@ public final class BodyMatcher {
             case CONTAINS -> snapshot.decodedText().contains(rule.value());
             case REGEX -> matchesRegex(snapshot.decodedText(), rule.value(), compiledRegex);
         };
+    }
+
+    /**
+     * Diagnose JSON_ASSERT failures using the same {@link #evalOne} as {@link #jsonAssert}
+     * (D-06). Returns empty when the body matches or cannot be diagnosed without throwing.
+     */
+    public static List<FailedAssertDetail> diagnoseJsonAssert(
+            MockConfig.BodyRule rule, BodySnapshot snapshot, ObjectMapper objectMapper) {
+        throw new UnsupportedOperationException("diagnoseJsonAssert not implemented");
     }
 
     private static boolean matchesNullSnapshot(MockConfig.BodyRule rule) {
