@@ -204,6 +204,36 @@ describe('EndpointDrawer', () => {
       expect(drawer.getByTestId('try-match-log-seed')).toBeInTheDocument()
       expect(drawer.getByRole('button', { name: /从最近调用日志填充/ })).toBeInTheDocument()
     })
+
+    it('passes formDirty — dirty form disables live CTA; create-mode omits endpointId (D-05/D-04)', async () => {
+      const user = userEvent.setup()
+      const { unmount } = renderDrawer({ mode: 'edit', initialData: editEndpoint })
+      const drawer = drawerRoot()
+
+      await waitFor(() => {
+        expect(drawer.getByDisplayValue('/items')).toBeInTheDocument()
+      })
+
+      await openStudioTab(user, drawer, '试匹配')
+      expect(drawer.getByTestId('try-match-live')).toBeEnabled()
+      expect(drawer.getByTestId('try-match-run')).toBeEnabled()
+
+      const identity = drawer.getByTestId('endpoint-identity-strip')
+      const pathInput = within(identity).getByDisplayValue('/items')
+      fireEvent.change(pathInput, { target: { value: '/items-dirty' } })
+
+      await waitFor(() => {
+        expect(drawer.getByTestId('try-match-live')).toBeDisabled()
+      })
+      expect(drawer.getByTestId('try-match-run')).toBeEnabled()
+      unmount()
+
+      renderDrawer({ mode: 'create' })
+      const createDrawer = drawerRoot()
+      await openStudioTab(user, createDrawer, '试匹配')
+      expect(createDrawer.queryByTestId('try-match-log-seed')).not.toBeInTheDocument()
+      expect(createDrawer.getByTestId('try-match-live')).toBeDisabled()
+    })
   })
 
   it('shows edit mode title', () => {

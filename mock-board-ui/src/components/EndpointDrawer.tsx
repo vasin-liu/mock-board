@@ -391,8 +391,10 @@ export function EndpointDrawer({
   )
 
   const formDirtyRef = useRef(false)
+  const [formDirty, setFormDirtyState] = useState(false)
   const setFormDirty = (dirty: boolean) => {
     formDirtyRef.current = dirty
+    setFormDirtyState(dirty)
   }
   const [responsesState, setResponsesState] = useState<BranchFormValues[]>(() =>
     createInitialValues().responses,
@@ -1466,6 +1468,7 @@ export function EndpointDrawer({
                           getDraftConfig={getDraftConfig}
                           endpointId={mode === 'edit' ? initialData?.id : undefined}
                           isDraftPreferred
+                          formDirty={formDirty}
                           defaultMethod={watchedMethod ?? initialData?.method}
                           defaultPath={watchedPath ?? initialData?.path}
                         />
