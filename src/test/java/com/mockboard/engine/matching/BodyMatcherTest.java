@@ -9,6 +9,7 @@ import com.jayway.jsonpath.spi.mapper.MappingProvider;
 import com.mockboard.dispatch.RequestBodyReader;
 import com.mockboard.domain.MockConfig;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.ObjectMapper;
 
@@ -283,6 +284,32 @@ class BodyMatcherTest {
         assertThat(BodyMatcher.matches(rule, snapshot("{}", "application/json"), MAPPER)).isFalse();
         // Contrast: EXISTS still true for empty object (intentional semantic split)
         assertThat(matchAssert("{\"a\":{}}", exists("$.a"))).isTrue();
+    }
+
+    // --- Phase 21 Wave 0 — diagnoseJsonAssert parity (D-06/D-07); enable in 21-02 ---
+
+    @Test
+    @Disabled("Phase 21 Wave 1 — enable when BodyMatcher.diagnoseJsonAssert lands (21-02)")
+    void diagnoseJsonAssert_flatAsserts_parityWithMatches() {
+        // 21-02: diagnoseJsonAssert on flat asserts returns FailedAssertDetail for each failing
+        // row (groupIndex=0); matches() false ⇔ diagnose non-empty; matches() true ⇔ empty.
+        assertThat("diagnoseJsonAssert").as("D-06 flat parity stub").isNotBlank();
+    }
+
+    @Test
+    @Disabled("Phase 21 Wave 1 — enable when BodyMatcher.diagnoseJsonAssert lands (21-02)")
+    void diagnoseJsonAssert_assertGroups_reportsBestGroupFewestFailures() {
+        // 21-02: assertGroups pick group with fewest failures; return those FailedAssertDetail
+        // with groupIndex; body cost for distance uses that count (D-05/D-06).
+        assertThat("best OR group").as("D-06 assertGroups best-group stub").isNotBlank();
+    }
+
+    @Test
+    @Disabled("Phase 21 Wave 1 — enable when BodyMatcher.diagnoseJsonAssert lands (21-02)")
+    void diagnoseJsonAssert_orGroupSummariesIncludeChineseZuNeiAndZuJianVocabulary() {
+        // 21-02 / D-07: server summary includes 组内且 / 组间或 (e.g. 组间或：最接近的一组仍失败（组内且）)
+        assertThat("组间或").as("D-07 OR vocabulary").contains("组间");
+        assertThat("组内且").as("D-07 AND-in-group vocabulary").contains("组内");
     }
 
     private static boolean matchAssert(String body, MockConfig.BodyAssert... asserts) {

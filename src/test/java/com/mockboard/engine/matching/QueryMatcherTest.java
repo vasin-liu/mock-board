@@ -1,6 +1,7 @@
 package com.mockboard.engine.matching;
 
 import com.mockboard.domain.MockConfig;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -83,5 +84,15 @@ class QueryMatcherTest {
         var compiled = QueryMatcher.CompiledQueryRule.from(rule);
 
         assertThat(QueryMatcher.matches(List.of(compiled), Map.of("tier", List.of("pro")))).isFalse();
+    }
+
+    // --- Phase 21 Wave 0 — failedRules parity (D-06); enable in 21-01 ---
+
+    @Test
+    @Disabled("Phase 21 Wave 1 — enable when QueryMatcher.failedRules lands (21-01)")
+    void failedRules_parityWithMatches_listsOnlyFailingCompiledRules() {
+        // 21-01: failedRules reuses matchesRule; matches() false ⇔ failedRules non-empty for
+        // that rule set; order stable; empty rules → empty list (D-06).
+        assertThat("failedRules").as("D-06 QueryMatcher.failedRules parity stub").isNotBlank();
     }
 }
