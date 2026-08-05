@@ -2,13 +2,14 @@ package com.mockboard.admin;
 
 import com.mockboard.admin.dto.CreateMockEndpointRequest;
 import com.mockboard.admin.dto.MockEndpointCreateResponse;
+import com.mockboard.admin.dto.TryMatchLiveResponse;
 import com.mockboard.admin.dto.TryMatchRequest;
 import com.mockboard.admin.dto.TryMatchResponse;
 import com.mockboard.domain.MockConfig;
+import com.mockboard.domain.RequestLog;
 import com.mockboard.engine.matching.QueryMatchType;
 import com.mockboard.repository.MockEndpointRepository;
 import com.mockboard.repository.RequestLogRepository;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -47,6 +48,8 @@ class TryMatchApiTest {
         mockPort = findFreePort();
         registry.add("mock.port", () -> mockPort);
         registry.add("mock.matching.request-body-max-bytes", () -> BODY_MAX_BYTES);
+        // Speed async request_log flush for confirmed-live assertions (LIVE-03)
+        registry.add("mock.logs.flush-interval-ms", () -> 50);
         // Isolated mem DB — avoids file-H2 lock when a local server holds data/mockboard.mv.db
         registry.add(
                 "spring.datasource.url",
@@ -69,6 +72,10 @@ class TryMatchApiTest {
 
     private String tryMatchUri() {
         return "http://localhost:" + port + "/api/endpoints/try-match";
+    }
+
+    private String tryMatchLiveUri() {
+        return "http://localhost:" + port + "/api/endpoints/try-match/live";
     }
 
     private String endpointsBase() {
@@ -444,53 +451,341 @@ class TryMatchApiTest {
                 .doesNotContain(winnerId);
     }
 
-    // --- Phase 22 Wave 0 — live send HTTP stubs (D-02/D-03/D-04/D-10/D-13); enable in 22-02 ---
+    // --- Phase 22 confirmed live send (D-02/D-03/D-04/D-10/D-13) ---
 
     @Test
-    @Disabled("Phase 22 Wave 0 — enable when POST /try-match/live lands (22-02)")
     void live_confirmMissingOrFalse_returns400ProblemDetail() {
-        // D-02 / LIVE-02: confirm missing or false → 400 ProblemDetail
-        // Prefer DynamicPropertySource mock.logs.flush-interval-ms=50 when enabled.
-        assertThat(400).as("D-02 confirm gate → 400").isEqualTo(400);
-        assertThat("ProblemDetail").as("D-02 ProblemDetail body").isNotBlank();
+        Map<String, Object> missingConfirm = new HashMap<>();
+        missingConfirm.put(
+                "sample", Map.of("method", "GET", "path", "/live-confirm-" + UUID.randomUUID()));
+
+        ResponseEntity<String> missing =
+                client.post()
+                        .uri(tryMatchLiveUri())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .accept(MediaType.APPLICATION_PROBLEM_JSON)
+                        .body(missingConfirm)
+                        .exchange(
+                                (req, res) ->
+                                        ResponseEntity.status(res.getStatusCode())
+                                                .contentType(
+                                                        res.getHeaders().getContentType() != null
+                                                                ? res.getHeaders().getContentType()
+                                                                : MediaType.APPLICATION_PROBLEM_JSON)
+                                                .body(new String(res.getBody().readAllBytes())));
+
+        assertThat(missing.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(missing.getBody()).contains("confirm");
+        assertThat(missing.getBody()).contains("真发");
+
+        Map<String, Object> falseConfirm = new HashMap<>();
+        falseConfirm.put("confirm", false);
+        falseConfirm.put(
+                "sample", Map.of("method", "GET", "path", "/live-confirm-false-" + UUID.randomUUID()));
+
+        ResponseEntity<String> falsy =
+                client.post()
+                        .uri(tryMatchLiveUri())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .accept(MediaType.APPLICATION_PROBLEM_JSON)
+                        .body(falseConfirm)
+                        .exchange(
+                                (req, res) ->
+                                        ResponseEntity.status(res.getStatusCode())
+                                                .body(new String(res.getBody().readAllBytes())));
+
+        assertThat(falsy.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(falsy.getBody()).contains("confirm");
+        assertThat(falsy.getBody()).contains("真发");
     }
 
     @Test
-    @Disabled("Phase 22 Wave 0 — enable when POST /try-match/live lands (22-02)")
     void live_draftPayloadOrScopeDraft_returns400ProblemDetail() {
-        // D-04 / LIVE-02: draft payload and/or scope=draft → 400 ProblemDetail (mandatory)
-        assertThat(400).as("D-04 draft/scope reject → 400").isEqualTo(400);
-        assertThat("draft").as("D-04 saved registry only").isEqualTo("draft");
+        Map<String, Object> withDraft = new HashMap<>();
+        withDraft.put("confirm", true);
+        withDraft.put("sample", Map.of("method", "GET", "path", "/live-draft-" + UUID.randomUUID()));
+        withDraft.put("draft", Map.of("method", "GET", "path", "/x", "priority", 5));
+
+        ResponseEntity<String> draftRejected =
+                client.post()
+                        .uri(tryMatchLiveUri())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .accept(MediaType.APPLICATION_PROBLEM_JSON)
+                        .body(withDraft)
+                        .exchange(
+                                (req, res) ->
+                                        ResponseEntity.status(res.getStatusCode())
+                                                .body(new String(res.getBody().readAllBytes())));
+
+        assertThat(draftRejected.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(draftRejected.getBody()).contains("草稿");
+
+        Map<String, Object> withScope = new HashMap<>();
+        withScope.put("confirm", true);
+        withScope.put("scope", "draft");
+        withScope.put("sample", Map.of("method", "GET", "path", "/live-scope-" + UUID.randomUUID()));
+
+        ResponseEntity<String> scopeRejected =
+                client.post()
+                        .uri(tryMatchLiveUri())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .accept(MediaType.APPLICATION_PROBLEM_JSON)
+                        .body(withScope)
+                        .exchange(
+                                (req, res) ->
+                                        ResponseEntity.status(res.getStatusCode())
+                                                .body(new String(res.getBody().readAllBytes())));
+
+        assertThat(scopeRejected.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(scopeRejected.getBody()).contains("草稿");
     }
 
     @Test
-    @Disabled("Phase 22 Wave 0 — enable when POST /try-match/live lands (22-02)")
-    void confirmedLive_writesRequestLogRow() {
-        // LIVE-03: confirm:true live → request_log row (poll async writer; flush-interval-ms=50)
-        assertThat("request_log").as("LIVE-03 live writes call log").isNotBlank();
+    void confirmedLive_writesRequestLogRow() throws InterruptedException {
+        String path = "/live-log-" + UUID.randomUUID();
+        String branchId = "live-" + UUID.randomUUID();
+        MockConfig config =
+                new MockConfig(
+                        "live-log",
+                        List.of(branch(branchId, "main", true, null, "{\"live\":true}")),
+                        null,
+                        null,
+                        null,
+                        null,
+                        null);
+
+        ResponseEntity<MockEndpointCreateResponse> created =
+                client.post()
+                        .uri(endpointsBase())
+                        .body(new CreateMockEndpointRequest("GET", path, config, 5, true))
+                        .retrieve()
+                        .toEntity(MockEndpointCreateResponse.class);
+        assertThat(created.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        UUID endpointId = created.getBody().endpoint().id();
+
+        try {
+            long before = requestLogRepository.count();
+            Map<String, Object> liveBody = new HashMap<>();
+            liveBody.put("confirm", true);
+            liveBody.put("sample", Map.of("method", "GET", "path", path));
+            liveBody.put("timeoutMs", 5000);
+
+            ResponseEntity<TryMatchLiveResponse> live =
+                    client.post()
+                            .uri(tryMatchLiveUri())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .body(liveBody)
+                            .retrieve()
+                            .toEntity(TryMatchLiveResponse.class);
+
+            assertThat(live.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(live.getBody()).isNotNull();
+            assertThat(live.getBody().status()).isEqualTo(200);
+            assertThat(live.getBody().bodyPreview()).contains("live");
+
+            RequestLog saved = waitForPersistedLog(path, 2_000);
+            assertThat(requestLogRepository.count()).isGreaterThan(before);
+            assertThat(saved.getBranchId()).isEqualTo(branchId);
+        } finally {
+            endpointRepository.deleteById(endpointId);
+        }
     }
 
     @Test
-    @Disabled("Phase 22 Wave 0 — enable when POST /try-match/live lands (22-02)")
-    void confirmedLive_withDelayOrFaultUnderTimeout_writesLogAndOrSurfacesFaultStatus() {
-        // LIVE-03 optional: cheap delay/fault under timeout → log and/or fault status
-        assertThat("delayOrFault").as("LIVE-03 optional delay/fault under live").isNotBlank();
+    void confirmedLive_withDelayOrFaultUnderTimeout_writesLogAndOrSurfacesFaultStatus()
+            throws InterruptedException {
+        String path = "/live-fault-" + UUID.randomUUID();
+        String branchId = "fault-" + UUID.randomUUID();
+        MockConfig config =
+                new MockConfig(
+                        "live-fault",
+                        List.of(
+                                branchWithDelayAndStatus(
+                                        branchId, "faulty", true, null, "{\"down\":true}", 150, 503)),
+                        null,
+                        null,
+                        null,
+                        null,
+                        null);
+
+        ResponseEntity<MockEndpointCreateResponse> created =
+                client.post()
+                        .uri(endpointsBase())
+                        .body(new CreateMockEndpointRequest("GET", path, config, 5, true))
+                        .retrieve()
+                        .toEntity(MockEndpointCreateResponse.class);
+        assertThat(created.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        UUID endpointId = created.getBody().endpoint().id();
+
+        try {
+            Map<String, Object> liveBody = new HashMap<>();
+            liveBody.put("confirm", true);
+            liveBody.put("sample", Map.of("method", "GET", "path", path));
+            liveBody.put("timeoutMs", 5000);
+
+            ResponseEntity<TryMatchLiveResponse> live =
+                    client.post()
+                            .uri(tryMatchLiveUri())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .body(liveBody)
+                            .retrieve()
+                            .toEntity(TryMatchLiveResponse.class);
+
+            assertThat(live.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(live.getBody()).isNotNull();
+            assertThat(live.getBody().status()).as("LIVE-03 fault status echoed").isEqualTo(503);
+            assertThat(live.getBody().bodyPreview()).contains("down");
+
+            RequestLog saved = waitForPersistedLog(path, 2_000);
+            assertThat(saved.getBranchId()).isEqualTo(branchId);
+            assertThat(saved.getStatusCode()).isEqualTo(503);
+        } finally {
+            endpointRepository.deleteById(endpointId);
+        }
     }
 
     @Test
-    @Disabled("Phase 22 Wave 0 — enable when POST /try-match/live lands (22-02)")
     void evaluatePost_stillLeavesRequestLogCountUnchanged() {
-        // LIVE-04 / D-03: evaluate POST still dry — requestLogRepository.count unchanged
-        // Existing tryMatch_doesNotWriteRequestLog remains the green regression; this stub
-        // names the LIVE-04 contract for the live-wave verify matrix.
-        assertThat("evaluate-dry").as("LIVE-04 evaluate never writes request_log").isNotBlank();
+        // LIVE-04 / D-03 named regression alongside tryMatch_doesNotWriteRequestLog
+        String path = "/try-eval-dry-" + UUID.randomUUID();
+        String branchId = "dry-" + UUID.randomUUID();
+        MockConfig config =
+                new MockConfig(
+                        "eval-dry",
+                        List.of(branch(branchId, "main", true, null, "{\"dry\":true}")),
+                        null,
+                        null,
+                        null,
+                        null,
+                        null);
+
+        long before = requestLogRepository.count();
+
+        TryMatchRequest request =
+                new TryMatchRequest(
+                        new TryMatchRequest.Sample("POST", path, null, null, "{}"),
+                        "draft",
+                        new TryMatchRequest.Draft("POST", path, 5, config),
+                        null);
+
+        ResponseEntity<TryMatchResponse> response =
+                client.post()
+                        .uri(tryMatchUri())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(request)
+                        .retrieve()
+                        .toEntity(TryMatchResponse.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().matched()).isTrue();
+        assertThat(requestLogRepository.count())
+                .as("LIVE-04 evaluate never writes request_log")
+                .isEqualTo(before);
     }
 
     @Test
-    @Disabled("Phase 22 Wave 0 — enable when POST /try-match/live lands (22-02)")
-    void afterSave_evaluateBranchId_equalsLiveLogBranchId_equalsMockPortHit() {
-        // D-10 / LIVE-03: after save, evaluate branchId ≡ live-polled log branchId ≡ mock-port hit
-        assertThat("branchId-parity").as("D-10 evaluate ≡ live log ≡ mock.port").isNotBlank();
+    void afterSave_evaluateBranchId_equalsLiveLogBranchId_equalsMockPortHit()
+            throws InterruptedException {
+        String path = "/try-live-parity-" + UUID.randomUUID();
+        String vipId = "vip-" + UUID.randomUUID();
+        String defId = "def-" + UUID.randomUUID();
+        String vipBody = "{\"tier\":\"vip\"}";
+        String defBody = "{\"tier\":\"default\"}";
+        MockConfig config =
+                new MockConfig(
+                        "live-parity",
+                        List.of(
+                                branch(
+                                        vipId,
+                                        "vip",
+                                        false,
+                                        List.of(
+                                                new MockConfig.QueryRule(
+                                                        "tier", QueryMatchType.EXACT, "vip")),
+                                        vipBody),
+                                branch(defId, "default", true, null, defBody)),
+                        null,
+                        null,
+                        null,
+                        null,
+                        null);
+
+        ResponseEntity<MockEndpointCreateResponse> created =
+                client.post()
+                        .uri(endpointsBase())
+                        .body(new CreateMockEndpointRequest("GET", path, config, 5, true))
+                        .retrieve()
+                        .toEntity(MockEndpointCreateResponse.class);
+        assertThat(created.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        UUID endpointId = created.getBody().endpoint().id();
+
+        try {
+            String mockBody =
+                    mockClient()
+                            .get()
+                            .uri(path + "?tier=vip")
+                            .exchange(
+                                    (req, res) -> {
+                                        assertThat(res.getStatusCode().value()).isEqualTo(200);
+                                        return res.bodyTo(String.class);
+                                    });
+            assertThat(mockBody).isEqualTo(vipBody);
+
+            TryMatchRequest evaluateRequest =
+                    new TryMatchRequest(
+                            new TryMatchRequest.Sample(
+                                    "GET", path, Map.of("tier", List.of("vip")), null, null),
+                            "endpoint",
+                            null,
+                            endpointId);
+
+            ResponseEntity<TryMatchResponse> dryRun =
+                    client.post()
+                            .uri(tryMatchUri())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .body(evaluateRequest)
+                            .retrieve()
+                            .toEntity(TryMatchResponse.class);
+
+            assertThat(dryRun.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(dryRun.getBody()).isNotNull();
+            assertThat(dryRun.getBody().branchId()).isEqualTo(vipId);
+
+            Map<String, Object> liveBody = new HashMap<>();
+            liveBody.put("confirm", true);
+            liveBody.put(
+                    "sample",
+                    Map.of(
+                            "method",
+                            "GET",
+                            "path",
+                            path,
+                            "query",
+                            Map.of("tier", List.of("vip"))));
+            liveBody.put("timeoutMs", 5000);
+
+            ResponseEntity<TryMatchLiveResponse> live =
+                    client.post()
+                            .uri(tryMatchLiveUri())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .body(liveBody)
+                            .retrieve()
+                            .toEntity(TryMatchLiveResponse.class);
+
+            assertThat(live.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(live.getBody()).isNotNull();
+            assertThat(live.getBody().status()).isEqualTo(200);
+            assertThat(live.getBody().bodyPreview()).isEqualTo(vipBody);
+
+            RequestLog saved = waitForPersistedLog(path, 2_000);
+            assertThat(saved.getBranchId())
+                    .as("D-10 evaluate ≡ live log ≡ mock.port")
+                    .isEqualTo(vipId)
+                    .isEqualTo(dryRun.getBody().branchId());
+        } finally {
+            endpointRepository.deleteById(endpointId);
+        }
     }
 
     private static MockConfig.ResponseBranch branch(
@@ -499,6 +794,17 @@ class TryMatchApiTest {
             boolean isDefault,
             List<MockConfig.QueryRule> queryRules,
             String body) {
+        return branchWithDelayAndStatus(id, name, isDefault, queryRules, body, null, 200);
+    }
+
+    private static MockConfig.ResponseBranch branchWithDelayAndStatus(
+            String id,
+            String name,
+            boolean isDefault,
+            List<MockConfig.QueryRule> queryRules,
+            String body,
+            Integer delayMs,
+            int statusCode) {
         return new MockConfig.ResponseBranch(
                 id,
                 name,
@@ -508,15 +814,30 @@ class TryMatchApiTest {
                 queryRules,
                 null,
                 null,
-                200,
+                statusCode,
                 "application/json",
                 null,
                 null,
                 body,
-                null,
+                delayMs,
                 null,
                 null,
                 null);
+    }
+
+    private RequestLog waitForPersistedLog(String path, long timeoutMs) throws InterruptedException {
+        long deadline = System.currentTimeMillis() + timeoutMs;
+        while (System.currentTimeMillis() < deadline) {
+            List<RequestLog> rows =
+                    requestLogRepository.findAll().stream()
+                            .filter(log -> path.equals(log.getNormalizedPath()))
+                            .toList();
+            if (!rows.isEmpty()) {
+                return rows.getFirst();
+            }
+            Thread.sleep(50);
+        }
+        throw new AssertionError("No persisted log for path=" + path + " within " + timeoutMs + "ms");
     }
 
     private static int findFreePort() {
