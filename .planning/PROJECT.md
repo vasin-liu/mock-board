@@ -54,16 +54,13 @@ Prior: **v2.1 (2026-07-30)** Matching UX + JSON Body Asserts; **v2.0 (2026-07-29
 - ✓ Matching Studio Drawer IA（匹配/响应/故障/试匹配 Tabs + sticky identity）—— v2.2 (Phase 17)
 - ✓ 试匹配 dry-run（粘贴/日志回放、草稿优先、无 mock 面副作用）—— v2.2 (Phase 18)
 - ✓ JSON_ASSERT OR 组（引擎 OR-of-AND、校验 caps、UI 组内且组间或、归因、IMEX）—— v2.2 (Phase 19)
+- ✓ 调用日志可选 request snapshot，body 截断存储（TRY-F01）—— Validated in Phase 20
+- ✓ 试匹配结果展示 near-miss 分支与失败断言摘要（MATCH-F08，仅面板）—— Validated in Phase 21
+- ✓ 试匹配默认 dry-run；带确认的面板「真发」到本服务 mock 面（MATCH-F06 / LIVE-*）—— Validated in Phase 22: Confirmed Live Send
 
 ### Active
 
 _(none for v2.3 — milestone phases verified; archive via `/gsd-complete-milestone v2.3`)_
-
-### Validated in v2.3
-
-- ✓ 试匹配默认 dry-run；带确认的面板「真发」到本服务 mock 面（MATCH-F06 / LIVE-*）—— Validated in Phase 22: Confirmed Live Send
-- ✓ 试匹配结果展示 near-miss 分支与失败断言摘要（MATCH-F08，仅面板）—— Validated in Phase 21
-- ✓ 调用日志可选 request snapshot，body 截断存储（TRY-F01）—— Validated in Phase 20
 
 ### Out of Scope
 
@@ -146,4 +143,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-08-04 — Milestone v2.3 Matching Debug Depth started*
+*Last updated: 2026-08-05 — Phase 22 verified; v2.3 phases 20–22 complete*
