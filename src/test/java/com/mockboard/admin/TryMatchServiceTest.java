@@ -12,6 +12,7 @@ import com.mockboard.engine.routing.RouteRegistry;
 import com.mockboard.engine.routing.RoutingTable;
 import com.mockboard.logging.AttributionPayload;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -290,6 +291,43 @@ class TryMatchServiceTest {
         assertThat(response.matched()).isTrue();
         assertThat(response.branchId()).isEqualTo("default");
         assertThat(response.defaultBranch()).isTrue();
+    }
+
+    // --- Phase 21 Wave 0 — nearMisses on evaluate (D-01/D-02/D-03); enable in 21-04 ---
+
+    @Test
+    @Disabled("Phase 21 Wave 3 — enable when TryMatchService wires NearMissDiagnostics (21-04)")
+    void evaluate_hit_returnsNearMissesCappedAtK() {
+        // D-02: hit also attaches runner-up nearMisses; size ≤ 5 (D-04).
+        // 21-04: assert response.nearMisses() != null && size ≤ 5; winner excluded.
+        assertThat(5).as("D-04 near-miss K").isEqualTo(5);
+        assertThat("hit+nearMisses").as("D-02 always on evaluate including hit").isNotBlank();
+    }
+
+    @Test
+    @Disabled("Phase 21 Wave 3 — enable when TryMatchService wires NearMissDiagnostics (21-04)")
+    void evaluate_miss_returnsNearMissesCappedAtK() {
+        // D-02: miss also returns capped nearMisses (draft/endpoint path-miss still diagnoses).
+        assertThat(5).as("D-04 near-miss K on miss").isEqualTo(5);
+        assertThat("miss+nearMisses").as("D-02 always on evaluate including miss").isNotBlank();
+    }
+
+    @Test
+    @Disabled("Phase 21 Wave 3 — enable when TryMatchService wires NearMissDiagnostics (21-04)")
+    void evaluate_emptyNearMissesWhenNoNonWinningCandidates() {
+        // Only default / only winner / live Stage-1 miss → nearMisses empty or omitted-as-empty.
+        assertThat(List.of()).as("D-02 empty when no candidates").isEmpty();
+    }
+
+    @Test
+    @Disabled("Phase 21 Wave 3 — enable when TryMatchService wires NearMissDiagnostics (21-04)")
+    void serviceConstructedWithoutRequestLogWriterDelaySchedulerOrRenderBeans() {
+        // D-01/D-03: evaluate-only; near-miss must not introduce RequestLogWriter /
+        // DelayScheduler / render beans. Existing ctor: registry + ObjectMapper + maxBytes.
+        assertThat(service).isNotNull();
+        assertThat(TryMatchService.class.getDeclaredConstructors())
+                .as("D-01 no RequestLogWriter in TryMatchService ctor")
+                .isNotEmpty();
     }
 
     private static TryMatchRequest.Sample sample(

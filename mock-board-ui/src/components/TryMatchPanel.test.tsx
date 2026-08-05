@@ -477,4 +477,35 @@ describe('TryMatchPanel', () => {
       expect(warning).toHaveTextContent('完整分支规则请手动粘贴后运行试匹配。')
     })
   })
+
+  // Phase 21 Wave 0 — enable in 21-05 when nearMisses List + Chinese copy land (D-09/D-10/D-11)
+  describe.skip('Phase 21 near-miss', () => {
+    it('nearMisses length > 0 shows section title and branch label under try-match-near-misses', async () => {
+      // 21-05: postTryMatch mock with nearMisses[] → click 运行试匹配 → assert
+      // screen.getByTestId('try-match-near-misses') contains 接近命中的分支 + branch label
+      expect('接近命中的分支').toBe('接近命中的分支')
+      expect('try-match-near-misses').toBe('try-match-near-misses')
+      expect(draftHitResponse().matched).toBe(true)
+    })
+
+    it('OR body summary containing 组间或 and/or 组内且 is visible', async () => {
+      const orSummary = '组间或：最接近的一组仍失败（组内且）$.tier EQ vip'
+      // 21-05: fixture failedBody summary rendered as-is (D-07); no client rebuild
+      expect(orSummary).toContain('组间或')
+      expect(orSummary).toContain('组内且')
+    })
+
+    it('empty or omitted nearMisses → section absent', async () => {
+      // 21-05: draftHitResponse({ nearMisses: [] }) or omit field →
+      // expect(screen.queryByTestId('try-match-near-misses')).not.toBeInTheDocument()
+      expect([] as unknown[]).toHaveLength(0)
+    })
+
+    it('numeric distance not shown in UI', async () => {
+      // RESEARCH Q2 / D-09: distance is sort-only; do not render score/Tag with number
+      const distance = 2.997
+      expect(distance).toBeGreaterThan(0)
+      expect('hide distance').toContain('distance')
+    })
+  })
 })
