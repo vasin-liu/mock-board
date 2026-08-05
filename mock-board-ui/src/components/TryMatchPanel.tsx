@@ -14,7 +14,7 @@ import {
   Tooltip,
   Typography,
 } from 'antd'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   getLog,
   listLogs,
@@ -341,6 +341,7 @@ export function TryMatchPanel({
   )
   const [loading, setLoading] = useState(false)
   const [liveLoading, setLiveLoading] = useState(false)
+  const liveInFlightRef = useRef(false)
   const [liveModalOpen, setLiveModalOpen] = useState(false)
   const [seedLoading, setSeedLoading] = useState(false)
   const [seedWarningVisible, setSeedWarningVisible] = useState(false)
@@ -477,10 +478,11 @@ export function TryMatchPanel({
   }
 
   async function handleLiveConfirm() {
-    if (liveLoading) return
+    if (liveInFlightRef.current || liveLoading) return
     const sample = buildSampleFromForm()
     if (!sample) return
 
+    liveInFlightRef.current = true
     setLiveLoading(true)
     setLiveError(null)
     try {
@@ -496,6 +498,7 @@ export function TryMatchPanel({
       setLiveResult(null)
       setLiveModalOpen(false)
     } finally {
+      liveInFlightRef.current = false
       setLiveLoading(false)
     }
   }
@@ -624,7 +627,9 @@ export function TryMatchPanel({
           运行试匹配
         </Button>
         {liveGateReason ? (
-          <Tooltip title={liveGateReason}>{liveButton}</Tooltip>
+          <Tooltip title={liveGateReason}>
+            <span>{liveButton}</span>
+          </Tooltip>
         ) : (
           liveButton
         )}
