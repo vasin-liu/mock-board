@@ -25,8 +25,8 @@ Requirements for Matching Debug Depth. Each maps to roadmap phases 20–22.
 
 - [ ] **LIVE-01**: Try Match remains evaluate-only by default; live send requires an explicit secondary confirmation that lists side effects (logs, faults/delays, scripts)
 - [ ] **LIVE-02**: Live send is rejected unless the server receives an explicit confirm flag; unsaved/dirty draft forms disable live send (live uses saved registry only; evaluate stays draft-first)
-- [ ] **LIVE-03**: Confirmed live send hits the local mock plane (loopback), writes call logs, and can trigger configured faults — result can be correlated with the evaluate branch id for parity checks
-- [ ] **LIVE-04**: Evaluate-only path continues to produce zero mock-plane traffic and zero new call-log writes (Phase 18 contract preserved)
+- [x] **LIVE-03**: Confirmed live send hits the local mock plane (loopback), writes call logs, and can trigger configured faults — result can be correlated with the evaluate branch id for parity checks
+- [x] **LIVE-04**: Evaluate-only path continues to produce zero mock-plane traffic and zero new call-log writes (Phase 18 contract preserved)
 
 ## Future Requirements
 
@@ -79,8 +79,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | NEAR-04 | Phase 21 | Complete |
 | LIVE-01 | Phase 22 | Pending |
 | LIVE-02 | Phase 22 | Pending |
-| LIVE-03 | Phase 22 | Pending |
-| LIVE-04 | Phase 22 | Pending |
+| LIVE-03 | Phase 22 | Complete |
+| LIVE-04 | Phase 22 | Complete |
 
 **Coverage:**
 

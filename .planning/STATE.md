@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v2.3
 milestone_name: Matching Debug Depth
 status: executing
-stopped_at: Completed 22-01-PLAN.md
-last_updated: "2026-08-05T12:07:34.630Z"
-last_activity: 2026-08-05 -- Phase 22 plan 01 live DTOs + confirm/draft/timeout gates complete
+stopped_at: Completed 22-02-PLAN.md
+last_updated: "2026-08-05T12:29:55.036Z"
+last_activity: 2026-08-05 -- Phase 22 plan 02 loopback RestClient + /try-match/live + API ITs complete
 progress:
   total_phases: 3
   completed_phases: 2
   total_plans: 18
-  completed_plans: 15
-  percent: 83
+  completed_plans: 16
+  percent: 67
 current_phase: 22
 current_phase_name: Confirmed Live Send
 ---
@@ -28,9 +28,9 @@ See: .planning/PROJECT.md (updated 2026-08-04)
 ## Current Position
 
 Phase: 22 (confirmed-live-send) — EXECUTING
-Plan: 3 of 5
-Status: Executing Phase 22 — 22-01 complete; next 22-02
-Last activity: 2026-08-05 -- Phase 22 plan 01 live DTOs + confirm/draft/timeout gates complete
+Plan: 4 of 5
+Status: Executing Phase 22 — 22-02 complete; next 22-03
+Last activity: 2026-08-05 -- Phase 22 plan 02 loopback RestClient + /try-match/live + API ITs complete
 
 ## Accumulated Context
 
@@ -54,6 +54,7 @@ v2.3 research locks (SUMMARY 2026-08-04):
 - [Phase 21]: Near-miss List: 接近命中的分支 + server summaries only; hide distance; CallLogsPage untouched (21-05)
 - [Phase 22]: Wave 0 stubs stay @Disabled/describe.skip; no production TryMatchLiveSender yet (22-00) — Nyquist Wave 0 — named verify targets before sender/API/panel land; suites stay green
 - [Phase 22]: validateSavedOnly(JsonNode) + ignoreUnknown=false for D-04; LIVE-02 stays Pending until dirty CTA + HTTP ITs — Unit AC needs Chinese IAE at confirm rigor; typed DTO alone cannot carry draft fields; full LIVE-02 spans 22-01..22-04
+- [Phase 22]: Controller JsonNode + validateSavedOnly for Chinese draft/scope 400; requestLogId soft null — ignoreUnknown alone yields English Jackson detail; soft log id avoids async writer race
 
 ### Deferred Items
 
@@ -80,8 +81,8 @@ v2.3 research locks (SUMMARY 2026-08-04):
 
 ## Session
 
-**Last session:** 2026-08-05T12:07:34.608Z
-**Stopped at:** Completed 22-01-PLAN.md
+**Last session:** 2026-08-05T12:29:22.298Z
+**Stopped at:** Completed 22-02-PLAN.md
 **Resume file:** None
 
 ## Performance Metrics
@@ -98,3 +99,4 @@ v2.3 research locks (SUMMARY 2026-08-04):
 | Phase 21 P05 | 20min | 2 tasks | 3 files |
 | Phase 22 P00 | 16min | 2 tasks | 3 files |
 | Phase 22 P01 | 12min | 2 tasks | 5 files |
+| Phase 22-confirmed-live-send P02 | 14min | 2 tasks | 4 files |
