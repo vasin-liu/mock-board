@@ -5,16 +5,16 @@ milestone_name: Matching Debug Depth
 current_phase: 21
 current_phase_name: Panel Near-Miss
 status: executing
-stopped_at: Completed 21-00-PLAN.md — next 21-01
-last_updated: "2026-08-05T04:31:39.864Z"
+stopped_at: Completed 21-01-PLAN.md
+last_updated: "2026-08-05T05:46:24.004Z"
 last_activity: 2026-08-05
 last_activity_desc: Wave 0 near-miss Nyquist stubs landed (21-00)
 progress:
   total_phases: 3
   completed_phases: 1
   total_plans: 13
-  completed_plans: 8
-  percent: 62
+  completed_plans: 9
+  percent: 33
 ---
 
 # Project State
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-08-04)
 ## Current Position
 
 Phase: 21 (Panel Near-Miss) — executing
-Plan: 2 of 6
+Plan: 3 of 6
 Status: Ready to execute 21-01
 Last activity: 2026-08-05 — Wave 0 near-miss Nyquist stubs landed (21-00)
 
@@ -66,6 +66,8 @@ v2.3 research locks (SUMMARY 2026-08-04):
 - [Phase 20]: No module snapshot detail cache — refetch on expand for Vitest isolation (20-06)
 - [Phase 21]: Wave 0 stubs stay @Disabled/describe.skip; no production NearMissDiagnostics yet (21-00)
 - [Phase 21]: NEAR-01..04 remain open — Wave 0 scaffolds only; mark-complete deferred to 21-01..21-05
+- [Phase 21]: failedRules reuses private matchesRule — no package-private widen needed (21-01)
+- [Phase 21]: NEAR-02 remains open until BodyMatcher.diagnoseJsonAssert (21-02); 21-01 ships query/header slice only
 
 ### Deferred Items
 
@@ -92,8 +94,8 @@ v2.3 research locks (SUMMARY 2026-08-04):
 
 ## Session
 
-**Last session:** 2026-08-05T04:31:39.843Z
-**Stopped at:** Completed 21-00-PLAN.md
+**Last session:** 2026-08-05T05:46:23.615Z
+**Stopped at:** Completed 21-01-PLAN.md
 **Resume file:** None
 
 ## Performance Metrics
@@ -113,3 +115,4 @@ v2.3 research locks (SUMMARY 2026-08-04):
 | Phase 20 P05 | 20min | 2 tasks | 3 files |
 | Phase 20 P06 | 18min | 2 tasks | 2 files |
 | Phase 21 P00 | 12min | 2 tasks | 6 files |
+| Phase 21 P01 | 55min | 2 tasks | 4 files |
