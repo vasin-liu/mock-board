@@ -567,7 +567,7 @@ describe('TryMatchPanel', () => {
           {
             endpointId: 'ep-1',
             branchId: 'dist-branch',
-            branchName: '距离隐藏分支',
+            branchName: '接近分支',
             branchListIndex: 3,
             distance: 1.999,
             failedQuery: ['q=1'],
