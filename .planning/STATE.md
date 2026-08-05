@@ -5,10 +5,10 @@ milestone_name: Matching Debug Depth
 current_phase: 21
 current_phase_name: Panel Near-Miss
 status: ready_to_discuss
-stopped_at: Phase 20 verified passed — next discuss Phase 21
-last_updated: "2026-08-05T10:30:00.000Z"
+stopped_at: Phase 21 context gathered
+last_updated: "2026-08-05T03:23:52.865Z"
 last_activity: 2026-08-05
-last_activity_desc: Phase 20 VERIFICATION passed (4/4 truths)
+last_activity_desc: Phase 20 verification report committed
 progress:
   total_phases: 3
   completed_phases: 1
@@ -90,9 +90,9 @@ v2.3 research locks (SUMMARY 2026-08-04):
 
 ## Session
 
-**Last session:** 2026-08-05
-**Stopped at:** Phase 20 verified passed — next discuss Phase 21
-**Resume file:** .planning/phases/20-request-snapshot/20-VERIFICATION.md
+**Last session:** 2026-08-05T03:23:52.842Z
+**Stopped at:** Phase 21 context gathered
+**Resume file:** .planning/phases/21-panel-near-miss/21-CONTEXT.md
 
 ## Performance Metrics
 
