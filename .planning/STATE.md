@@ -5,16 +5,16 @@ milestone_name: Matching Debug Depth
 current_phase: 21
 current_phase_name: Panel Near-Miss
 status: executing
-stopped_at: Completed 21-03-PLAN.md
-last_updated: "2026-08-05T07:16:00.000Z"
+stopped_at: Completed 21-04-PLAN.md
+last_updated: "2026-08-05T08:24:00.000Z"
 last_activity: 2026-08-05
-last_activity_desc: Wave 2 NearMissDiagnostics ranking complete (21-03)
+last_activity_desc: Wave 3 TryMatchService nearMisses wire complete (21-04)
 progress:
   total_phases: 3
   completed_phases: 1
   total_plans: 13
-  completed_plans: 11
-  percent: 85
+  completed_plans: 12
+  percent: 92
 ---
 
 # Project State
@@ -24,14 +24,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-08-04)
 
 **Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
-**Current focus:** v2.3 Matching Debug Depth — Phase 21 Panel Near-Miss in progress (Wave 2 done)
+**Current focus:** v2.3 Matching Debug Depth — Phase 21 Panel Near-Miss in progress (Wave 3 done)
 
 ## Current Position
 
 Phase: 21 (Panel Near-Miss) — executing
-Plan: 5 of 6
-Status: Ready to execute 21-04
-Last activity: 2026-08-05 — Wave 2 NearMissDiagnostics.analyze complete (21-03)
+Plan: 6 of 6
+Status: Ready to execute 21-05
+Last activity: 2026-08-05 — Wave 3 TryMatchService nearMisses wire complete (21-04)
 
 ## Accumulated Context
 
@@ -70,6 +70,7 @@ v2.3 research locks (SUMMARY 2026-08-04):
 - [Phase 21]: NEAR-02 remains open until BodyMatcher.diagnoseJsonAssert (21-02); 21-01 ships query/header slice only
 - [Phase 21]: BodyMatcher.diagnoseJsonAssert + diagnose shipped (21-02); NEAR-02 matcher diagnose slice closed
 - [Phase 21]: NearMissDiagnostics.analyze + NearMissCandidate shipped (21-03); NEAR-01 ranking slice closed
+- [Phase 21]: Sole NearMissDiagnostics call site is TryMatchService.evaluate (D-01)
 
 ### Deferred Items
 
@@ -91,13 +92,13 @@ v2.3 research locks (SUMMARY 2026-08-04):
 
 ## Next Actions
 
-1. Continue Phase 21 — execute `21-04-PLAN.md` (TryMatchService nearMisses wire)
-2. Then 21-05; Phase 22 (LIVE-*) after phase verify
+1. Continue Phase 21 — execute `21-05-PLAN.md` (TryMatchPanel near-miss List)
+2. Phase verify → Phase 22 (LIVE-*) if auto-chain
 
 ## Session
 
-**Last session:** 2026-08-05T07:12:00.000Z
-**Stopped at:** Completed 21-03-PLAN.md
+**Last session:** 2026-08-05T08:20:00.000Z
+**Stopped at:** Completed 21-04-PLAN.md
 **Resume file:** None
 
 ## Performance Metrics
@@ -118,3 +119,4 @@ v2.3 research locks (SUMMARY 2026-08-04):
 | Phase 20 P06 | 18min | 2 tasks | 2 files |
 | Phase 21 P00 | 12min | 2 tasks | 6 files |
 | Phase 21 P01 | 55min | 2 tasks | 4 files |
+| Phase 21 P04 | 52min | 2 tasks | 4 files |

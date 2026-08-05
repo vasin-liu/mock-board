@@ -18,7 +18,7 @@ Requirements for Matching Debug Depth. Each maps to roadmap phases 20–22.
 
 - [x] **NEAR-01**: On Try Match evaluate (miss or when multiple candidates matter), the panel lists near-miss branches within a server-enforced candidate budget
 - [x] **NEAR-02**: Each near-miss entry shows failed assert/rule summaries in Chinese-readable form, including OR-group (组内且 / 组间或) semantics where applicable
-- [ ] **NEAR-03**: Near-miss diagnostics appear only in the Try Match panel response — they are not persisted on call logs and not injected into mock-plane 404 bodies
+- [x] **NEAR-03**: Near-miss diagnostics appear only in the Try Match panel response — they are not persisted on call logs and not injected into mock-plane 404 bodies
 - [x] **NEAR-04**: Near-miss ranking/diagnostics never change which branch wins live matching (`BranchSelector` / winner path unchanged)
 
 ### Confirmed Live Send
@@ -75,7 +75,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | SNAP-04 | Phase 20 | Complete |
 | NEAR-01 | Phase 21 | Complete |
 | NEAR-02 | Phase 21 | Complete |
-| NEAR-03 | Phase 21 | Pending |
+| NEAR-03 | Phase 21 | Complete |
 | NEAR-04 | Phase 21 | Complete |
 | LIVE-01 | Phase 22 | Pending |
 | LIVE-02 | Phase 22 | Pending |
