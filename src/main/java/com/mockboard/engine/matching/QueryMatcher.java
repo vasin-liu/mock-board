@@ -2,7 +2,9 @@ package com.mockboard.engine.matching;
 
 import com.mockboard.domain.MockConfig;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
 
@@ -39,6 +41,37 @@ public final class QueryMatcher {
             }
         }
         return true;
+    }
+
+    /**
+     * Returns human-readable summaries for each compiled query rule that fails
+     * {@link #matchesRule} (D-06). Shares the same eval path as {@link #matches}.
+     * Tone aligns with AttributionBuilder query lines: {@code query name type value}.
+     */
+    public static List<String> failedRules(
+            List<CompiledQueryRule> rules, Map<String, List<String>> queryParams) {
+        if (rules == null || rules.isEmpty()) {
+            return List.of();
+        }
+        Map<String, List<String>> params = queryParams != null ? queryParams : Map.of();
+        List<String> failed = new ArrayList<>();
+        for (CompiledQueryRule compiled : rules) {
+            if (!matchesRule(compiled, params)) {
+                failed.add(summarizeRule(compiled.rule()));
+            }
+        }
+        return List.copyOf(failed);
+    }
+
+    private static String summarizeRule(MockConfig.QueryRule rule) {
+        String type =
+                rule.type() != null ? rule.type().name().toLowerCase(Locale.ROOT) : "";
+        return String.format(
+                Locale.ROOT,
+                "query %s %s %s",
+                rule.name(),
+                type,
+                rule.value() != null ? rule.value() : "");
     }
 
     private static boolean matchesRule(CompiledQueryRule compiled, Map<String, List<String>> queryParams) {
