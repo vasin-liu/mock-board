@@ -52,7 +52,6 @@ v2.3 research locks (SUMMARY 2026-08-04):
 - [Phase 21]: NearMissDiagnostics.analyze + NearMissCandidate shipped (21-03); NEAR-01 ranking slice closed
 - [Phase 21]: TryMatchService sole NearMissDiagnostics call site; near-miss-limit=5 (21-04); NEAR-03 isolation closed
 - [Phase 21]: TryMatchPanel「接近命中的分支」List; hide distance; CallLogsPage untouched (21-05)
-- [Phase ?]: Near-miss List: 接近命中的分支 + server summaries only; hide distance; CallLogsPage untouched (21-05)
 - [Phase 21]: Near-miss List: 接近命中的分支 + server summaries only; hide distance; CallLogsPage untouched (21-05)
 
 ### Deferred Items
