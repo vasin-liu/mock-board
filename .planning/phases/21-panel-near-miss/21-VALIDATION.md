@@ -3,7 +3,7 @@ phase: 21
 slug: panel-near-miss
 status: ready
 nyquist_compliant: true
-wave_0_complete: false
+wave_0_complete: true
 created: 2026-08-05
 ---
 
@@ -38,8 +38,8 @@ created: 2026-08-05
 
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
-| 21-00-01 | 00 | 0 | NEAR-* | T-21-00 | Wave 0 stubs; no dispatch wire | unit scaffold | `mvn -q "-Dtest=NearMissDiagnosticsTest,BodyMatcherTest,QueryMatcherTest,HeaderMatcherTest,BranchSelectorTest" test` | ❌ W0 | ⬜ pending |
-| 21-00-02 | 00 | 0 | NEAR-01/02 | T-21-00 | Service/panel skip stubs | unit + Vitest | `mvn -q -Dtest=TryMatchServiceTest test` && vitest TryMatchPanel | ⚠️ | ⬜ pending |
+| 21-00-01 | 00 | 0 | NEAR-* | T-21-00 | Wave 0 stubs; no dispatch wire | unit scaffold | `mvn -q "-Dtest=NearMissDiagnosticsTest,BodyMatcherTest,QueryMatcherTest,HeaderMatcherTest,BranchSelectorTest" test` | ✅ | ✅ green |
+| 21-00-02 | 00 | 0 | NEAR-01/02 | T-21-00 | Service/panel skip stubs | unit + Vitest | `mvn -q -Dtest=TryMatchServiceTest test` && vitest TryMatchPanel | ✅ | ✅ green |
 | 21-01-01 | 01 | 1 | NEAR-02/04 | T-21-01 | Query failedRules parity | unit | `mvn -q -Dtest=QueryMatcherTest,BranchSelectorTest test` | ⚠️ | ⬜ pending |
 | 21-01-02 | 01 | 1 | NEAR-02/04 | T-21-01 | Header failedRules parity | unit | `mvn -q -Dtest=HeaderMatcherTest,QueryMatcherTest,BranchSelectorTest test` | ⚠️ | ⬜ pending |
 | 21-02-01 | 02 | 1 | NEAR-02/04 | T-21-02/03 | diagnoseJsonAssert + OR copy | unit | `mvn -q -Dtest=BodyMatcherTest,BranchSelectorTest test` | ⚠️ | ⬜ pending |
@@ -57,12 +57,12 @@ created: 2026-08-05
 
 ## Wave 0 Requirements
 
-- [ ] `NearMissDiagnosticsTest.java` — K-cap, ranking, winner exclusion, live miss empty, boolean-winner golden (`@Disabled` until 21-03)
-- [ ] Extend `BodyMatcherTest` — diagnoseJsonAssert parity stubs
-- [ ] Extend `QueryMatcherTest` / `HeaderMatcherTest` — failedRules parity stubs
-- [ ] Extend `TryMatchServiceTest` — nearMisses hit/miss ≤5 stubs
-- [ ] Extend `TryMatchPanel.test.tsx` — list + Chinese title / 组间或 / omit / hide distance (`describe.skip` until 21-05)
-- [ ] Framework install: none
+- [x] `NearMissDiagnosticsTest.java` — K-cap, ranking, winner exclusion, live miss empty, boolean-winner golden (`@Disabled` until 21-03)
+- [x] Extend `BodyMatcherTest` — diagnoseJsonAssert parity stubs
+- [x] Extend `QueryMatcherTest` / `HeaderMatcherTest` — failedRules parity stubs
+- [x] Extend `TryMatchServiceTest` — nearMisses hit/miss ≤5 stubs
+- [x] Extend `TryMatchPanel.test.tsx` — list + Chinese title / 组间或 / omit / hide distance (`describe.skip` until 21-05)
+- [x] Framework install: none
 
 ---
 

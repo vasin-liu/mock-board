@@ -4,17 +4,17 @@ milestone: v2.3
 milestone_name: Matching Debug Depth
 current_phase: 21
 current_phase_name: Panel Near-Miss
-status: ready_to_discuss
-stopped_at: Phase 21 planning verified — ready to execute
-last_updated: "2026-08-05T04:11:53.236Z"
+status: executing
+stopped_at: Completed 21-00-PLAN.md — next 21-01
+last_updated: "2026-08-05T04:31:39.864Z"
 last_activity: 2026-08-05
-last_activity_desc: Phase 20 verification report committed
+last_activity_desc: Wave 0 near-miss Nyquist stubs landed (21-00)
 progress:
   total_phases: 3
   completed_phases: 1
   total_plans: 13
-  completed_plans: 7
-  percent: 33
+  completed_plans: 8
+  percent: 62
 ---
 
 # Project State
@@ -24,14 +24,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-08-04)
 
 **Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
-**Current focus:** v2.3 Matching Debug Depth — Phase 20 complete; next Phase 21 Panel Near-Miss
+**Current focus:** v2.3 Matching Debug Depth — Phase 21 Panel Near-Miss in progress (Wave 0 done)
 
 ## Current Position
 
-Phase: 21 (Panel Near-Miss) — ready to discuss
-Plan: —
-Status: Phase 20 VERIFICATION passed (SNAP-01..04); start `/gsd-discuss-phase 21 --auto`
-Last activity: 2026-08-05 — Phase 20 verification report committed
+Phase: 21 (Panel Near-Miss) — executing
+Plan: 2 of 6
+Status: Ready to execute 21-01
+Last activity: 2026-08-05 — Wave 0 near-miss Nyquist stubs landed (21-00)
 
 ## Accumulated Context
 
@@ -64,6 +64,8 @@ v2.3 research locks (SUMMARY 2026-08-04):
 - [Phase 20]: SNAP-03 complete via TryMatchPanel list→getLog seed; Call Logs expand stays 20-06
 - [Phase 20]: Call Logs expand getLog when present; 已截断 Tag separate from 请求体超限 (20-06)
 - [Phase 20]: No module snapshot detail cache — refetch on expand for Vitest isolation (20-06)
+- [Phase 21]: Wave 0 stubs stay @Disabled/describe.skip; no production NearMissDiagnostics yet (21-00)
+- [Phase 21]: NEAR-01..04 remain open — Wave 0 scaffolds only; mark-complete deferred to 21-01..21-05
 
 ### Deferred Items
 
@@ -85,14 +87,14 @@ v2.3 research locks (SUMMARY 2026-08-04):
 
 ## Next Actions
 
-1. `/gsd-discuss-phase 21 --auto` — Panel Near-Miss (NEAR-01..04)
-2. Then Phase 22 (LIVE-*)
+1. Continue Phase 21 — execute `21-01-PLAN.md` (Query/Header failedRules)
+2. Then 21-02..21-05; Phase 22 (LIVE-*) after phase verify
 
 ## Session
 
-**Last session:** 2026-08-05T04:11:53.217Z
-**Stopped at:** Phase 21 planning verified — ready to execute
-**Resume file:** .planning/phases/21-panel-near-miss/21-00-PLAN.md
+**Last session:** 2026-08-05T04:31:39.843Z
+**Stopped at:** Completed 21-00-PLAN.md
+**Resume file:** None
 
 ## Performance Metrics
 
@@ -110,3 +112,4 @@ v2.3 research locks (SUMMARY 2026-08-04):
 | Phase 20 P04 | 23min | 2 tasks | 4 files |
 | Phase 20 P05 | 20min | 2 tasks | 3 files |
 | Phase 20 P06 | 18min | 2 tasks | 2 files |
+| Phase 21 P00 | 12min | 2 tasks | 6 files |
