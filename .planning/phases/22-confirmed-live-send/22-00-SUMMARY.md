@@ -96,7 +96,7 @@ Each task was committed atomically:
 1. **Task 1: Scaffold TryMatchLiveSenderTest + TryMatchApiTest live stubs** - `578b281` (test)
 2. **Task 2: Stub TryMatchPanel Vitest live Modal matrix** - `831d3b1` (test)
 
-**Plan metadata:** _(filled after docs commit)_
+**Plan metadata:** `80c207c` (docs: complete plan)
 
 ## Files Created/Modified
 
