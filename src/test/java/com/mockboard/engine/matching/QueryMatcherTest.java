@@ -1,7 +1,6 @@
 package com.mockboard.engine.matching;
 
 import com.mockboard.domain.MockConfig;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -86,13 +85,54 @@ class QueryMatcherTest {
         assertThat(QueryMatcher.matches(List.of(compiled), Map.of("tier", List.of("pro")))).isFalse();
     }
 
-    // --- Phase 21 Wave 0 — failedRules parity (D-06); enable in 21-01 ---
+    // --- Phase 21 Wave 1 — failedRules parity (D-06) ---
 
     @Test
-    @Disabled("Phase 21 Wave 1 — enable when QueryMatcher.failedRules lands (21-01)")
+    void failedRules_emptyOrNullRules_returnsEmptyList_andMatchesStillTrue() {
+        assertThat(QueryMatcher.failedRules(null, Map.of())).isEmpty();
+        assertThat(QueryMatcher.failedRules(List.of(), Map.of())).isEmpty();
+        assertThat(QueryMatcher.matches(null, Map.of())).isTrue();
+        assertThat(QueryMatcher.matches(List.of(), Map.of())).isTrue();
+    }
+
+    @Test
     void failedRules_parityWithMatches_listsOnlyFailingCompiledRules() {
-        // 21-01: failedRules reuses matchesRule; matches() false ⇔ failedRules non-empty for
-        // that rule set; order stable; empty rules → empty list (D-06).
-        assertThat("failedRules").as("D-06 QueryMatcher.failedRules parity stub").isNotBlank();
+        var status = QueryMatcher.CompiledQueryRule.from(
+                new MockConfig.QueryRule("status", QueryMatchType.EXACT, "active"));
+        var page = QueryMatcher.CompiledQueryRule.from(
+                new MockConfig.QueryRule("page", QueryMatchType.REGEX, "\\d+"));
+        var debug = QueryMatcher.CompiledQueryRule.from(
+                new MockConfig.QueryRule("debug", QueryMatchType.PRESENT, null));
+        var rules = List.of(status, page, debug);
+
+        // All pass → empty failedRules; matches true
+        Map<String, List<String>> allPass =
+                Map.of("status", List.of("active"), "page", List.of("2"), "debug", List.of("1"));
+        assertThat(QueryMatcher.matches(rules, allPass)).isTrue();
+        assertThat(QueryMatcher.failedRules(rules, allPass)).isEmpty();
+
+        // status + page fail; debug passes → only two summaries, stable order
+        Map<String, List<String>> twoFail =
+                Map.of("status", List.of("inactive"), "page", List.of("x"), "debug", List.of("1"));
+        assertThat(QueryMatcher.matches(rules, twoFail)).isFalse();
+        List<String> failed = QueryMatcher.failedRules(rules, twoFail);
+        assertThat(failed).hasSize(2);
+        assertThat(failed.get(0)).isEqualTo("query status exact active");
+        assertThat(failed.get(1)).isEqualTo("query page regex \\d+");
+        assertThat(failed).doesNotContain("query debug present ");
+
+        // Parity: matches false ⇔ failedRules non-empty when rules non-empty
+        assertThat(QueryMatcher.matches(rules, twoFail)).isEqualTo(failed.isEmpty() ? true : false);
+        assertThat(failed).isNotEmpty();
+    }
+
+    @Test
+    void failedRules_returnsImmutableList() {
+        var rule = QueryMatcher.CompiledQueryRule.from(
+                new MockConfig.QueryRule("tier", QueryMatchType.EXACT, "pro"));
+        List<String> failed = QueryMatcher.failedRules(List.of(rule), Map.of());
+        assertThat(failed).containsExactly("query tier exact pro");
+        org.junit.jupiter.api.Assertions.assertThrows(
+                UnsupportedOperationException.class, () -> failed.add("x"));
     }
 }
