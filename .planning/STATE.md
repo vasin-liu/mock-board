@@ -2,13 +2,13 @@
 gsd_state_version: 1.0
 milestone: v2.3
 milestone_name: Matching Debug Depth
-current_phase: 20
-current_phase_name: Request Snapshot
-status: ready_for_verification
-stopped_at: Completed 20-06-PLAN.md
-last_updated: "2026-08-04T15:20:00.000Z"
-last_activity: 2026-08-04
-last_activity_desc: Call Logs expand 请求快照 + truncation Tag (20-06)
+current_phase: 21
+current_phase_name: Panel Near-Miss
+status: ready_to_discuss
+stopped_at: Phase 20 verified passed — next discuss Phase 21
+last_updated: "2026-08-05T10:30:00.000Z"
+last_activity: 2026-08-05
+last_activity_desc: Phase 20 VERIFICATION passed (4/4 truths)
 progress:
   total_phases: 3
   completed_phases: 1
@@ -24,14 +24,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-08-04)
 
 **Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
-**Current focus:** v2.3 Matching Debug Depth — Phase 20 Request Snapshot (plans 00–06 complete; ready for phase verifier)
+**Current focus:** v2.3 Matching Debug Depth — Phase 20 complete; next Phase 21 Panel Near-Miss
 
 ## Current Position
 
-Phase: 20 (Request Snapshot) — ready_for_verification
-Plan: 7 of 7
-Status: All Phase 20 plans complete — run phase verifier, then Phase 21
-Last activity: 2026-08-04 — Call Logs expand 请求快照 + truncation Tag (20-06)
+Phase: 21 (Panel Near-Miss) — ready to discuss
+Plan: —
+Status: Phase 20 VERIFICATION passed (SNAP-01..04); start `/gsd-discuss-phase 21 --auto`
+Last activity: 2026-08-05 — Phase 20 verification report committed
 
 ## Accumulated Context
 
@@ -85,14 +85,14 @@ v2.3 research locks (SUMMARY 2026-08-04):
 
 ## Next Actions
 
-1. Run Phase 20 verifier (plans 00–06 all have SUMMARYs)
-2. Then Phase 21 (NEAR-*) → Phase 22 (LIVE-*)
+1. `/gsd-discuss-phase 21 --auto` — Panel Near-Miss (NEAR-01..04)
+2. Then Phase 22 (LIVE-*)
 
 ## Session
 
-**Last session:** 2026-08-04T15:14:18.894Z
-**Stopped at:** Completed 20-06-PLAN.md
-**Resume file:** None
+**Last session:** 2026-08-05
+**Stopped at:** Phase 20 verified passed — next discuss Phase 21
+**Resume file:** .planning/phases/20-request-snapshot/20-VERIFICATION.md
 
 ## Performance Metrics
 
