@@ -6,7 +6,7 @@
 - ✅ **v2.0 Production Power & Extensibility** — Phases 8–12 + 12.1/12.2 ([shipped 2026-07-29](milestones/v2.0-ROADMAP.md))
 - ✅ **v2.1 Matching UX + JSON Body Asserts** — Phases 13–16 ([shipped 2026-07-30](milestones/v2.1-ROADMAP.md))
 - ✅ **v2.2 Matching Studio** — Phases 17–19 ([shipped 2026-08-04](milestones/v2.2-ROADMAP.md))
-- 🚧 **v2.3 Matching Debug Depth** — Phases 20–22 (in progress)
+- ✅ **v2.3 Matching Debug Depth** — Phases 20–22 ([phases verified 2026-08-05](.planning/phases/22-confirmed-live-send/22-VERIFICATION.md); archive via `/gsd-complete-milestone v2.3`)
 
 ## Phases
 
@@ -181,7 +181,7 @@ Plans:
 | 17–19 | v2.2 | 14/14 | Complete | 2026-08-04 |
 | 20. Request Snapshot | v2.3 | 7/7 | Complete   | 2026-08-04 |
 | 21. Panel Near-Miss | v2.3 | 6/6 | Complete    | 2026-08-05 |
-| 22. Confirmed Live Send | v2.3 | 5/5 | Complete   | 2026-08-05 |
+| 22. Confirmed Live Send | v2.3 | 5/5 | Complete    | 2026-08-05 |
 
 ### Coverage
 
