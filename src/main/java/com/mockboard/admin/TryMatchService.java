@@ -41,14 +41,17 @@ public class TryMatchService {
     private final RouteRegistry routeRegistry;
     private final ObjectMapper objectMapper;
     private final int maxBytes;
+    private final int nearMissLimit;
 
     public TryMatchService(
             RouteRegistry routeRegistry,
             ObjectMapper objectMapper,
-            @Value("${mock.matching.request-body-max-bytes:1048576}") int maxBytes) {
+            @Value("${mock.matching.request-body-max-bytes:1048576}") int maxBytes,
+            @Value("${mock.try-match.near-miss-limit:5}") int nearMissLimit) {
         this.routeRegistry = routeRegistry;
         this.objectMapper = objectMapper;
         this.maxBytes = maxBytes;
+        this.nearMissLimit = nearMissLimit;
     }
 
     public TryMatchResponse evaluate(TryMatchRequest request) {

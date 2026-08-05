@@ -12,7 +12,6 @@ import com.mockboard.engine.routing.RouteRegistry;
 import com.mockboard.engine.routing.RoutingTable;
 import com.mockboard.logging.AttributionPayload;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -37,6 +36,7 @@ import static org.mockito.Mockito.when;
 class TryMatchServiceTest {
 
     private static final int MAX_BYTES = 64;
+    private static final int NEAR_MISS_LIMIT_K = 5;
 
     @Mock
     private RouteRegistry routeRegistry;
@@ -46,7 +46,7 @@ class TryMatchServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new TryMatchService(routeRegistry, objectMapper, MAX_BYTES);
+        service = new TryMatchService(routeRegistry, objectMapper, MAX_BYTES, NEAR_MISS_LIMIT_K);
     }
 
     @Test
@@ -73,7 +73,8 @@ class TryMatchServiceTest {
         assertThat(response.attribution()).isNotNull();
         assertThat(response.attribution().scoringNarrative()).isNotBlank();
         assertThat(response.warnings()).isEmpty();
-        assertThat(response.nearMisses()).as("D-08 empty until 21-04 wires diagnostics").isEmpty();
+        // Winner is sole non-default → no runner-ups
+        assertThat(response.nearMisses()).as("D-02 empty when no non-winning candidates").isEmpty();
     }
 
     @Test
@@ -294,41 +295,116 @@ class TryMatchServiceTest {
         assertThat(response.defaultBranch()).isTrue();
     }
 
-    // --- Phase 21 Wave 0 — nearMisses on evaluate (D-01/D-02/D-03); enable in 21-04 ---
+    // --- Phase 21 Wave 3 — nearMisses on evaluate (D-01/D-02/D-04) ---
 
     @Test
-    @Disabled("Phase 21 Wave 3 — enable when TryMatchService wires NearMissDiagnostics (21-04)")
     void evaluate_hit_returnsNearMissesCappedAtK() {
-        // D-02: hit also attaches runner-up nearMisses; size ≤ 5 (D-04).
-        // 21-04: assert response.nearMisses() != null && size ≤ 5; winner excluded.
-        assertThat(5).as("D-04 near-miss K").isEqualTo(5);
-        assertThat("hit+nearMisses").as("D-02 always on evaluate including hit").isNotBlank();
+        // Winner matches; 6 failing runner-ups → capped at K=5; winner excluded (D-02/D-04).
+        MockConfig.ResponseBranch winner =
+                queryBranch("winner", "命中", false, List.of());
+        List<MockConfig.ResponseBranch> branches = new java.util.ArrayList<>();
+        branches.add(winner);
+        for (int i = 0; i < 6; i++) {
+            branches.add(queryBranch(
+                    "runner-" + i,
+                    "接近" + i,
+                    false,
+                    List.of(new MockConfig.QueryRule("status", QueryMatchType.EXACT, "vip-" + i))));
+        }
+        branches.add(branch("default", "默认", true, true, 200));
+        MockConfig config = new MockConfig("hit-nm", branches, null, null, null, null, null);
+
+        TryMatchRequest request = new TryMatchRequest(
+                sample("GET", "/api/near-hit", Map.of("status", List.of("ok")), null, null),
+                "draft",
+                new TryMatchRequest.Draft("GET", "/api/near-hit", 5, config),
+                null);
+
+        TryMatchResponse response = service.evaluate(request);
+
+        assertThat(response.matched()).isTrue();
+        assertThat(response.branchId()).isEqualTo("winner");
+        assertThat(response.nearMisses()).isNotNull();
+        assertThat(response.nearMisses()).hasSizeLessThanOrEqualTo(NEAR_MISS_LIMIT_K);
+        assertThat(response.nearMisses()).isNotEmpty();
+        assertThat(response.nearMisses())
+                .extracting(c -> c.branchId())
+                .doesNotContain("winner")
+                .doesNotContain("default");
     }
 
     @Test
-    @Disabled("Phase 21 Wave 3 — enable when TryMatchService wires NearMissDiagnostics (21-04)")
     void evaluate_miss_returnsNearMissesCappedAtK() {
-        // D-02: miss also returns capped nearMisses (draft/endpoint path-miss still diagnoses).
-        assertThat(5).as("D-04 near-miss K on miss").isEqualTo(5);
-        assertThat("miss+nearMisses").as("D-02 always on evaluate including miss").isNotBlank();
+        // Draft Stage-1 path miss still diagnoses scoped non-default branches (Pitfall 6).
+        MockConfig.ResponseBranch almost =
+                queryBranch(
+                        "almost",
+                        "接近",
+                        false,
+                        List.of(new MockConfig.QueryRule("status", QueryMatchType.EXACT, "vip")));
+        MockConfig.ResponseBranch def = branch("default", "默认", true, true, 200);
+        MockConfig config = new MockConfig("miss-nm", List.of(almost, def), null, null, null, null, null);
+
+        TryMatchRequest request = new TryMatchRequest(
+                sample("GET", "/other/path", Map.of("status", List.of("guest")), null, null),
+                "draft",
+                new TryMatchRequest.Draft("GET", "/api/near-miss", 5, config),
+                null);
+
+        TryMatchResponse response = service.evaluate(request);
+
+        assertThat(response.matched()).isFalse();
+        assertThat(response.branchId()).isNull();
+        assertThat(response.nearMisses()).isNotNull();
+        assertThat(response.nearMisses()).hasSizeLessThanOrEqualTo(NEAR_MISS_LIMIT_K);
+        assertThat(response.nearMisses()).isNotEmpty();
+        assertThat(response.nearMisses().getFirst().branchId()).isEqualTo("almost");
+        assertThat(response.nearMisses().getFirst().failedQuery()).isNotEmpty();
     }
 
     @Test
-    @Disabled("Phase 21 Wave 3 — enable when TryMatchService wires NearMissDiagnostics (21-04)")
     void evaluate_emptyNearMissesWhenNoNonWinningCandidates() {
-        // Only default / only winner / live Stage-1 miss → nearMisses empty or omitted-as-empty.
-        assertThat(List.of()).as("D-02 empty when no candidates").isEmpty();
+        // Only default → no near-miss candidates
+        MockConfig.ResponseBranch def = branch("ok", "成功", true, true, 200);
+        MockConfig config = new MockConfig("only-def", List.of(def), null, null, null, null, null);
+
+        TryMatchResponse onlyDefault =
+                service.evaluate(new TryMatchRequest(
+                        sample("POST", "/pay/notify", null, null, null),
+                        "draft",
+                        new TryMatchRequest.Draft("POST", "/pay/notify", 5, config),
+                        null));
+        assertThat(onlyDefault.nearMisses()).as("only default").isEmpty();
+
+        // Live Stage-1 miss → empty endpoints policy (RESEARCH Q1)
+        when(routeRegistry.current())
+                .thenReturn(new RoutingTable(List.of(), new FallbackConfig(null, null, null), objectMapper));
+        TryMatchResponse liveMiss =
+                service.evaluate(new TryMatchRequest(
+                        sample("GET", "/no-such-live", null, null, null), "live", null, null));
+        assertThat(liveMiss.matched()).isFalse();
+        assertThat(liveMiss.nearMisses()).as("live Stage-1 miss empty").isEmpty();
     }
 
     @Test
-    @Disabled("Phase 21 Wave 3 — enable when TryMatchService wires NearMissDiagnostics (21-04)")
     void serviceConstructedWithoutRequestLogWriterDelaySchedulerOrRenderBeans() {
-        // D-01/D-03: evaluate-only; near-miss must not introduce RequestLogWriter /
-        // DelayScheduler / render beans. Existing ctor: registry + ObjectMapper + maxBytes.
+        // D-01/NEAR-03: evaluate-only; near-miss must not introduce RequestLogWriter /
+        // DelayScheduler / script/template render beans.
         assertThat(service).isNotNull();
+        for (var ctor : TryMatchService.class.getDeclaredConstructors()) {
+            for (Class<?> param : ctor.getParameterTypes()) {
+                String name = param.getName();
+                assertThat(name)
+                        .as("D-01 no RequestLogWriter/DelayScheduler/render in ctor")
+                        .doesNotContain("RequestLogWriter")
+                        .doesNotContain("DelayScheduler")
+                        .doesNotContain("Script")
+                        .doesNotContain("Template")
+                        .doesNotContain("Handlebars");
+            }
+        }
         assertThat(TryMatchService.class.getDeclaredConstructors())
-                .as("D-01 no RequestLogWriter in TryMatchService ctor")
-                .isNotEmpty();
+                .anySatisfy(ctor -> assertThat(ctor.getParameterCount()).isEqualTo(4));
     }
 
     private static TryMatchRequest.Sample sample(
@@ -352,6 +428,28 @@ class TryMatchServiceTest {
                 List.of(),
                 null,
                 statusCode,
+                null,
+                null,
+                null,
+                "body-" + id,
+                null,
+                null,
+                null,
+                null);
+    }
+
+    private static MockConfig.ResponseBranch queryBranch(
+            String id, String name, boolean isDefault, List<MockConfig.QueryRule> queryRules) {
+        return new MockConfig.ResponseBranch(
+                id,
+                name,
+                true,
+                null,
+                isDefault,
+                queryRules,
+                List.of(),
+                null,
+                200,
                 null,
                 null,
                 null,
