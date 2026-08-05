@@ -3,7 +3,7 @@ phase: 22
 slug: confirmed-live-send
 status: drafted
 nyquist_compliant: true
-wave_0_complete: false
+wave_0_complete: true
 created: 2026-08-05
 ---
 
@@ -38,8 +38,8 @@ created: 2026-08-05
 
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
-| 22-00-T1 | 22-00 | 0 | LIVE-02 / LIVE-03 / LIVE-04 | T-22-00 | Stub confirm/draft/timeout/loopback/parity + draft/scope→400 ApiTest | Unit + HTTP IT stubs | `mvn -q "-Dtest=TryMatchLiveSenderTest,TryMatchApiTest,TryMatchServiceTest" test` | ❌→scaffold | ⬜ pending |
-| 22-00-T2 | 22-00 | 0 | LIVE-01 / LIVE-02 | T-22-00 | Stub Modal/dirty/in-flight/evaluate-lock Vitest | Vitest skip | `npx vitest run src/components/TryMatchPanel.test.tsx --maxWorkers=1 --pool=threads` | ⚠️ extend | ⬜ pending |
+| 22-00-T1 | 22-00 | 0 | LIVE-02 / LIVE-03 / LIVE-04 | T-22-00 | Stub confirm/draft/timeout/loopback/parity + draft/scope→400 ApiTest | Unit + HTTP IT stubs | `mvn -q "-Dtest=TryMatchLiveSenderTest,TryMatchApiTest,TryMatchServiceTest" test` | ✅ scaffold | ✅ green |
+| 22-00-T2 | 22-00 | 0 | LIVE-01 / LIVE-02 | T-22-00 | Stub Modal/dirty/in-flight/evaluate-lock Vitest | Vitest skip | `npx vitest run src/components/TryMatchPanel.test.tsx --maxWorkers=1 --pool=threads` | ✅ extend | ✅ green |
 | 22-01-T1 | 22-01 | 1 | LIVE-02 | T-22-01 / T-22-02 | Live DTOs separate; no draft/scope fields (compile + field-absence assert) | Compile + assert | compile + PowerShell DTO field check | ❌ | ⬜ pending |
 | 22-01-T2 | 22-01 | 1 | LIVE-02 | T-22-01 / T-22-02 / T-22-03 | confirm + mandatory draft/scope reject + timeout clamp ≤30s | Unit | `mvn -q "-Dtest=TryMatchLiveSenderTest" test` | ❌→enable | ⬜ pending |
 | 22-02-T1 | 22-02 | 2 | LIVE-03 | T-22-02 / T-22-04 / T-22-05 | Loopback 127.0.0.1 only; preview truncate | Unit | `mvn -q "-Dtest=TryMatchLiveSenderTest" test` | ❌→enable | ⬜ pending |
@@ -58,7 +58,7 @@ created: 2026-08-05
 - [x] Mapped: `TryMatchLiveSenderTest` + `TryMatchApiTest` stubs (incl. draft/scope→400, optional delay/fault) — plan 22-00 Task 1
 - [x] Mapped: `TryMatchPanel.test.tsx` skip matrix — plan 22-00 Task 2
 - [x] Mapped: `EndpointDrawer.test.tsx` formDirty wiring — plan 22-04 Task 1
-- [ ] Execute Wave 0 to create/enable scaffold files (wave_0_complete after 22-00 SUMMARY)
+- [x] Execute Wave 0 to create/enable scaffold files (wave_0_complete after 22-00 SUMMARY)
 
 *Framework install: none — reuse existing.*
 
