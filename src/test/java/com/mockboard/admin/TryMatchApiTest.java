@@ -123,6 +123,8 @@ class TryMatchApiTest {
         assertThat(body.branchId()).isEqualTo(hitId);
         assertThat(body.attribution()).isNotNull();
         assertThat(body.attribution().scoringNarrative()).isNotBlank();
+        // D-02/NEAR-03: evaluate always exposes nearMisses array (may be empty when no runner-ups)
+        assertThat(body.nearMisses()).as("nearMisses array on evaluate").isNotNull();
     }
 
     @Test
@@ -379,6 +381,66 @@ class TryMatchApiTest {
                         .body(missingPath)
                         .exchange((req, res) -> res.getStatusCode());
         assertThat(statusMissingPath).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void draftScope_evaluate_exposesNearMissesArrayWithRunnerUps() {
+        // NEAR-01/D-02: hit path still returns capped nearMisses for non-winning branches
+        String path = "/try-near-" + UUID.randomUUID();
+        String winnerId = "win-" + UUID.randomUUID();
+        String almostId = "almost-" + UUID.randomUUID();
+        String defId = "def-" + UUID.randomUUID();
+        MockConfig config =
+                new MockConfig(
+                        "near-miss smoke",
+                        List.of(
+                                branch(winnerId, "命中", false, null, "{\"hit\":true}"),
+                                branch(
+                                        almostId,
+                                        "接近",
+                                        false,
+                                        List.of(new MockConfig.QueryRule(
+                                                "status", QueryMatchType.EXACT, "vip")),
+                                        "{\"almost\":true}"),
+                                branch(defId, "默认", true, null, "{\"def\":true}")),
+                        null,
+                        null,
+                        null,
+                        null,
+                        null);
+
+        TryMatchRequest request =
+                new TryMatchRequest(
+                        new TryMatchRequest.Sample(
+                                "GET",
+                                path,
+                                Map.of("status", List.of("guest")),
+                                null,
+                                null),
+                        "draft",
+                        new TryMatchRequest.Draft("GET", path, 5, config),
+                        null);
+
+        ResponseEntity<TryMatchResponse> response =
+                client.post()
+                        .uri(tryMatchUri())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(request)
+                        .retrieve()
+                        .toEntity(TryMatchResponse.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        TryMatchResponse body = response.getBody();
+        assertThat(body).isNotNull();
+        assertThat(body.matched()).isTrue();
+        assertThat(body.branchId()).isEqualTo(winnerId);
+        assertThat(body.nearMisses()).as("nearMisses array present").isNotNull();
+        assertThat(body.nearMisses()).isNotEmpty();
+        assertThat(body.nearMisses()).hasSizeLessThanOrEqualTo(5);
+        assertThat(body.nearMisses())
+                .extracting(c -> c.branchId())
+                .contains(almostId)
+                .doesNotContain(winnerId);
     }
 
     private static MockConfig.ResponseBranch branch(
