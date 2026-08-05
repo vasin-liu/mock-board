@@ -121,7 +121,15 @@ Plans:
   3. Near-miss diagnostics appear only in the Try Match panel response — they are not persisted on call logs and not injected into mock-plane 404 bodies
   4. Near-miss ranking/diagnostics never change which branch wins live matching (`BranchSelector` / winner path unchanged)
 
-**Plans**: TBD
+**Plans:** 6 plans
+
+Plans:
+- [ ] 21-00-PLAN.md — Wave 0 test stubs (Nyquist)
+- [ ] 21-01-PLAN.md — Query/Header failedRules diagnose helpers
+- [ ] 21-02-PLAN.md — BodyMatcher diagnoseJsonAssert + FailedAssertDetail
+- [ ] 21-03-PLAN.md — NearMissCandidate DTO + NearMissDiagnostics ranking
+- [ ] 21-04-PLAN.md — TryMatchService evaluate wire + near-miss-limit
+- [ ] 21-05-PLAN.md — TryMatchPanel List + tryMatch.ts types
 
 **UI hint**: yes
 
