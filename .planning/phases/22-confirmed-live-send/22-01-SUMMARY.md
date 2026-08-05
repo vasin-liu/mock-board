@@ -101,7 +101,7 @@ Each task was committed atomically:
 1. **Task 1: Add TryMatchLiveRequest/Response DTOs** - `d5d26bd` (feat)
 2. **Task 2: TryMatchLiveSender confirm/draft/timeout gates + yml** - `35910da` (feat)
 
-**Plan metadata:** (pending docs commit)
+**Plan metadata:** docs(22-01) close-out commit (SUMMARY + STATE + ROADMAP)
 
 ## Files Created/Modified
 

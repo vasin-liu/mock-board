@@ -5,7 +5,7 @@ milestone_name: Matching Debug Depth
 status: executing
 stopped_at: Completed 22-01-PLAN.md
 last_updated: "2026-08-05T12:07:34.630Z"
-last_activity: 2026-08-05 -- Phase 22 plan 00 Wave 0 stubs complete
+last_activity: 2026-08-05 -- Phase 22 plan 01 live DTOs + confirm/draft/timeout gates complete
 progress:
   total_phases: 3
   completed_phases: 2
