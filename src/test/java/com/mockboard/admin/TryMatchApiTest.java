@@ -8,6 +8,7 @@ import com.mockboard.domain.MockConfig;
 import com.mockboard.engine.matching.QueryMatchType;
 import com.mockboard.repository.MockEndpointRepository;
 import com.mockboard.repository.RequestLogRepository;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -441,6 +442,55 @@ class TryMatchApiTest {
                 .extracting(c -> c.branchId())
                 .contains(almostId)
                 .doesNotContain(winnerId);
+    }
+
+    // --- Phase 22 Wave 0 — live send HTTP stubs (D-02/D-03/D-04/D-10/D-13); enable in 22-02 ---
+
+    @Test
+    @Disabled("Phase 22 Wave 0 — enable when POST /try-match/live lands (22-02)")
+    void live_confirmMissingOrFalse_returns400ProblemDetail() {
+        // D-02 / LIVE-02: confirm missing or false → 400 ProblemDetail
+        // Prefer DynamicPropertySource mock.logs.flush-interval-ms=50 when enabled.
+        assertThat(400).as("D-02 confirm gate → 400").isEqualTo(400);
+        assertThat("ProblemDetail").as("D-02 ProblemDetail body").isNotBlank();
+    }
+
+    @Test
+    @Disabled("Phase 22 Wave 0 — enable when POST /try-match/live lands (22-02)")
+    void live_draftPayloadOrScopeDraft_returns400ProblemDetail() {
+        // D-04 / LIVE-02: draft payload and/or scope=draft → 400 ProblemDetail (mandatory)
+        assertThat(400).as("D-04 draft/scope reject → 400").isEqualTo(400);
+        assertThat("draft").as("D-04 saved registry only").isEqualTo("draft");
+    }
+
+    @Test
+    @Disabled("Phase 22 Wave 0 — enable when POST /try-match/live lands (22-02)")
+    void confirmedLive_writesRequestLogRow() {
+        // LIVE-03: confirm:true live → request_log row (poll async writer; flush-interval-ms=50)
+        assertThat("request_log").as("LIVE-03 live writes call log").isNotBlank();
+    }
+
+    @Test
+    @Disabled("Phase 22 Wave 0 — enable when POST /try-match/live lands (22-02)")
+    void confirmedLive_withDelayOrFaultUnderTimeout_writesLogAndOrSurfacesFaultStatus() {
+        // LIVE-03 optional: cheap delay/fault under timeout → log and/or fault status
+        assertThat("delayOrFault").as("LIVE-03 optional delay/fault under live").isNotBlank();
+    }
+
+    @Test
+    @Disabled("Phase 22 Wave 0 — enable when POST /try-match/live lands (22-02)")
+    void evaluatePost_stillLeavesRequestLogCountUnchanged() {
+        // LIVE-04 / D-03: evaluate POST still dry — requestLogRepository.count unchanged
+        // Existing tryMatch_doesNotWriteRequestLog remains the green regression; this stub
+        // names the LIVE-04 contract for the live-wave verify matrix.
+        assertThat("evaluate-dry").as("LIVE-04 evaluate never writes request_log").isNotBlank();
+    }
+
+    @Test
+    @Disabled("Phase 22 Wave 0 — enable when POST /try-match/live lands (22-02)")
+    void afterSave_evaluateBranchId_equalsLiveLogBranchId_equalsMockPortHit() {
+        // D-10 / LIVE-03: after save, evaluate branchId ≡ live-polled log branchId ≡ mock-port hit
+        assertThat("branchId-parity").as("D-10 evaluate ≡ live log ≡ mock.port").isNotBlank();
     }
 
     private static MockConfig.ResponseBranch branch(
