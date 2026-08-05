@@ -415,17 +415,16 @@ export async function postTryMatchLive(body: TryMatchLiveRequestBody): Promise<T
 
 **If wrong:** Discuss-phase already locked transport/confirm; only discretion rows need human confirm if planner disagrees.
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **How does the Modal show exact `mock.port` before the first live call?**
-   - What we know: `mock.port` is server config (default 8081); SPA has no verified public config endpoint in this research pass.
-   - What's unclear: whether an existing admin “about/settings” JSON already exposes it.
-   - Recommendation: Grep during plan Wave 0; if absent, Modal shows method/path + “本服务 mock 面（127.0.0.1 / mock.port）” and optionally add `mockTarget` on live **response** for subsequent display — do not browser-call mock port to discover it.
+1. **How does the Modal show exact `mock.port` before the first live call?** — **RESOLVED**
+   - **Answer (UI-SPEC / D-11):** Modal uses **static copy** — `目标：本服务 mock 面（127.0.0.1 / mock.port，默认 8081）· {METHOD} {path}`. No SPA fetch to discover port; no new admin config endpoint required for v2.3.
+   - What we knew: `mock.port` is server config (default 8081); SPA has no verified public config endpoint.
+   - Optional later: `mockTarget` on live **response** for subsequent display — not required to unblock Modal.
 
-2. **Should live response include `branchId` directly?**
-   - What we know: `RequestLog.branchId` is set in finalizeLog; evaluate returns `branchId`.
-   - What's unclear: whether HTTP response from mock plane exposes branch id (attributes are request-scoped, not response headers today).
-   - Recommendation: Parity IT asserts via repository poll; panel compares evaluate `branchId` to live outcome using log refresh or soft hint — do not invent response headers unless cheap.
+2. **Should live response include `branchId` directly?** — **RESOLVED**
+   - **Answer (plans 22-02 / D-10):** Parity via **polled `RequestLog.branchId`** after confirmed live — do **not** invent mock-plane response headers for branch id. Panel shows live result beside evaluate `branchId` for operator check; IT asserts evaluate `branchId` ≡ live-polled log `branchId` ≡ mock-port hit.
+   - What we knew: `RequestLog.branchId` is set in finalizeLog; evaluate returns `branchId`; filter attrs are request-scoped today.
 
 ## Environment Availability
 
@@ -466,9 +465,9 @@ Note: Existing try-match HTTP contracts live in **`TryMatchApiTest`** (surefire 
 | LIVE-01 | Secondary Modal lists side effects; evaluate primary CTA unchanged | Vitest | `npx vitest run src/components/TryMatchPanel.test.tsx --maxWorkers=1 --pool=threads` | ⚠️ extend `TryMatchPanel.test.tsx` |
 | LIVE-01 | Modal OK calls live API only after confirm | Vitest | same | ❌ Wave 0 |
 | LIVE-02 | `confirm` missing/false → 400 ProblemDetail | HTTP IT (surefire) | `mvn -q -Dtest=TryMatchApiTest#… test` or new `TryMatchLiveApiTest` | ❌ Wave 0 |
-| LIVE-02 | Dirty / missing `endpointId` disables live CTA | Vitest | TryMatchPanel + optional EndpointDrawer test | ❌ Wave 0 |
-| LIVE-02 | Live API rejects draft payload | HTTP IT | scoped surefire | ❌ Wave 0 |
-| LIVE-03 | Confirmed live → `request_log` row (+ optional fault/delay) | HTTP IT | RestClient admin live + poll repository | ❌ Wave 0 |
+| LIVE-02 | Dirty / missing `endpointId` disables live CTA | Vitest | TryMatchPanel + **required** EndpointDrawer.test.tsx formDirty wiring | ❌ Wave 0 / enable 22-04 |
+| LIVE-02 | Live API rejects draft payload / scope=draft → 400 ProblemDetail | HTTP IT | scoped surefire `TryMatchApiTest` (stub 22-00; enable 22-02) | ❌ Wave 0 |
+| LIVE-03 | Confirmed live → `request_log` row (+ cheap delay/fault IT) | HTTP IT | RestClient admin live + poll repository | ❌ Wave 0 |
 | LIVE-03 | After save: evaluate `branchId` ≡ live log `branchId` ≡ mock-port hit | HTTP IT | extend parity pattern in `TryMatchApiTest.dryRunBranchId_matchesMockPlaneHit` | ⚠️ pattern exists for evaluate↔mock only |
 | LIVE-03 | Loopback host fixed — no client URL open | Unit | `TryMatchLiveSenderTest` asserts base URL host | ❌ Wave 0 |
 | LIVE-04 | Evaluate still zero new logs | HTTP IT regression | existing `tryMatch_doesNotWriteRequestLog` must remain green | ✅ `TryMatchApiTest` |
@@ -482,10 +481,10 @@ Note: Existing try-match HTTP contracts live in **`TryMatchApiTest`** (surefire 
 
 ### Wave 0 Gaps
 
-- [ ] `TryMatchLiveApiTest` or new methods on `TryMatchApiTest` — confirm 400, live log write, evaluate dry regression, parity branchId
-- [ ] `TryMatchLiveSenderTest` — timeout cap, loopback host fixed, preview truncate
+- [ ] `TryMatchLiveApiTest` or new methods on `TryMatchApiTest` — confirm 400, draft/scope 400, live log write, cheap delay/fault, evaluate dry regression, parity branchId
+- [ ] `TryMatchLiveSenderTest` — confirm, mandatory draft/scope reject, timeout cap, loopback host fixed, preview truncate
 - [ ] `TryMatchPanel.test.tsx` cases — Modal copy, dirty disable, in-flight guard, evaluate CTA/title unchanged, no live fetch until Modal OK
-- [ ] EndpointDrawer prop wiring test (or panel unit with `formDirty`/`endpointId` props) — create-mode disable
+- [ ] `EndpointDrawer.test.tsx` formDirty prop / live disable wiring (D-05) — required, not panel-only escape
 - [ ] Optional stub `@Disabled` / `describe.skip` skeleton if plans use Wave 0 TDD like Phase 21 — not mandatory if first plan implements tests with feature
 
 *(Framework install: none — reuse existing)*

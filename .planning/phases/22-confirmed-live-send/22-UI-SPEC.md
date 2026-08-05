@@ -41,7 +41,7 @@ created: 2026-08-05
 | Secondary CTA label | **`真发到 Mock 面`** | RESEARCH discretion + D-11 example |
 | Modal title | **`确认真发到 Mock 面`** | RESEARCH discretion |
 | Side-effect bullets (3) | **`将写入调用日志`** · **`可能触发延迟 / 超时 / RST / 畸形故障`** · **`将执行模板或脚本`** | D-11 + RESEARCH |
-| Target line (pre-call) | **`目标：本服务 mock 面（127.0.0.1 / mock.port，默认 8081）· {METHOD} {path}`** — no SPA fetch to discover port | RESEARCH open Q1 |
+| Target line (pre-call) | **`目标：本服务 mock 面（127.0.0.1 / mock.port，默认 8081）· {METHOD} {path}`** — no SPA fetch to discover port | RESEARCH Open Q1 (RESOLVED) |
 | Dirty disable copy | Tooltip / helper: **`表单有未保存更改；真发只会打到已保存配置，请先保存`** | D-05 + RESEARCH |
 | Create-mode disable | No `endpointId` → live disabled; helper **`请先保存接口后再真发（仅已保存配置）`** | D-04 |
 | Live result label | **`已保存配置 · mock 面`** | D-06 + RESEARCH |

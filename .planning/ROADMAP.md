@@ -149,7 +149,25 @@ Plans:
   3. Confirmed live send hits the local mock plane (loopback), writes call logs, and can trigger configured faults — result can be correlated with the evaluate branch id for parity checks
   4. Evaluate-only path continues to produce zero mock-plane traffic and zero new call-log writes (Phase 18 contract preserved)
 
-**Plans**: TBD
+**Plans:** 5 plans
+
+Plans:
+**Wave 1**
+
+- [ ] 22-00-PLAN.md — Wave 0 live-send test stubs (Nyquist)
+- [ ] 22-01-PLAN.md — Live DTOs + yml timeout + TryMatchLiveSender confirm/draft gates
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
+- [ ] 22-02-PLAN.md — Loopback RestClient + `/try-match/live` controller + API ITs
+
+**Wave 3** *(blocked on Wave 2 completion)*
+
+- [ ] 22-03-PLAN.md — postTryMatchLive + TryMatchPanel Modal/CTA
+
+**Wave 4** *(blocked on Wave 3 completion)*
+
+- [ ] 22-04-PLAN.md — EndpointDrawer formDirty + live result parity display
 
 **UI hint**: yes
 
@@ -163,7 +181,7 @@ Plans:
 | 17–19 | v2.2 | 14/14 | Complete | 2026-08-04 |
 | 20. Request Snapshot | v2.3 | 7/7 | Complete   | 2026-08-04 |
 | 21. Panel Near-Miss | v2.3 | 6/6 | Complete    | 2026-08-05 |
-| 22. Confirmed Live Send | v2.3 | 0/? | Not started | - |
+| 22. Confirmed Live Send | v2.3 | 0/5 | Planned | - |
 
 ### Coverage
 
@@ -185,4 +203,4 @@ Plans:
 **v2.3 coverage:** 12/12 requirements mapped ✓
 
 ---
-*Last updated: 2026-08-04 — Phase 20 planned (7 plans, waves 0–5)*
+*Last updated: 2026-08-05 — Phase 22 planned (5 plans, waves 0–4)*
