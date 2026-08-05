@@ -641,7 +641,8 @@ describe('TryMatchPanel', () => {
       expect(screen.getByText(/真发仅使用已保存配置/)).toBeInTheDocument()
       expect(postTryMatchLive).not.toHaveBeenCalled()
 
-      fireEvent.click(screen.getByRole('button', { name: '确认真发' }))
+      const dialog = screen.getByRole('dialog')
+      fireEvent.click(within(dialog).getByRole('button', { name: '确认真发' }))
 
       await waitFor(() => {
         expect(postTryMatchLive).toHaveBeenCalledTimes(1)
@@ -659,7 +660,7 @@ describe('TryMatchPanel', () => {
       fireEvent.click(screen.getByTestId('try-match-live'))
       await screen.findByTestId('try-match-live-modal')
 
-      fireEvent.click(screen.getByRole('button', { name: '取消' }))
+      fireEvent.click(screen.getByTestId('try-match-live-cancel'))
 
       await waitFor(() => {
         expect(screen.queryByTestId('try-match-live-modal')).not.toBeInTheDocument()
@@ -691,14 +692,14 @@ describe('TryMatchPanel', () => {
       fireEvent.click(screen.getByTestId('try-match-live'))
       await screen.findByTestId('try-match-live-modal')
 
-      fireEvent.click(screen.getByRole('button', { name: '确认真发' }))
+      fireEvent.click(screen.getByTestId('try-match-live-confirm'))
 
       await waitFor(() => {
         expect(postTryMatchLive).toHaveBeenCalledTimes(1)
       })
 
       expect(screen.getByTestId('try-match-live')).toBeDisabled()
-      fireEvent.click(screen.getByRole('button', { name: '确认真发' }))
+      fireEvent.click(screen.getByTestId('try-match-live-confirm'))
       expect(postTryMatchLive).toHaveBeenCalledTimes(1)
 
       resolveLive({

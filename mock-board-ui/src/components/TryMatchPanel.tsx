@@ -8,8 +8,10 @@ import {
   Form,
   Input,
   List,
+  Modal,
   Space,
   Tag,
+  Tooltip,
   Typography,
 } from 'antd'
 import { useEffect, useState } from 'react'
@@ -22,9 +24,11 @@ import {
 import {
   TryMatchApiError,
   postTryMatch,
+  postTryMatchLive,
   type FailedAssertDetail,
   type NearMissCandidate,
   type TryMatchDraft,
+  type TryMatchLiveResponse,
   type TryMatchResponse,
 } from '../api/tryMatch'
 
@@ -56,6 +60,8 @@ export type TryMatchPanelProps = {
   endpointId?: string
   /** Drawer always prefers draft when Form is mappable (D-04 / D-10). */
   isDraftPreferred?: boolean
+  /** Unsaved drawer form → disable live CTA (D-05 / LIVE-02). */
+  formDirty?: boolean
   defaultMethod?: string
   defaultPath?: string
 }
@@ -149,6 +155,25 @@ function formatTryMatchError(err: unknown): string {
   }
   if (err instanceof Error && err.message) return err.message
   return '试匹配请求失败，请稍后重试'
+}
+
+function formatLiveError(err: unknown): string {
+  if (err instanceof TryMatchApiError) {
+    if (err.detail) return err.detail
+    if (err.status === 0 || err.status >= 500) return '真发失败，请稍后重试'
+    return '真发被拒绝：需要确认，且仅支持已保存配置'
+  }
+  if (err instanceof Error && err.message) return err.message
+  return '真发失败，请稍后重试'
+}
+
+function liveDisableReason(
+  endpointId: string | undefined,
+  formDirty: boolean,
+): string | null {
+  if (!endpointId) return '请先保存接口后再真发（仅已保存配置）'
+  if (formDirty) return '表单有未保存更改；真发只会打到已保存配置，请先保存'
+  return null
 }
 
 function OutcomeTags({ result }: { result: TryMatchResponse }) {
@@ -306,6 +331,7 @@ export function TryMatchPanel({
   getDraftConfig,
   endpointId,
   isDraftPreferred: _isDraftPreferred = false,
+  formDirty = false,
   defaultMethod,
   defaultPath,
 }: TryMatchPanelProps) {
@@ -314,6 +340,8 @@ export function TryMatchPanel({
     () => Boolean(defaultMethod?.trim() && defaultPath?.trim()),
   )
   const [loading, setLoading] = useState(false)
+  const [liveLoading, setLiveLoading] = useState(false)
+  const [liveModalOpen, setLiveModalOpen] = useState(false)
   const [seedLoading, setSeedLoading] = useState(false)
   const [seedWarningVisible, setSeedWarningVisible] = useState(false)
   const [seedWarningDescription, setSeedWarningDescription] = useState(
@@ -321,13 +349,32 @@ export function TryMatchPanel({
   )
   const [emptyLogsMessage, setEmptyLogsMessage] = useState<string | null>(null)
   const [result, setResult] = useState<TryMatchResponse | null>(null)
+  const [liveResult, setLiveResult] = useState<TryMatchLiveResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [liveError, setLiveError] = useState<string | null>(null)
   const [ran, setRan] = useState(false)
 
-  const canRun = sampleReady && !loading
+  const canRun = sampleReady && !loading && !liveLoading
+  const liveGateReason = liveDisableReason(endpointId, formDirty)
+  const canLive =
+    Boolean(endpointId) && !formDirty && sampleReady && !loading && !liveLoading
 
   function syncSampleReady(values: SampleFormValues) {
     setSampleReady(Boolean(values.method?.trim() && values.path?.trim()))
+  }
+
+  function buildSampleFromForm() {
+    const values = form.getFieldsValue(true) as SampleFormValues
+    const sampleMethod = values.method?.trim() ?? ''
+    const samplePath = values.path?.trim() ?? ''
+    if (!sampleMethod || !samplePath) return null
+    return {
+      method: sampleMethod,
+      path: samplePath,
+      query: rowsToQuery(values.query),
+      headers: rowsToHeaders(values.headers),
+      body: values.body?.trim() ? values.body : undefined,
+    }
   }
 
   // Prefill method/path from Form identity when sample fields are still empty (D-10).
@@ -393,12 +440,8 @@ export function TryMatchPanel({
   }
 
   async function handleRun() {
-    const values = form.getFieldsValue(true) as SampleFormValues
-    const sampleMethod = values.method?.trim() ?? ''
-    const samplePath = values.path?.trim() ?? ''
-    if (!sampleMethod || !samplePath) {
-      return
-    }
+    const sample = buildSampleFromForm()
+    if (!sample) return
 
     const draft = getDraftConfig?.()
     const useDraft = isMappableDraft(draft)
@@ -407,13 +450,7 @@ export function TryMatchPanel({
     setError(null)
     try {
       const response = await postTryMatch({
-        sample: {
-          method: sampleMethod,
-          path: samplePath,
-          query: rowsToQuery(values.query),
-          headers: rowsToHeaders(values.headers),
-          body: values.body?.trim() ? values.body : undefined,
-        },
+        sample,
         ...(useDraft
           ? { scope: 'draft' as const, draft }
           : { scope: 'endpoint' as const, endpointId }),
@@ -429,11 +466,61 @@ export function TryMatchPanel({
     }
   }
 
+  function handleLiveOpen() {
+    if (!canLive) return
+    setLiveModalOpen(true)
+  }
+
+  function handleLiveCancel() {
+    if (liveLoading) return
+    setLiveModalOpen(false)
+  }
+
+  async function handleLiveConfirm() {
+    if (liveLoading) return
+    const sample = buildSampleFromForm()
+    if (!sample) return
+
+    setLiveLoading(true)
+    setLiveError(null)
+    try {
+      const response = await postTryMatchLive({
+        confirm: true,
+        sample,
+        timeoutMs: 5000,
+      })
+      setLiveResult(response)
+      setLiveModalOpen(false)
+    } catch (err) {
+      setLiveError(formatLiveError(err))
+      setLiveResult(null)
+      setLiveModalOpen(false)
+    } finally {
+      setLiveLoading(false)
+    }
+  }
+
   const attr = result?.attribution
   const rules = matchedRuleLines(attr)
   const showFallback =
     Boolean(attr?.explanation) &&
     (Boolean(result?.defaultBranch) || !result?.matched || Boolean(attr?.defaultBranch))
+
+  const sampleValues = form.getFieldsValue(true) as SampleFormValues
+  const targetMethod = (sampleValues.method?.trim() || defaultMethod || '—').toUpperCase()
+  const targetPath = sampleValues.path?.trim() || defaultPath || '—'
+
+  const liveButton = (
+    <Button
+      danger
+      data-testid="try-match-live"
+      aria-label="真发到 Mock 面"
+      disabled={!canLive}
+      onClick={handleLiveOpen}
+    >
+      真发到 Mock 面
+    </Button>
+  )
 
   return (
     <div data-testid="try-match-panel" style={{ minHeight: 160, paddingTop: 8 }}>
@@ -526,7 +613,7 @@ export function TryMatchPanel({
         </div>
       ) : null}
 
-      <div style={{ marginBottom: 16 }}>
+      <Space wrap size={8} style={{ marginBottom: 16 }}>
         <Button
           type="primary"
           data-testid="try-match-run"
@@ -536,13 +623,65 @@ export function TryMatchPanel({
         >
           运行试匹配
         </Button>
-      </div>
+        {liveGateReason ? (
+          <Tooltip title={liveGateReason}>{liveButton}</Tooltip>
+        ) : (
+          liveButton
+        )}
+      </Space>
+
+      <Modal
+        title="确认真发到 Mock 面"
+        open={liveModalOpen}
+        onCancel={handleLiveCancel}
+        onOk={() => handleLiveConfirm()}
+        okText="确认真发"
+        cancelText="取消"
+        okButtonProps={{
+          danger: true,
+          loading: liveLoading,
+          'data-testid': 'try-match-live-confirm',
+        }}
+        cancelButtonProps={{
+          disabled: liveLoading,
+          'data-testid': 'try-match-live-cancel',
+        }}
+        maskClosable={!liveLoading}
+        keyboard={!liveLoading}
+        destroyOnHidden
+      >
+        <div data-testid="try-match-live-modal">
+          <Typography.Paragraph>
+            将按当前样本请求命中本服务已保存配置的 mock 面，并产生以下副作用：
+          </Typography.Paragraph>
+          <ul style={{ margin: '0 0 8px', paddingLeft: 20 }}>
+            <li>将写入调用日志</li>
+            <li>可能触发延迟 / 超时 / RST / 畸形故障</li>
+            <li>将执行模板或脚本</li>
+          </ul>
+          <Typography.Paragraph style={{ fontFamily: 'monospace', marginBottom: 8 }}>
+            {`目标：本服务 mock 面（127.0.0.1 / mock.port，默认 8081）· ${targetMethod} ${targetPath}`}
+          </Typography.Paragraph>
+          <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
+            真发仅使用已保存配置，不会使用未保存草稿。
+          </Typography.Paragraph>
+        </div>
+      </Modal>
 
       {error ? (
         <Alert
           type="error"
           showIcon
           message={error}
+          style={{ marginBottom: 16 }}
+        />
+      ) : null}
+
+      {liveError ? (
+        <Alert
+          type="error"
+          showIcon
+          message={liveError}
           style={{ marginBottom: 16 }}
         />
       ) : null}
@@ -628,6 +767,41 @@ export function TryMatchPanel({
 
           {result.nearMisses && result.nearMisses.length > 0 ? (
             <NearMissSection nearMisses={result.nearMisses} />
+          ) : null}
+        </div>
+      ) : null}
+
+      {liveResult ? (
+        <div data-testid="try-match-live-result" style={{ marginTop: 16 }}>
+          <Typography.Text strong style={{ display: 'block', marginBottom: 8 }}>
+            已保存配置 · mock 面
+          </Typography.Text>
+          <Tag>已保存配置 · mock 面</Tag>
+          <Descriptions bordered size="small" column={1} style={{ marginTop: 8 }}>
+            <Descriptions.Item label="status">{liveResult.status}</Descriptions.Item>
+            {liveResult.contentType ? (
+              <Descriptions.Item label="content-type">{liveResult.contentType}</Descriptions.Item>
+            ) : null}
+            {liveResult.durationMs != null ? (
+              <Descriptions.Item label="duration">{liveResult.durationMs} ms</Descriptions.Item>
+            ) : null}
+            {liveResult.bodyPreview != null ? (
+              <Descriptions.Item label="body">
+                <Typography.Paragraph
+                  style={{ marginBottom: 0, fontFamily: 'monospace', whiteSpace: 'pre-wrap' }}
+                >
+                  {liveResult.bodyPreview}
+                </Typography.Paragraph>
+              </Descriptions.Item>
+            ) : null}
+          </Descriptions>
+          {liveResult.warnings && liveResult.warnings.length > 0 ? (
+            <Alert
+              type="warning"
+              showIcon
+              message={liveResult.warnings.join('\n')}
+              style={{ marginTop: 8 }}
+            />
           ) : null}
         </div>
       ) : null}
