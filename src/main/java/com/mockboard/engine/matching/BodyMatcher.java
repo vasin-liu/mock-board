@@ -10,8 +10,10 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
 
@@ -55,10 +57,131 @@ public final class BodyMatcher {
     /**
      * Diagnose JSON_ASSERT failures using the same {@link #evalOne} as {@link #jsonAssert}
      * (D-06). Returns empty when the body matches or cannot be diagnosed without throwing.
+     *
+     * <p>For {@code assertGroups}: pick the group with fewest failures (D-07); summaries use
+     * 组间或 / 组内且 vocabulary when reporting OR-group misses.
      */
     public static List<FailedAssertDetail> diagnoseJsonAssert(
             MockConfig.BodyRule rule, BodySnapshot snapshot, ObjectMapper objectMapper) {
-        throw new UnsupportedOperationException("diagnoseJsonAssert not implemented");
+        if (rule == null || rule.type() != BodyMatchType.JSON_ASSERT) {
+            return List.of();
+        }
+        if (snapshot == null || snapshot.decodedText() == null) {
+            return List.of();
+        }
+        try {
+            objectMapper.readTree(snapshot.decodedText());
+            String body = snapshot.decodedText();
+
+            List<List<MockConfig.BodyAssert>> groups = rule.assertGroups();
+            if (groups != null && !groups.isEmpty()) {
+                return diagnoseAssertGroups(groups, body, objectMapper);
+            }
+
+            List<MockConfig.BodyAssert> asserts = rule.asserts();
+            if (asserts == null || asserts.isEmpty()) {
+                return List.of();
+            }
+            return diagnoseFlatAsserts(asserts, body, objectMapper);
+        } catch (JacksonException | JsonPathException | IllegalArgumentException ex) {
+            return List.of();
+        }
+    }
+
+    private static List<FailedAssertDetail> diagnoseFlatAsserts(
+            List<MockConfig.BodyAssert> asserts, String body, ObjectMapper objectMapper) {
+        List<FailedAssertDetail> failures = new ArrayList<>();
+        for (MockConfig.BodyAssert row : asserts) {
+            if (!evalOne(row, body, objectMapper)) {
+                failures.add(toDetail(0, row, body, false, false));
+            }
+        }
+        return List.copyOf(failures);
+    }
+
+    private static List<FailedAssertDetail> diagnoseAssertGroups(
+            List<List<MockConfig.BodyAssert>> groups, String body, ObjectMapper objectMapper) {
+        int bestIndex = -1;
+        int bestFailureCount = Integer.MAX_VALUE;
+        int nonEmptyGroupCount = 0;
+
+        for (int i = 0; i < groups.size(); i++) {
+            List<MockConfig.BodyAssert> group = groups.get(i);
+            if (group == null || group.isEmpty()) {
+                continue;
+            }
+            nonEmptyGroupCount++;
+            int failures = 0;
+            for (MockConfig.BodyAssert row : group) {
+                if (!evalOne(row, body, objectMapper)) {
+                    failures++;
+                }
+            }
+            if (failures == 0) {
+                return List.of();
+            }
+            if (failures < bestFailureCount) {
+                bestFailureCount = failures;
+                bestIndex = i;
+            }
+        }
+
+        if (bestIndex < 0) {
+            return List.of();
+        }
+
+        boolean multiGroup = nonEmptyGroupCount > 1;
+        List<FailedAssertDetail> result = new ArrayList<>();
+        boolean firstFailure = true;
+        for (MockConfig.BodyAssert row : groups.get(bestIndex)) {
+            if (!evalOne(row, body, objectMapper)) {
+                result.add(toDetail(bestIndex, row, body, multiGroup && firstFailure, true));
+                firstFailure = false;
+            }
+        }
+        return List.copyOf(result);
+    }
+
+    private static FailedAssertDetail toDetail(
+            int groupIndex,
+            MockConfig.BodyAssert row,
+            String body,
+            boolean orPreface,
+            boolean withinGroupAnd) {
+        String opName = row.op() != null ? row.op().name() : "";
+        String expected = row.value();
+        String actual = readActual(body, row.path());
+        String core = String.format(
+                Locale.ROOT,
+                "%s %s 期望=%s 实际=%s",
+                row.path() != null ? row.path() : "",
+                opName,
+                expected != null ? expected : "",
+                actual != null ? actual : "«缺失»");
+        String summary;
+        if (orPreface) {
+            summary = "组间或：最接近的一组仍失败（组内且）— " + core;
+        } else if (withinGroupAnd) {
+            summary = "组内且：" + core;
+        } else {
+            summary = core;
+        }
+        return FailedAssertDetail.assertFailure(groupIndex, row.path(), opName, expected, actual, summary);
+    }
+
+    private static String readActual(String body, String path) {
+        if (path == null || path.isBlank()) {
+            return null;
+        }
+        try {
+            Object result = JsonPath.read(body, path);
+            if (result == null) {
+                return "null";
+            }
+            return String.valueOf(result);
+        } catch (JsonPathException | IllegalArgumentException ex) {
+            return null;
+        }
     }
 
     private static boolean matchesNullSnapshot(MockConfig.BodyRule rule) {
