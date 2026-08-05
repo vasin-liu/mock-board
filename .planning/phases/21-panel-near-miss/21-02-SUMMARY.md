@@ -103,6 +103,8 @@ status: complete
 3. **Task 2 RED: body diagnose non-assert tests** - `05e680f` (test)
 4. **Task 2 GREEN: BodyMatcher.diagnose** - `9c3e69a` (feat)
 
+**Plan metadata:** `c5241f4` / `4f59d2d` (docs: complete plan)
+
 ## Files Created/Modified
 
 - `src/main/java/com/mockboard/admin/dto/FailedAssertDetail.java` — structured DTO
