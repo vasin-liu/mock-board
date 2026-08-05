@@ -412,17 +412,14 @@ public static List<String> failedRules(
 
 **If this table is empty:** — not empty; A1–A4 are discretion defaults for planner.
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **Live scope multi-endpoint fan-out**
+1. **Live scope multi-endpoint fan-out** — **RESOLVED:** diagnose only Stage-1 selected endpoint when hit; **empty nearMisses on live Stage-1 miss**. Draft/endpoint scopes always use their single scoped endpoint.
    - What we know: live scope uses full `routeRegistry.current()`; many endpoints could yield many candidate branches.
-   - What's unclear: Should candidates be limited to Stage-1 path-matched endpoint(s) only when live?
-   - Recommendation: **Yes for live** — only diagnose branches on the Stage-1 selected endpoint when `hit` present; when live Stage-1 miss, either empty nearMisses or diagnose top MatchScorer path-matched candidates (prefer **empty on live Stage-1 miss** to bound CPU). Draft/endpoint scopes always use their single scoped endpoint.
+   - Recommendation adopted in plans 03/04.
 
-2. **Expose `distance` in UI?**
+2. **Expose `distance` in UI?** — **RESOLVED:** **Hide number in UI**; JSON may still carry `distance` for sort; show failure summaries only (UI-SPEC + plan 05).
    - What we know: D-08 includes `distance` in JSON.
-   - What's unclear: Show numeric distance to operators?
-   - Recommendation: **Hide number in UI**; use for sort only; show failure summaries (avoids “score” confusion).
 
 ## Environment Availability
 
