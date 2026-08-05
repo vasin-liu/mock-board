@@ -95,7 +95,7 @@ Each task was committed atomically:
 2. **Task 2 RED: Vitest near-miss cases** - `956b42d` (test)
 3. **Task 2 GREEN: NearMissSection List** - `45132fd` (feat)
 
-**Plan metadata:** _(pending docs commit)_
+**Plan metadata:** `6b72e95` (docs: complete plan)
 
 ## Files Created/Modified
 
