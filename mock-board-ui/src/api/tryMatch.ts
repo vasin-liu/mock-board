@@ -63,6 +63,23 @@ export type TryMatchResponse = {
   nearMisses?: NearMissCandidate[]
 }
 
+/** POST /api/endpoints/try-match/live body — confirm must be true (D-12). */
+export type TryMatchLiveRequestBody = {
+  confirm: true | boolean
+  sample: TryMatchSample
+  timeoutMs?: number
+}
+
+/** Live send response from admin plane (D-07/D-08). */
+export type TryMatchLiveResponse = {
+  status: number
+  contentType?: string | null
+  bodyPreview?: string | null
+  durationMs?: number | null
+  warnings?: string[]
+  requestLogId?: string | null
+}
+
 type ProblemDetail = {
   detail?: string
   title?: string
@@ -113,4 +130,30 @@ export async function postTryMatch(body: TryMatchRequestBody): Promise<TryMatchR
   }
 
   return res.json() as Promise<TryMatchResponse>
+}
+
+/**
+ * POST /api/endpoints/try-match/live — confirmed live send via admin plane (D-07/D-12).
+ * Never browser-fetches mock.port; admin server does the loopback.
+ */
+export async function postTryMatchLive(
+  body: TryMatchLiveRequestBody,
+): Promise<TryMatchLiveResponse> {
+  let res: Response
+  try {
+    res = await fetch('/api/endpoints/try-match/live', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  } catch {
+    throw new TryMatchApiError(0, '真发失败，请稍后重试')
+  }
+
+  if (!res.ok) {
+    const detail = await parseProblemDetail(res)
+    throw new TryMatchApiError(res.status, detail)
+  }
+
+  return res.json() as Promise<TryMatchLiveResponse>
 }
