@@ -55,6 +55,24 @@ public final class BodyMatcher {
     }
 
     /**
+     * Body-level diagnose for all {@link BodyMatchType}s (NEAR-02). JSON_ASSERT delegates to
+     * {@link #diagnoseJsonAssert}; other types emit a single {@code type}+{@code summary} object
+     * on failure (groupIndex=-1).
+     */
+    public static List<FailedAssertDetail> diagnose(
+            MockConfig.BodyRule rule, BodySnapshot snapshot, ObjectMapper objectMapper) {
+        return diagnose(rule, snapshot, objectMapper, null);
+    }
+
+    public static List<FailedAssertDetail> diagnose(
+            MockConfig.BodyRule rule,
+            BodySnapshot snapshot,
+            ObjectMapper objectMapper,
+            Pattern compiledRegex) {
+        throw new UnsupportedOperationException("diagnose not implemented");
+    }
+
+    /**
      * Diagnose JSON_ASSERT failures using the same {@link #evalOne} as {@link #jsonAssert}
      * (D-06). Returns empty when the body matches or cannot be diagnosed without throwing.
      *
@@ -86,6 +104,34 @@ public final class BodyMatcher {
         } catch (JacksonException | JsonPathException | IllegalArgumentException ex) {
             return List.of();
         }
+    }
+
+    /**
+     * Uniform body-rule diagnose for near-miss panels. JSON_ASSERT delegates to
+     * {@link #diagnoseJsonAssert}; other types emit a single {@code type}+{@code summary}
+     * object when {@link #matches} fails.
+     */
+    public static List<FailedAssertDetail> diagnose(
+            MockConfig.BodyRule rule, BodySnapshot snapshot, ObjectMapper objectMapper) {
+        if (rule == null) {
+            return List.of();
+        }
+        if (rule.type() == BodyMatchType.JSON_ASSERT) {
+            return diagnoseJsonAssert(rule, snapshot, objectMapper);
+        }
+        if (matches(rule, snapshot, objectMapper)) {
+            return List.of();
+        }
+        String typeName = rule.type().name();
+        String summary = switch (rule.type()) {
+            case JSON_EQUAL -> "JSON_EQUAL 未匹配期望正文";
+            case JSON_SUBSET -> "JSON_SUBSET 期望子集未包含于实际正文";
+            case JSON_PATH -> "JSON_PATH 路径未命中或结果为空";
+            case CONTAINS -> "CONTAINS 正文未包含期望片段";
+            case REGEX -> "REGEX 正文未匹配期望正则";
+            case JSON_ASSERT -> typeName + " 未匹配";
+        };
+        return List.of(FailedAssertDetail.bodyTypeFailure(typeName, summary));
     }
 
     private static List<FailedAssertDetail> diagnoseFlatAsserts(

@@ -348,6 +348,41 @@ class BodyMatcherTest {
         assertThat(BodyMatcher.diagnoseJsonAssert(rule, snap, MAPPER)).isEmpty();
     }
 
+    // --- Phase 21 Wave 1 — uniform body diagnose for non-assert types ---
+
+    @Test
+    void diagnose_nonAssertFailure_returnsUniformTypeAndSummary() {
+        var rule = new MockConfig.BodyRule(BodyMatchType.JSON_EQUAL, "{\"a\":1}", JsonSemanticMode.EQUAL, null, null);
+        var snap = snapshot("{\"a\":2}", "application/json");
+        assertThat(BodyMatcher.matches(rule, snap, MAPPER)).isFalse();
+
+        List<FailedAssertDetail> details = BodyMatcher.diagnose(rule, snap, MAPPER);
+        assertThat(details).hasSize(1);
+        FailedAssertDetail d = details.getFirst();
+        assertThat(d.groupIndex()).isEqualTo(-1);
+        assertThat(d.type()).isEqualTo("JSON_EQUAL");
+        assertThat(d.summary()).isNotBlank();
+        assertThat(d.path()).isNull();
+    }
+
+    @Test
+    void diagnose_nonAssertSuccess_returnsEmpty() {
+        var rule = new MockConfig.BodyRule(BodyMatchType.CONTAINS, "world", JsonSemanticMode.EQUAL, null, null);
+        var snap = snapshot("hello world", "text/plain");
+        assertThat(BodyMatcher.matches(rule, snap, MAPPER)).isTrue();
+        assertThat(BodyMatcher.diagnose(rule, snap, MAPPER)).isEmpty();
+    }
+
+    @Test
+    void diagnose_jsonAssertDelegatesToDiagnoseJsonAssert() {
+        var rule = assertRule(eq("$.id", "\"u1\""));
+        var snap = snapshot("{\"id\":\"u2\"}", "application/json");
+        List<FailedAssertDetail> viaDiagnose = BodyMatcher.diagnose(rule, snap, MAPPER);
+        List<FailedAssertDetail> viaJson = BodyMatcher.diagnoseJsonAssert(rule, snap, MAPPER);
+        assertThat(viaDiagnose).isEqualTo(viaJson);
+        assertThat(viaDiagnose).isNotEmpty();
+    }
+
     private static boolean matchAssert(String body, MockConfig.BodyAssert... asserts) {
         return BodyMatcher.matches(assertRule(asserts), snapshot(body, "application/json"), MAPPER);
     }
