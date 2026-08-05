@@ -149,7 +149,7 @@ Plans:
   3. Confirmed live send hits the local mock plane (loopback), writes call logs, and can trigger configured faults — result can be correlated with the evaluate branch id for parity checks
   4. Evaluate-only path continues to produce zero mock-plane traffic and zero new call-log writes (Phase 18 contract preserved)
 
-**Plans:** 3/5 plans executed
+**Plans:** 4/5 plans executed
 
 Plans:
 **Wave 1**
@@ -163,7 +163,7 @@ Plans:
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
-- [ ] 22-03-PLAN.md — postTryMatchLive + TryMatchPanel Modal/CTA
+- [x] 22-03-PLAN.md — postTryMatchLive + TryMatchPanel Modal/CTA
 
 **Wave 4** *(blocked on Wave 3 completion)*
 
@@ -181,7 +181,7 @@ Plans:
 | 17–19 | v2.2 | 14/14 | Complete | 2026-08-04 |
 | 20. Request Snapshot | v2.3 | 7/7 | Complete   | 2026-08-04 |
 | 21. Panel Near-Miss | v2.3 | 6/6 | Complete    | 2026-08-05 |
-| 22. Confirmed Live Send | v2.3 | 3/5 | In Progress|  |
+| 22. Confirmed Live Send | v2.3 | 4/5 | In Progress|  |
 
 ### Coverage
 
