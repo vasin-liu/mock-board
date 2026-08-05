@@ -1,7 +1,6 @@
 package com.mockboard.engine.matching;
 
 import com.mockboard.domain.MockConfig;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -88,13 +87,58 @@ class HeaderMatcherTest {
         assertThat(HeaderMatcher.matches(List.of(compiled), Map.of())).isFalse();
     }
 
-    // --- Phase 21 Wave 0 — failedRules parity (D-06); enable in 21-01 ---
+    // --- Phase 21 Wave 1 — failedRules parity (D-06) ---
 
     @Test
-    @Disabled("Phase 21 Wave 1 — enable when HeaderMatcher.failedRules lands (21-01)")
+    void failedRules_emptyOrNullRules_returnsEmptyList() {
+        assertThat(HeaderMatcher.failedRules(null, Map.of())).isEmpty();
+        assertThat(HeaderMatcher.failedRules(List.of(), Map.of())).isEmpty();
+        assertThat(HeaderMatcher.matches(null, Map.of())).isTrue();
+        assertThat(HeaderMatcher.matches(List.of(), Map.of())).isTrue();
+    }
+
+    @Test
     void failedRules_parityWithMatches_listsOnlyFailingCompiledRules() {
-        // 21-01: failedRules reuses matchesRule; case-insensitive header names preserved;
-        // matches() false ⇔ failedRules non-empty (D-06).
-        assertThat("failedRules").as("D-06 HeaderMatcher.failedRules parity stub").isNotBlank();
+        var type = HeaderMatcher.CompiledHeaderRule.from(
+                new MockConfig.HeaderRule("Content-Type", HeaderMatchType.EXACT, "application/json"));
+        var auth = HeaderMatcher.CompiledHeaderRule.from(
+                new MockConfig.HeaderRule("Authorization", HeaderMatchType.PRESENT, null));
+        var version = HeaderMatcher.CompiledHeaderRule.from(
+                new MockConfig.HeaderRule("X-Version", HeaderMatchType.REGEX, "v\\d+"));
+        var rules = List.of(type, auth, version);
+
+        // All pass (case-insensitive header names) → empty failedRules
+        Map<String, String> allPass = Map.of(
+                "content-type", "application/json",
+                "authorization", "Bearer x",
+                "x-version", "v2");
+        assertThat(HeaderMatcher.matches(rules, allPass)).isTrue();
+        assertThat(HeaderMatcher.failedRules(rules, allPass)).isEmpty();
+
+        // type + version fail; auth passes → two summaries, stable order
+        Map<String, String> twoFail = Map.of(
+                "content-type", "text/plain",
+                "authorization", "Bearer x",
+                "x-version", "beta");
+        assertThat(HeaderMatcher.matches(rules, twoFail)).isFalse();
+        List<String> failed = HeaderMatcher.failedRules(rules, twoFail);
+        assertThat(failed).hasSize(2);
+        assertThat(failed.get(0)).isEqualTo("header Content-Type exact application/json");
+        assertThat(failed.get(1)).isEqualTo("header X-Version regex v\\d+");
+        assertThat(failed).doesNotContain("header Authorization present ");
+
+        // Parity: matches false ⇔ failedRules non-empty when rules non-empty
+        assertThat(failed).isNotEmpty();
+        assertThat(HeaderMatcher.matches(rules, twoFail)).isFalse();
+    }
+
+    @Test
+    void failedRules_returnsImmutableList() {
+        var rule = HeaderMatcher.CompiledHeaderRule.from(
+                new MockConfig.HeaderRule("X-Api-Key", HeaderMatchType.EXACT, "secret"));
+        List<String> failed = HeaderMatcher.failedRules(List.of(rule), Map.of());
+        assertThat(failed).containsExactly("header X-Api-Key exact secret");
+        org.junit.jupiter.api.Assertions.assertThrows(
+                UnsupportedOperationException.class, () -> failed.add("x"));
     }
 }
