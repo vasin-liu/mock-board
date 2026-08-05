@@ -1,5 +1,6 @@
 package com.mockboard.admin;
 
+import com.mockboard.admin.dto.NearMissCandidate;
 import com.mockboard.admin.dto.TryMatchRequest;
 import com.mockboard.admin.dto.TryMatchResponse;
 import com.mockboard.dispatch.RequestBodyReader.BodySnapshot;
@@ -9,6 +10,7 @@ import com.mockboard.engine.matching.IndexedBranch;
 import com.mockboard.engine.matching.IndexedEndpoint;
 import com.mockboard.engine.matching.MatchContext;
 import com.mockboard.engine.matching.MatchRequest;
+import com.mockboard.engine.matching.NearMissDiagnostics;
 import com.mockboard.engine.routing.EndpointIndexer;
 import com.mockboard.engine.routing.PathNormalizer;
 import com.mockboard.engine.routing.RouteRegistry;
@@ -83,6 +85,8 @@ public class TryMatchService {
         if (hit.isEmpty()) {
             AttributionPayload attribution =
                     AttributionBuilder.buildStatic(LogOutcome.NO_MATCH, method, normalizedPath);
+            List<NearMissCandidate> nearMisses =
+                    diagnoseNearMisses(scoped, matchRequest, null, null);
             return new TryMatchResponse(
                     false,
                     scoped.scopeUsed(),
@@ -94,7 +98,7 @@ public class TryMatchService {
                     null,
                     attribution,
                     List.of(),
-                    List.of()); // nearMisses wired in 21-04
+                    nearMisses);
         }
 
         MatchContext context = hit.get();
@@ -105,6 +109,8 @@ public class TryMatchService {
                 "live".equals(scoped.scopeUsed())
                         ? context.endpoint().endpointId()
                         : scoped.endpointId();
+        List<NearMissCandidate> nearMisses =
+                diagnoseNearMisses(scoped, matchRequest, branch.branchId(), context.endpoint());
 
         return new TryMatchResponse(
                 true,
@@ -117,7 +123,41 @@ public class TryMatchService {
                 branch.statusCode(),
                 attribution,
                 List.of(),
-                List.of()); // nearMisses wired in 21-04
+                nearMisses);
+    }
+
+    /**
+     * Panel-only near-miss ranking (D-01/D-02/D-04). Sole call site for {@link NearMissDiagnostics}.
+     *
+     * <p>Live Stage-1 miss → empty endpoint list. Live hit → Stage-1 selected endpoint only.
+     * Draft/endpoint → scoped table endpoints (diagnose even on path miss).
+     */
+    private List<NearMissCandidate> diagnoseNearMisses(
+            ScopedTable scoped,
+            MatchRequest matchRequest,
+            String winnerBranchId,
+            IndexedEndpoint stage1Endpoint) {
+        List<IndexedEndpoint> endpoints = nearMissEndpoints(scoped, winnerBranchId, stage1Endpoint);
+        return NearMissDiagnostics.analyze(
+                endpoints,
+                matchRequest,
+                winnerBranchId,
+                objectMapper,
+                nearMissLimit,
+                scoped.draftConfig());
+    }
+
+    private static List<IndexedEndpoint> nearMissEndpoints(
+            ScopedTable scoped, String winnerBranchId, IndexedEndpoint stage1Endpoint) {
+        boolean live = "live".equals(scoped.scopeUsed());
+        if (live && winnerBranchId == null) {
+            // Stage-1 miss on live: no selected endpoint → empty (RESEARCH Q1)
+            return List.of();
+        }
+        if (live) {
+            return stage1Endpoint != null ? List.of(stage1Endpoint) : List.of();
+        }
+        return scoped.table().endpoints();
     }
 
     private static String normalizeScope(String scope) {
