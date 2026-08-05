@@ -108,7 +108,7 @@ Each task was committed atomically:
 1. **Task 1: Scaffold NearMissDiagnosticsTest + matcher diagnose stubs** - `3b8da4f` (test)
 2. **Task 2: Stub TryMatchServiceTest nearMisses + TryMatchPanel Vitest skip matrix** - `e8c2d35` (test)
 
-**Plan metadata:** (docs commit follows)
+**Plan metadata:** `cdcb37f` (docs: complete plan)
 
 ## Files Created/Modified
 
