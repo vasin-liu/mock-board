@@ -19,7 +19,7 @@ mock-board 是一个面向开发团队和 QA 的第三方接口模拟与响应�
 
 ## Current State
 
-**Planning v2.3 (2026-08-04):** Matching Debug Depth — confirmed scope: confirmed live send + panel near-miss + request snapshot; F04/F05/F07 out.
+**Phase 22 complete (2026-08-05):** Confirmed Live Send verified 4/4 — `/try-match/live` + confirm gate; evaluate stays dry. v2.3 phases 20–22 all verified; ready for `/gsd-complete-milestone v2.3`.
 
 **Shipped v2.2 (2026-08-04):** Matching Studio — Phases 17–19, 14 plans, 13/13 requirements, verified_closeout.
 
@@ -57,9 +57,13 @@ Prior: **v2.1 (2026-07-30)** Matching UX + JSON Body Asserts; **v2.0 (2026-07-29
 
 ### Active
 
-- 试匹配默认 dry-run；带确认的面板「真发」到本服务 mock 面（MATCH-F06）—— v2.3
-- 试匹配结果展示 near-miss 分支与失败断言摘要（MATCH-F08，仅面板）—— v2.3
-- 调用日志可选 request snapshot，body 截断存储（TRY-F01）—— v2.3
+_(none for v2.3 — milestone phases verified; archive via `/gsd-complete-milestone v2.3`)_
+
+### Validated in v2.3
+
+- ✓ 试匹配默认 dry-run；带确认的面板「真发」到本服务 mock 面（MATCH-F06 / LIVE-*）—— Validated in Phase 22: Confirmed Live Send
+- ✓ 试匹配结果展示 near-miss 分支与失败断言摘要（MATCH-F08，仅面板）—— Validated in Phase 21
+- ✓ 调用日志可选 request snapshot，body 截断存储（TRY-F01）—— Validated in Phase 20
 
 ### Out of Scope
 
