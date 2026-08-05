@@ -24,14 +24,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-08-04)
 
 **Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
-**Current focus:** v2.3 Matching Debug Depth — Phase 21 Panel Near-Miss in progress (Wave 0 done)
+**Current focus:** v2.3 Matching Debug Depth — Phase 21 Panel Near-Miss in progress (Wave 1 done)
 
 ## Current Position
 
 Phase: 21 (Panel Near-Miss) — executing
-Plan: 5 of 6
-Status: Ready to execute 21-01
-Last activity: 2026-08-05 — Wave 0 near-miss Nyquist stubs landed (21-00)
+Plan: 4 of 6
+Status: Ready to execute 21-03
+Last activity: 2026-08-05 — Wave 1 Query/Header/Body diagnose helpers complete (21-01, 21-02)
 
 ## Accumulated Context
 
@@ -68,6 +68,7 @@ v2.3 research locks (SUMMARY 2026-08-04):
 - [Phase 21]: NEAR-01..04 remain open — Wave 0 scaffolds only; mark-complete deferred to 21-01..21-05
 - [Phase 21]: failedRules reuses private matchesRule — no package-private widen needed (21-01)
 - [Phase 21]: NEAR-02 remains open until BodyMatcher.diagnoseJsonAssert (21-02); 21-01 ships query/header slice only
+- [Phase 21]: BodyMatcher.diagnoseJsonAssert + diagnose shipped (21-02); NEAR-02 matcher diagnose slice closed
 
 ### Deferred Items
 
@@ -89,13 +90,13 @@ v2.3 research locks (SUMMARY 2026-08-04):
 
 ## Next Actions
 
-1. Continue Phase 21 — execute `21-01-PLAN.md` (Query/Header failedRules)
-2. Then 21-02..21-05; Phase 22 (LIVE-*) after phase verify
+1. Continue Phase 21 — execute `21-03-PLAN.md` (NearMissDiagnostics ranking)
+2. Then 21-04 → 21-05; Phase 22 (LIVE-*) after phase verify
 
 ## Session
 
-**Last session:** 2026-08-05T06:02:51.309Z
-**Stopped at:** Completed 21-01-PLAN.md
+**Last session:** 2026-08-05T06:08:00.000Z
+**Stopped at:** Completed 21-02-PLAN.md
 **Resume file:** None
 
 ## Performance Metrics
