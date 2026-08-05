@@ -5,16 +5,16 @@ milestone_name: Matching Debug Depth
 current_phase: 21
 current_phase_name: Panel Near-Miss
 status: executing
-stopped_at: Completed 21-01-PLAN.md
-last_updated: "2026-08-05T06:03:54.684Z"
+stopped_at: Completed 21-02-PLAN.md
+last_updated: "2026-08-05T06:08:00.000Z"
 last_activity: 2026-08-05
-last_activity_desc: Wave 0 near-miss Nyquist stubs landed (21-00)
+last_activity_desc: Wave 1 matcher diagnose helpers complete (21-01, 21-02)
 progress:
   total_phases: 3
   completed_phases: 1
   total_plans: 13
   completed_plans: 10
-  percent: 33
+  percent: 77
 ---
 
 # Project State
