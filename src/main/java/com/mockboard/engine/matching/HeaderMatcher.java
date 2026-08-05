@@ -2,6 +2,7 @@ package com.mockboard.engine.matching;
 
 import com.mockboard.domain.MockConfig;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -40,6 +41,37 @@ public final class HeaderMatcher {
             }
         }
         return true;
+    }
+
+    /**
+     * Returns human-readable summaries for each compiled header rule that fails
+     * {@link #matchesRule} (D-06). Shares the same eval path as {@link #matches}
+     * (including case-insensitive header names). Tone aligns with AttributionBuilder
+     * header lines: {@code header name type value}.
+     */
+    public static List<String> failedRules(List<CompiledHeaderRule> rules, Map<String, String> headers) {
+        if (rules == null || rules.isEmpty()) {
+            return List.of();
+        }
+        Map<String, String> normalized = normalizeHeaderNames(headers);
+        List<String> failed = new ArrayList<>();
+        for (CompiledHeaderRule compiled : rules) {
+            if (!matchesRule(compiled, normalized)) {
+                failed.add(summarizeRule(compiled.rule()));
+            }
+        }
+        return List.copyOf(failed);
+    }
+
+    private static String summarizeRule(MockConfig.HeaderRule rule) {
+        String type =
+                rule.type() != null ? rule.type().name().toLowerCase(Locale.ROOT) : "";
+        return String.format(
+                Locale.ROOT,
+                "header %s %s %s",
+                rule.name(),
+                type,
+                rule.value() != null ? rule.value() : "");
     }
 
     private static Map<String, String> normalizeHeaderNames(Map<String, String> headers) {
