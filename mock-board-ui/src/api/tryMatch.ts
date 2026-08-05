@@ -25,6 +25,29 @@ export type TryMatchRequestBody = {
   endpointId?: string
 }
 
+/** Structured failed body-assert / body-rule detail (mirrors FailedAssertDetail, D-08). */
+export type FailedAssertDetail = {
+  groupIndex?: number
+  path?: string | null
+  op?: string | null
+  expected?: string | null
+  actual?: string | null
+  summary?: string | null
+  type?: string | null
+}
+
+/** Panel near-miss candidate from evaluate (D-08). distance is sort-only — hide in UI. */
+export type NearMissCandidate = {
+  endpointId: string
+  branchId: string
+  branchName?: string | null
+  branchListIndex: number
+  distance: number
+  failedQuery: string[]
+  failedHeader: string[]
+  failedBody: FailedAssertDetail[]
+}
+
 export type TryMatchResponse = {
   matched: boolean
   scopeUsed: string
@@ -36,6 +59,8 @@ export type TryMatchResponse = {
   statusCode?: number | null
   attribution?: AttributionPayload | null
   warnings?: string[]
+  /** Capped runner-up branches (K≤5); omit or empty → panel hides section (D-09). */
+  nearMisses?: NearMissCandidate[]
 }
 
 type ProblemDetail = {
