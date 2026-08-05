@@ -97,7 +97,7 @@ Each task was committed atomically (TDD RED → GREEN):
 3. **Task 2 RED: HeaderMatcher.failedRules tests** - `f8d3c81` (test)
 4. **Task 2 GREEN: HeaderMatcher.failedRules** - `49b5ff0` (feat)
 
-**Plan metadata:** (pending docs commit)
+**Plan metadata:** `35a0492` (docs: complete plan)
 
 ## Files Created/Modified
 
