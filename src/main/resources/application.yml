@@ -8,6 +8,8 @@ mock:
   try-match:
     # D-04/NEAR-01: server-enforced near-miss candidate budget on evaluate (panel-only).
     near-miss-limit: ${MOCK_TRY_MATCH_NEAR_MISS_LIMIT:5}
+    # D-08/LIVE-02: default wait for confirmed live loopback; hard-capped ≤30000 in code.
+    live-timeout-ms: ${MOCK_TRY_MATCH_LIVE_TIMEOUT_MS:5000}
   delay:
     pool-size: ${MOCK_DELAY_POOL_SIZE:64}
     queue-capacity: ${MOCK_DELAY_QUEUE_CAPACITY:256}
