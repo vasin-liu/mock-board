@@ -588,47 +588,129 @@ describe('TryMatchPanel', () => {
     })
   })
 
-  // Phase 22 Wave 0 — enable in 22-03 when live Modal + CTA land (D-11/D-12/D-13)
-  describe.skip('Phase 22 live send', () => {
+  // Phase 22 — live Modal + secondary CTA (D-11/D-12/D-13, LIVE-01/02)
+  describe('Phase 22 live send', () => {
+    function liveReadyProps(overrides: TryMatchPanelProps = {}): TryMatchPanelProps {
+      return {
+        endpointId: 'ep-live',
+        formDirty: false,
+        defaultMethod: 'GET',
+        defaultPath: '/api/pay',
+        ...overrides,
+      }
+    }
+
     it('locked evaluate title and primary CTA 运行试匹配 unchanged', () => {
-      // 22-03: renderPanel → assert title + primary CTA still present (D-11)
-      expect('试匹配（不发真实请求）').toBe('试匹配（不发真实请求）')
-      expect('运行试匹配').toBe('运行试匹配')
+      renderPanel(liveReadyProps())
+
+      expect(screen.getByText('试匹配（不发真实请求）')).toBeInTheDocument()
+      const primary = screen.getByTestId('try-match-run')
+      expect(primary).toHaveTextContent('运行试匹配')
+      expect(primary.className).toMatch(/ant-btn-primary/)
+      expect(screen.getByRole('button', { name: '运行试匹配' })).toBeInTheDocument()
     })
 
     it('secondary label 真发到 Mock 面 under try-match-live and not primary-styled', () => {
-      // 22-03: getByTestId('try-match-live') label 真发到 Mock 面; danger / not primary (D-11)
-      expect('真发到 Mock 面').toBe('真发到 Mock 面')
-      expect('try-match-live').toBe('try-match-live')
+      renderPanel(liveReadyProps())
+
+      const live = screen.getByTestId('try-match-live')
+      expect(live).toHaveTextContent('真发到 Mock 面')
+      expect(live).toBeEnabled()
+      expect(live.className).toMatch(/ant-btn-dangerous/)
+      expect(live.className).not.toMatch(/ant-btn-primary/)
     })
 
-    it('click live opens Modal with three side-effect strings; no postTryMatchLive until OK', () => {
-      // 22-03: click try-match-live → Modal try-match-live-modal with:
-      // 将写入调用日志 / 可能触发延迟 / 将执行模板或脚本 — no API until OK (D-11)
-      expect('try-match-live-modal').toBe('try-match-live-modal')
-      expect('将写入调用日志').toContain('调用日志')
-      expect('可能触发延迟').toContain('延迟')
-      expect('将执行模板或脚本').toContain('模板或脚本')
-      expect(postTryMatchLive).toBeDefined()
+    it('click live opens Modal with three side-effect strings; no postTryMatchLive until OK', async () => {
+      postTryMatchLive.mockResolvedValue({
+        status: 200,
+        contentType: 'application/json',
+        bodyPreview: '{"ok":true}',
+        durationMs: 12,
+        warnings: [],
+      })
+
+      renderPanel(liveReadyProps())
+      fireEvent.click(screen.getByTestId('try-match-live'))
+
+      const modal = await screen.findByTestId('try-match-live-modal')
+      expect(modal).toBeInTheDocument()
+      expect(screen.getByText('确认真发到 Mock 面')).toBeInTheDocument()
+      expect(screen.getByText('将写入调用日志')).toBeInTheDocument()
+      expect(screen.getByText('可能触发延迟 / 超时 / RST / 畸形故障')).toBeInTheDocument()
+      expect(screen.getByText('将执行模板或脚本')).toBeInTheDocument()
+      expect(screen.getByText(/真发仅使用已保存配置/)).toBeInTheDocument()
+      expect(postTryMatchLive).not.toHaveBeenCalled()
+
+      fireEvent.click(screen.getByRole('button', { name: '确认真发' }))
+
+      await waitFor(() => {
+        expect(postTryMatchLive).toHaveBeenCalledTimes(1)
+      })
+      expect(postTryMatchLive).toHaveBeenCalledWith(
+        expect.objectContaining({
+          confirm: true,
+          sample: expect.objectContaining({ method: 'GET', path: '/api/pay' }),
+        }),
+      )
     })
 
-    it('Cancel closes Modal without live API', () => {
-      // 22-03: open Modal → Cancel → postTryMatchLive not called
-      expect(postTryMatchLive).toBeDefined()
-      expect('取消').toBe('取消')
+    it('Cancel closes Modal without live API', async () => {
+      renderPanel(liveReadyProps())
+      fireEvent.click(screen.getByTestId('try-match-live'))
+      await screen.findByTestId('try-match-live-modal')
+
+      fireEvent.click(screen.getByRole('button', { name: '取消' }))
+
+      await waitFor(() => {
+        expect(screen.queryByTestId('try-match-live-modal')).not.toBeInTheDocument()
+      })
+      expect(postTryMatchLive).not.toHaveBeenCalled()
     })
 
-    it('formDirty true or missing endpointId disables live CTA', () => {
-      // 22-03 / D-05/D-04: formDirty or no endpointId → try-match-live disabled
-      const formDirty = true
-      const missingEndpointId = true
-      expect(formDirty || missingEndpointId).toBe(true)
+    it('formDirty true or missing endpointId disables live CTA', async () => {
+      const { unmount } = renderPanel(liveReadyProps({ formDirty: true }))
+      expect(screen.getByTestId('try-match-live')).toBeDisabled()
+      expect(screen.getByTestId('try-match-run')).toBeEnabled()
+      unmount()
+
+      renderPanel({ defaultMethod: 'GET', defaultPath: '/api/pay', formDirty: false })
+      expect(screen.getByTestId('try-match-live')).toBeDisabled()
+      expect(screen.getByTestId('try-match-run')).toBeEnabled()
     })
 
-    it('in-flight double-submit guard', () => {
-      // 22-03 / D-12: while live request in-flight, Modal OK must not double-submit
-      expect(postTryMatchLive).toBeDefined()
-      expect('in-flight').toBe('in-flight')
+    it('in-flight double-submit guard', async () => {
+      let resolveLive!: (value: unknown) => void
+      postTryMatchLive.mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            resolveLive = resolve
+          }),
+      )
+
+      renderPanel(liveReadyProps())
+      fireEvent.click(screen.getByTestId('try-match-live'))
+      await screen.findByTestId('try-match-live-modal')
+
+      fireEvent.click(screen.getByRole('button', { name: '确认真发' }))
+
+      await waitFor(() => {
+        expect(postTryMatchLive).toHaveBeenCalledTimes(1)
+      })
+
+      expect(screen.getByTestId('try-match-live')).toBeDisabled()
+      fireEvent.click(screen.getByRole('button', { name: '确认真发' }))
+      expect(postTryMatchLive).toHaveBeenCalledTimes(1)
+
+      resolveLive({
+        status: 200,
+        bodyPreview: '{}',
+        durationMs: 1,
+        warnings: [],
+      })
+
+      await waitFor(() => {
+        expect(screen.queryByTestId('try-match-live-modal')).not.toBeInTheDocument()
+      })
     })
   })
 })
