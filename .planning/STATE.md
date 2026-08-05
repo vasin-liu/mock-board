@@ -5,13 +5,13 @@ milestone_name: Matching Debug Depth
 status: executing
 stopped_at: Completed 22-00-PLAN.md
 last_updated: "2026-08-05T11:47:51.454Z"
-last_activity: 2026-08-05 — Phase 22 planned; plan-checker PASSED
+last_activity: 2026-08-05 -- Phase 22 plan 00 Wave 0 stubs complete
 progress:
   total_phases: 3
   completed_phases: 2
   total_plans: 18
   completed_plans: 14
-  percent: 67
+  percent: 78
 current_phase: 22
 current_phase_name: Confirmed Live Send
 ---
@@ -23,14 +23,14 @@ current_phase_name: Confirmed Live Send
 See: .planning/PROJECT.md (updated 2026-08-04)
 
 **Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
-**Current focus:** v2.3 Matching Debug Depth — Phase 22 Confirmed Live Send (ready to execute)
+**Current focus:** Phase 22 — confirmed-live-send
 
 ## Current Position
 
-Phase: 22 — Confirmed Live Send
-Plan: 5 plans (22-00…22-04) across waves 0–4
-Status: Ready to execute
-Last activity: 2026-08-05 — Phase 22 planned; plan-checker PASSED
+Phase: 22 (confirmed-live-send) — EXECUTING
+Plan: 2 of 5
+Status: Executing Phase 22 — 22-00 complete; next 22-01
+Last activity: 2026-08-05 -- Phase 22 plan 00 Wave 0 stubs complete
 
 ## Accumulated Context
 
@@ -74,7 +74,7 @@ v2.3 research locks (SUMMARY 2026-08-04):
 
 ## Next Actions
 
-1. `/gsd-execute-phase 22 --auto` — Confirmed Live Send (5 plans)
+1. Execute 22-01-PLAN.md — Live DTOs + yml timeout + TryMatchLiveSender confirm/draft gates
 2. Keep `workflow._auto_chain_active` true for chain
 
 ## Session
