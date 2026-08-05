@@ -90,7 +90,8 @@ public class TryMatchService {
                     null,
                     null,
                     attribution,
-                    List.of());
+                    List.of(),
+                    List.of()); // nearMisses wired in 21-04
         }
 
         MatchContext context = hit.get();
@@ -112,7 +113,8 @@ public class TryMatchService {
                 branch.isDefault(),
                 branch.statusCode(),
                 attribution,
-                List.of());
+                List.of(),
+                List.of()); // nearMisses wired in 21-04
     }
 
     private static String normalizeScope(String scope) {

@@ -73,6 +73,7 @@ class TryMatchServiceTest {
         assertThat(response.attribution()).isNotNull();
         assertThat(response.attribution().scoringNarrative()).isNotBlank();
         assertThat(response.warnings()).isEmpty();
+        assertThat(response.nearMisses()).as("D-08 empty until 21-04 wires diagnostics").isEmpty();
     }
 
     @Test
