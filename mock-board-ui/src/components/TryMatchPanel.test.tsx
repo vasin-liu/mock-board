@@ -494,9 +494,12 @@ describe('TryMatchPanel', () => {
       postTryMatch.mockResolvedValue(draftHitResponse(overrides))
       renderPanel({ getDraftConfig: draftConfig })
       fillMethodPath('GET', '/api/pay')
-      fireEvent.click(screen.getByRole('button', { name: '运行试匹配' }))
+      fireEvent.click(screen.getByTestId('try-match-run'))
       await waitFor(() => {
         expect(screen.getByTestId('try-match-result')).toBeInTheDocument()
+      })
+      await waitFor(() => {
+        expect(screen.getByTestId('try-match-run')).not.toHaveClass('ant-btn-loading')
       })
     }
 
@@ -522,7 +525,7 @@ describe('TryMatchPanel', () => {
       expect(within(section).getByText('接近分支 A')).toBeInTheDocument()
       expect(within(section).getByText('#2')).toBeInTheDocument()
       expect(screen.getByText('试匹配（不发真实请求）')).toBeInTheDocument()
-      expect(screen.getByRole('button', { name: '运行试匹配' })).toBeInTheDocument()
+      expect(screen.getByTestId('try-match-run')).toBeInTheDocument()
       expect(within(section).queryByRole('button', { name: /发送|推荐|运行/ })).not.toBeInTheDocument()
     })
 
