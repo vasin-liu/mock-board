@@ -6,11 +6,13 @@ import type { TryMatchResponse } from '../api/tryMatch'
 import { TryMatchPanel, type TryMatchPanelProps } from './TryMatchPanel'
 
 const postTryMatch = vi.hoisted(() => vi.fn())
+const postTryMatchLive = vi.hoisted(() => vi.fn())
 const listLogs = vi.hoisted(() => vi.fn())
 const getLog = vi.hoisted(() => vi.fn())
 
 vi.mock('../api/tryMatch', () => ({
   postTryMatch,
+  postTryMatchLive,
   TryMatchApiError: class TryMatchApiError extends Error {
     status: number
     detail?: string
@@ -34,6 +36,7 @@ afterEach(() => {
 
 beforeEach(() => {
   postTryMatch.mockReset()
+  postTryMatchLive.mockReset()
   listLogs.mockReset()
   getLog.mockReset()
 })
@@ -582,6 +585,50 @@ describe('TryMatchPanel', () => {
       expect(section).not.toHaveTextContent('距离')
       expect(section).not.toHaveTextContent('得分')
       expect(section).not.toHaveTextContent('匹配分数')
+    })
+  })
+
+  // Phase 22 Wave 0 — enable in 22-03 when live Modal + CTA land (D-11/D-12/D-13)
+  describe.skip('Phase 22 live send', () => {
+    it('locked evaluate title and primary CTA 运行试匹配 unchanged', () => {
+      // 22-03: renderPanel → assert title + primary CTA still present (D-11)
+      expect('试匹配（不发真实请求）').toBe('试匹配（不发真实请求）')
+      expect('运行试匹配').toBe('运行试匹配')
+    })
+
+    it('secondary label 真发到 Mock 面 under try-match-live and not primary-styled', () => {
+      // 22-03: getByTestId('try-match-live') label 真发到 Mock 面; danger / not primary (D-11)
+      expect('真发到 Mock 面').toBe('真发到 Mock 面')
+      expect('try-match-live').toBe('try-match-live')
+    })
+
+    it('click live opens Modal with three side-effect strings; no postTryMatchLive until OK', () => {
+      // 22-03: click try-match-live → Modal try-match-live-modal with:
+      // 将写入调用日志 / 可能触发延迟 / 将执行模板或脚本 — no API until OK (D-11)
+      expect('try-match-live-modal').toBe('try-match-live-modal')
+      expect('将写入调用日志').toContain('调用日志')
+      expect('可能触发延迟').toContain('延迟')
+      expect('将执行模板或脚本').toContain('模板或脚本')
+      expect(postTryMatchLive).toBeDefined()
+    })
+
+    it('Cancel closes Modal without live API', () => {
+      // 22-03: open Modal → Cancel → postTryMatchLive not called
+      expect(postTryMatchLive).toBeDefined()
+      expect('取消').toBe('取消')
+    })
+
+    it('formDirty true or missing endpointId disables live CTA', () => {
+      // 22-03 / D-05/D-04: formDirty or no endpointId → try-match-live disabled
+      const formDirty = true
+      const missingEndpointId = true
+      expect(formDirty || missingEndpointId).toBe(true)
+    })
+
+    it('in-flight double-submit guard', () => {
+      // 22-03 / D-12: while live request in-flight, Modal OK must not double-submit
+      expect(postTryMatchLive).toBeDefined()
+      expect('in-flight').toBe('in-flight')
     })
   })
 })
