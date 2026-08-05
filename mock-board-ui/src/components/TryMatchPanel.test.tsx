@@ -713,5 +713,37 @@ describe('TryMatchPanel', () => {
         expect(screen.queryByTestId('try-match-live-modal')).not.toBeInTheDocument()
       })
     })
+
+    it('live success shows 已保存配置 · mock 面 result with parity helper; no call-log deep-link (D-06/D-10)', async () => {
+      postTryMatchLive.mockResolvedValue({
+        status: 200,
+        contentType: 'application/json',
+        bodyPreview: '{"ok":true}',
+        durationMs: 42,
+        warnings: ['partial timeout hint'],
+      })
+
+      renderPanel(liveReadyProps())
+      expect(screen.queryByTestId('try-match-live-result')).not.toBeInTheDocument()
+
+      fireEvent.click(screen.getByTestId('try-match-live'))
+      await screen.findByTestId('try-match-live-modal')
+      fireEvent.click(screen.getByTestId('try-match-live-confirm'))
+
+      const liveRegion = await screen.findByTestId('try-match-live-result')
+      expect(within(liveRegion).getByText('已保存配置 · mock 面')).toBeInTheDocument()
+      expect(within(liveRegion).getByText('200')).toBeInTheDocument()
+      expect(within(liveRegion).getByText('application/json')).toBeInTheDocument()
+      expect(within(liveRegion).getByText(/42/)).toBeInTheDocument()
+      expect(within(liveRegion).getByText('{"ok":true}')).toBeInTheDocument()
+      expect(within(liveRegion).getByText('partial timeout hint')).toBeInTheDocument()
+      expect(
+        within(liveRegion).getByText(
+          '可与上方试匹配结果的分支对照（已保存配置下应一致）。',
+        ),
+      ).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /打开调用日志/ })).not.toBeInTheDocument()
+      expect(liveRegion).not.toHaveTextContent('打开调用日志')
+    })
   })
 })

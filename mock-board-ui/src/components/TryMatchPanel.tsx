@@ -778,11 +778,11 @@ export function TryMatchPanel({
 
       {liveResult ? (
         <div data-testid="try-match-live-result" style={{ marginTop: 16 }}>
-          <Typography.Text strong style={{ display: 'block', marginBottom: 8 }}>
-            已保存配置 · mock 面
-          </Typography.Text>
-          <Tag>已保存配置 · mock 面</Tag>
-          <Descriptions bordered size="small" column={1} style={{ marginTop: 8 }}>
+          <Tag>{'已保存配置 · mock 面'}</Tag>
+          <Typography.Paragraph type="secondary" style={{ marginTop: 8, marginBottom: 8 }}>
+            可与上方试匹配结果的分支对照（已保存配置下应一致）。
+          </Typography.Paragraph>
+          <Descriptions bordered size="small" column={1}>
             <Descriptions.Item label="status">{liveResult.status}</Descriptions.Item>
             {liveResult.contentType ? (
               <Descriptions.Item label="content-type">{liveResult.contentType}</Descriptions.Item>
