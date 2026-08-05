@@ -162,7 +162,7 @@ Plans:
 | 13–16 | v2.1 | 16/16 | Complete | 2026-07-30 |
 | 17–19 | v2.2 | 14/14 | Complete | 2026-08-04 |
 | 20. Request Snapshot | v2.3 | 7/7 | Complete   | 2026-08-04 |
-| 21. Panel Near-Miss | v2.3 | 6/6 | Complete   | 2026-08-05 |
+| 21. Panel Near-Miss | v2.3 | 6/6 | Complete    | 2026-08-05 |
 | 22. Confirmed Live Send | v2.3 | 0/? | Not started | - |
 
 ### Coverage
