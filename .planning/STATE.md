@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v2.3
 milestone_name: Matching Debug Depth
 status: executing
-stopped_at: Completed 22-00-PLAN.md
-last_updated: "2026-08-05T11:47:51.454Z"
+stopped_at: Completed 22-01-PLAN.md
+last_updated: "2026-08-05T12:07:34.630Z"
 last_activity: 2026-08-05 -- Phase 22 plan 00 Wave 0 stubs complete
 progress:
   total_phases: 3
   completed_phases: 2
   total_plans: 18
-  completed_plans: 14
-  percent: 78
+  completed_plans: 15
+  percent: 83
 current_phase: 22
 current_phase_name: Confirmed Live Send
 ---
@@ -28,9 +28,9 @@ See: .planning/PROJECT.md (updated 2026-08-04)
 ## Current Position
 
 Phase: 22 (confirmed-live-send) — EXECUTING
-Plan: 2 of 5
-Status: Executing Phase 22 — 22-00 complete; next 22-01
-Last activity: 2026-08-05 -- Phase 22 plan 00 Wave 0 stubs complete
+Plan: 3 of 5
+Status: Executing Phase 22 — 22-01 complete; next 22-02
+Last activity: 2026-08-05 -- Phase 22 plan 01 live DTOs + confirm/draft/timeout gates complete
 
 ## Accumulated Context
 
@@ -53,6 +53,7 @@ v2.3 research locks (SUMMARY 2026-08-04):
 - [Phase 21]: TryMatchPanel「接近命中的分支」List; hide distance; CallLogsPage untouched (21-05)
 - [Phase 21]: Near-miss List: 接近命中的分支 + server summaries only; hide distance; CallLogsPage untouched (21-05)
 - [Phase 22]: Wave 0 stubs stay @Disabled/describe.skip; no production TryMatchLiveSender yet (22-00) — Nyquist Wave 0 — named verify targets before sender/API/panel land; suites stay green
+- [Phase 22]: validateSavedOnly(JsonNode) + ignoreUnknown=false for D-04; LIVE-02 stays Pending until dirty CTA + HTTP ITs — Unit AC needs Chinese IAE at confirm rigor; typed DTO alone cannot carry draft fields; full LIVE-02 spans 22-01..22-04
 
 ### Deferred Items
 
@@ -74,14 +75,14 @@ v2.3 research locks (SUMMARY 2026-08-04):
 
 ## Next Actions
 
-1. Execute 22-01-PLAN.md — Live DTOs + yml timeout + TryMatchLiveSender confirm/draft gates
+1. Execute 22-02-PLAN.md — Loopback RestClient + `/try-match/live` controller + API ITs
 2. Keep `workflow._auto_chain_active` true for chain
 
 ## Session
 
-**Last session:** 2026-08-05T11:47:51.438Z
-**Stopped at:** Completed 22-00-PLAN.md
-**Resume file:** .planning/phases/22-confirmed-live-send/22-01-PLAN.md
+**Last session:** 2026-08-05T12:07:34.608Z
+**Stopped at:** Completed 22-01-PLAN.md
+**Resume file:** None
 
 ## Performance Metrics
 
@@ -96,3 +97,4 @@ v2.3 research locks (SUMMARY 2026-08-04):
 | Phase 21 P05 | ~25min | 2 tasks | TryMatchPanel List |
 | Phase 21 P05 | 20min | 2 tasks | 3 files |
 | Phase 22 P00 | 16min | 2 tasks | 3 files |
+| Phase 22 P01 | 12min | 2 tasks | 5 files |
