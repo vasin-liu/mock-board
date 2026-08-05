@@ -6,15 +6,15 @@ current_phase: 21
 current_phase_name: Panel Near-Miss
 status: verifying
 stopped_at: Completed 21-05-PLAN.md
-last_updated: "2026-08-05T08:55:00.000Z"
+last_updated: "2026-08-05T08:59:31.290Z"
 last_activity: 2026-08-05
-last_activity_desc: Wave 4 TryMatchPanel near-miss List complete (21-05)
+last_activity_desc: Wave 4 TryMatchPanel「接近命中的分支」complete (21-05)
 progress:
   total_phases: 3
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 13
   completed_plans: 13
-  percent: 100
+  percent: 67
 ---
 
 # Project State
@@ -52,6 +52,8 @@ v2.3 research locks (SUMMARY 2026-08-04):
 - [Phase 21]: NearMissDiagnostics.analyze + NearMissCandidate shipped (21-03); NEAR-01 ranking slice closed
 - [Phase 21]: TryMatchService sole NearMissDiagnostics call site; near-miss-limit=5 (21-04); NEAR-03 isolation closed
 - [Phase 21]: TryMatchPanel「接近命中的分支」List; hide distance; CallLogsPage untouched (21-05)
+- [Phase ?]: Near-miss List: 接近命中的分支 + server summaries only; hide distance; CallLogsPage untouched (21-05)
+- [Phase 21]: Near-miss List: 接近命中的分支 + server summaries only; hide distance; CallLogsPage untouched (21-05)
 
 ### Deferred Items
 
@@ -93,3 +95,4 @@ v2.3 research locks (SUMMARY 2026-08-04):
 | Phase 21 P03 | ~45min | 2 tasks | NearMissDiagnostics |
 | Phase 21 P04 | ~52min | 2 tasks | TryMatchService wire |
 | Phase 21 P05 | ~25min | 2 tasks | TryMatchPanel List |
+| Phase 21 P05 | 20min | 2 tasks | 3 files |
