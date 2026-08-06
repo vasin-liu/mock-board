@@ -2,30 +2,25 @@
 
 ## What This Is
 
-mock-board 是一个面向开发团队和 QA 的第三方接口模拟与响应服务。使用者通过可视化 Matching Studio 配置 REST/HTTP 接口：按 method、path、query、header、body 多维匹配（含 `JSON_ASSERT` 路径断言与 OR 组），在多个响应分支间确定性命中，返回静态、Handlebars 模板或 GraalJS 脚本动态响应，并可注入延迟、错误码与扩展故障（超时/RST/畸形）。抽屉内试匹配可粘贴样例或回放调用日志做 evaluate-only 预览。配置持久化到 H2 或 PostgreSQL 供团队共享，保存后即时生效无需重启；支持版本化 JSON 导入导出与 OpenAPI 3.x 批量生成端点草稿。
+mock-board 是一个面向开发团队和 QA 的第三方接口模拟与响应服务。使用者通过可视化 Matching Studio 配置 REST/HTTP 接口：按 method、path、query、header、body 多维匹配（含 `JSON_ASSERT` 路径断言与 OR 组），在多个响应分支间确定性命中，返回静态、Handlebars 模板或 GraalJS 脚本动态响应，并可注入延迟、错误码与扩展故障（超时/RST/畸形）。抽屉内试匹配支持粘贴样例、调用日志快照回放、near-miss 解释，以及带确认的本机 mock 面真发。配置持久化到 H2 或 PostgreSQL 供团队共享，保存后即时生效无需重启；支持版本化 JSON 导入导出与 OpenAPI 3.x 批量生成端点草稿。
 
 ## Core Value
 
 打开 UI 就能新建一个接口——设置匹配规则、配置多个响应分支、注入延迟/错误，保存后立刻就能被调通。这条「配置即生效」的 REST/HTTP 链路必须做到流畅可靠，其它一切都围绕它展开。
 
-## Current Milestone: v2.3 Matching Debug Depth
-
-**Goal:** 在 Matching Studio 试匹配与调用日志上加深调试能力——确认后真发、面板内 near-miss 解释、可选 request snapshot——默认仍安全、无意外副作用。
-
-**Target features:**
-- MATCH-F06：试匹配默认 evaluate-only；带确认的「真发」到本服务 mock 面（会写日志、可触发故障）
-- MATCH-F08：试匹配结果展示差一点的分支 + 失败断言摘要（仅面板，不含日志详情）
-- TRY-F01：调用日志可选保存完整 request（body 截断上限，如 64KB）
-
 ## Current State
 
-**Phase 22 complete (2026-08-05):** Confirmed Live Send verified 4/4 — `/try-match/live` + confirm gate; evaluate stays dry. v2.3 phases 20–22 all verified; ready for `/gsd-complete-milestone v2.3`.
+**Shipped v2.3 (2026-08-06):** Matching Debug Depth — Phases 20–22, 18 plans, 12/12 requirements, verified_closeout (phase VERIFICATIONs; formal milestone audit skipped).
 
-**Shipped v2.2 (2026-08-04):** Matching Studio — Phases 17–19, 14 plans, 13/13 requirements, verified_closeout.
+Delivered on top of v2.2: optional request snapshots (default off, redact + truncate), panel near-miss with Chinese failed-rule summaries (`BranchSelector` unchanged), confirmed live send via separate `/try-match/live` while evaluate stays dry.
 
-Delivered on top of v2.1: EndpointDrawer Matching Studio IA (Tabs + sticky identity + Try-match shell), evaluate-only try-match (paste / log seed, draft-first, shared matching engine), OR-across / AND-within `JSON_ASSERT` groups (engine, validator, UI, attribution, IMEX).
+Prior: **v2.2 (2026-08-04)** Matching Studio; **v2.1 (2026-07-30)** Matching UX + JSON body asserts; **v2.0 (2026-07-29)** Production Power; **v1.0 (2026-07-01)** REST/HTTP MVP.
 
-Prior: **v2.1 (2026-07-30)** Matching UX + JSON Body Asserts; **v2.0 (2026-07-29)** Production Power; **v1.0 (2026-07-01)** REST/HTTP MVP.
+## Next Milestone Goals
+
+_(Define via `/gsd-new-milestone` — fresh REQUIREMENTS.md)_
+
+Likely candidates from deferred backlog: MATCH-F04/F05/F07 matching extensions, MATCH-F08-LOG / NEAR-F01 diagnostics surfaces, OPS-F01 / IMEX-F01 polish, or a new capability track (auth / proxy / record).
 
 ## Requirements
 
@@ -54,13 +49,13 @@ Prior: **v2.1 (2026-07-30)** Matching UX + JSON Body Asserts; **v2.0 (2026-07-29
 - ✓ Matching Studio Drawer IA（匹配/响应/故障/试匹配 Tabs + sticky identity）—— v2.2 (Phase 17)
 - ✓ 试匹配 dry-run（粘贴/日志回放、草稿优先、无 mock 面副作用）—— v2.2 (Phase 18)
 - ✓ JSON_ASSERT OR 组（引擎 OR-of-AND、校验 caps、UI 组内且组间或、归因、IMEX）—— v2.2 (Phase 19)
-- ✓ 调用日志可选 request snapshot，body 截断存储（TRY-F01）—— Validated in Phase 20
-- ✓ 试匹配结果展示 near-miss 分支与失败断言摘要（MATCH-F08，仅面板）—— Validated in Phase 21
-- ✓ 试匹配默认 dry-run；带确认的面板「真发」到本服务 mock 面（MATCH-F06 / LIVE-*）—— Validated in Phase 22: Confirmed Live Send
+- ✓ 调用日志可选 request snapshot，body 截断存储（TRY-F01 / SNAP-*）—— v2.3 (Phase 20)
+- ✓ 试匹配结果展示 near-miss 分支与失败断言摘要（MATCH-F08，仅面板）—— v2.3 (Phase 21)
+- ✓ 试匹配默认 dry-run；带确认的面板「真发」到本服务 mock 面（MATCH-F06 / LIVE-*）—— v2.3 (Phase 22)
 
 ### Active
 
-_(none for v2.3 — milestone phases verified; archive via `/gsd-complete-milestone v2.3`)_
+_(none — next milestone requirements defined via `/gsd-new-milestone`)_
 
 ### Out of Scope
 
@@ -70,13 +65,14 @@ _(none for v2.3 — milestone phases verified; archive via `/gsd-complete-milest
 - 直接嵌入 MockServer/WireMock —— 自研引擎保持演进自由
 - 未沙箱脚本 —— 共享服务器等同 RCE 风险
 - 实时多人协同编辑 —— 用持久化 + 导入导出替代
-- Multipart / 非 JSON body 匹配扩展 —— MATCH-F04 仍 Future（本里程碑不做）
-- OpenAPI → JSON_ASSERT 草稿 —— MATCH-F05 仍 Future（本里程碑不做）
-- 完整布尔 AST / 嵌套 OR-AND —— MATCH-F07 仍 Future（本里程碑不做）
-- 调用日志详情内 near-miss —— 本里程碑仅面板（MATCH-F08 范围收窄）
+- Multipart / 非 JSON body 匹配扩展 —— MATCH-F04 仍 Future
+- OpenAPI → JSON_ASSERT 草稿 —— MATCH-F05 仍 Future
+- 完整布尔 AST / 嵌套 OR-AND —— MATCH-F07 仍 Future
+- 调用日志详情内 near-miss —— MATCH-F08-LOG 仍 Future（v2.3 仅面板）
+- Always-on near-miss in mock 404 bodies —— NEAR-F01 仍 Future
 - 强制 Flyway 改写历史 `JSON_PATH` —— 兼容保留 + 可选 UI 转换（已交付）
 - Podman 本地镜像构建 / IMEX multi-sibling MERGE UX —— OPS-F01 / IMEX-F01 结转
-- 代理转发 / 录制回放 / 状态机 —— 新能力轨道，非 v2.3
+- 代理转发 / 录制回放 / 状态机 —— 新能力轨道
 
 ## Context
 
@@ -88,9 +84,11 @@ _(none for v2.3 — milestone phases verified; archive via `/gsd-complete-milest
 
 **Shipped v2.2 (2026-08-04):** 3 phases (17–19), 14 plans, verified_closeout; Matching Studio + try-match + OR assert groups. Git range `v2.1`→`v2.2`: 89 commits · 107 files · +14,880/−1,475.
 
+**Shipped v2.3 (2026-08-06):** 3 phases (20–22), 18 plans, verified_closeout; snapshot + near-miss + confirmed live send. Git range `v2.2`→`v2.3`: 130 commits · 111 files · +16,292/−822.
+
 **Stack:** JDK 21, Spring Boot 4.1, Spring MVC + virtual threads, JPA/H2 + PostgreSQL profile, Flyway, Handlebars, GraalJS, React 19 + Ant Design 6 + Vite 8, Vitest + Playwright.
 
-**Architecture:** 双端口隔离（admin / mock），不可变 `RoutingTable` 快照，GraalJS 沙箱脚本 bulkhead，异步故障调度，版本化 IMEX + OpenAPI import → 单次 `RouteRegistry.rebuild`；`JSON_ASSERT`（含 OR 组）与 legacy `JSON_PATH` 并存；试匹配复用 `matchContext` + `AttributionBuilder` 且不写日志。
+**Architecture:** 双端口隔离（admin / mock），不可变 `RoutingTable` 快照，GraalJS 沙箱脚本 bulkhead，异步故障调度，版本化 IMEX + OpenAPI import → 单次 `RouteRegistry.rebuild`；`JSON_ASSERT`（含 OR 组）与 legacy `JSON_PATH` 并存；试匹配复用 `matchContext` + `AttributionBuilder`（evaluate 不写日志）；near-miss 仅 evaluate 路径；live send 经 loopback RestClient 走完整 mock 面。
 
 ## Constraints
 
@@ -98,7 +96,7 @@ _(none for v2.3 — milestone phases verified; archive via `/gsd-complete-milest
 - **Engine**: 自研 Mock 引擎，借鉴 WireMock/Mockoon
 - **Storage**: H2 本地默认；PostgreSQL 生产可切换（已交付）
 - **Deployment**: 服务器部署 + DB 共享配置
-- **Scope**: REST/HTTP（v1–v2.3）；Matching Studio 调试加深（真发确认 / near-miss / snapshot），非新协议面、非匹配类型扩展
+- **Scope**: REST/HTTP（v1–v2.3）；Matching Studio 调试加深已交付；下里程碑另定
 
 ## Key Decisions
 
@@ -119,11 +117,14 @@ _(none for v2.3 — milestone phases verified; archive via `/gsd-complete-milest
 | Op matrix frozen Phase 13 = HELP source of truth | UI/help 不得漂移引擎语义 | ✓ Good — Phase 14 |
 | schemaVersion 1 additive; unknown BodyMatchType fail-loud | 旧 runtime 不得静默丢弃 JSON_ASSERT | ✓ Good — COMPAT-01 |
 | v2.2 = Drawer IA → try-match → OR asserts | 编辑面与试匹配耦合；引擎 OR 后置；不做 multipart/真发 | ✓ Good — shipped |
-| Try-match evaluate-only（无面板真发） | 共享服务器副作用风险；MATCH-F06 Future | ✓ Good — TRY-05 |
+| Try-match evaluate-only（无面板真发） | 共享服务器副作用风险；MATCH-F06 Future | ✓ Good — TRY-05；v2.3 以确认门补齐真发 |
 | Shared EndpointIndexer for draft/live parity | 试匹配与 live rebuild 不得分叉 | ✓ Good — Phase 18 |
 | Additive assertGroups; groups-win; D-03 save policy | 单组扁平化；多组不 flatten OR | ✓ Good — Phase 19 |
 | Attribution `\|\|` / `&&`；Q/H 不变 | 避免跨维度 OR 误解 | ✓ Good — OR-04 |
-| v2.3 = 调试加深（F06 确认真发 + F08 面板 near-miss + TRY-F01 snapshot） | 承接 Studio；默认 dry-run；不做 F04/F05/F07 | — Pending |
+| v2.3 = snapshot → near-miss → confirmed live | 依赖安全；默认 dry-run；不做 F04/F05/F07 | ✓ Good — shipped |
+| Snapshot default off + redact Auth/Cookie | 共享部署密钥与 DB 体积 | ✓ Good — SNAP-02/04 |
+| Near-miss only on evaluate; never BranchSelector | 诊断不得改变线上命中 | ✓ Good — NEAR-03/04 |
+| Separate `/try-match/live` + confirm + saved-only | SSRF/副作用可控；草稿不真发 | ✓ Good — LIVE-01..04 |
 
 ## Evolution
 
@@ -143,4 +144,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-08-05 — Phase 22 verified; v2.3 phases 20–22 complete*
+*Last updated: 2026-08-06 after v2.3 milestone*

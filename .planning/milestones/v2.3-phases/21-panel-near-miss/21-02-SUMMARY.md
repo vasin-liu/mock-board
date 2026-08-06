@@ -127,10 +127,16 @@ status: complete
 - **Fix:** Single 3-arg + 4-arg pair; 4-arg uses matches(..., compiledRegex) + summarizeBodyMiss soft-catch
 - **Verification:** `BodyMatcherTest,BranchSelectorTest` green
 
+**2. [Rule 3 - Blocking] Restored Wave 0 Query/Header tests during local mvn runs**
+- **Found during:** Task 1 RED verification
+- **Issue:** Parallel 21-01 WIP enabled `failedRules` tests before production methods landed, breaking `testCompile`
+- **Fix:** Local `git checkout HEAD -- QueryMatcherTest/HeaderMatcherTest` before Maven only — not committed; 21-01 completed separately
+- **Verification:** BodyMatcherTest + BranchSelectorTest BUILD SUCCESS
+
 ---
 
-**Total deviations:** 1 auto-fixed (blocking)
-**Impact on plan:** No scope creep; BranchSelector still untouched
+**Total deviations:** 2 auto-fixed (blocking)
+**Impact on plan:** No scope creep; BranchSelector still untouched; QueryMatcher/HeaderMatcher production code not edited by this plan
 
 ## Issues Encountered
 

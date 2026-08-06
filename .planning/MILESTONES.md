@@ -1,5 +1,26 @@
 # Milestones
 
+## v2.3 Matching Debug Depth (Shipped: 2026-08-06)
+
+**Phases completed:** 3 phases (20–22), 18 plans, 36 tasks  
+**Closeout:** verified_closeout (all phase VERIFICATIONs passed; open-artifact audit clear; formal milestone audit not run)  
+**Git range:** `v2.2` → `v2.3` — 130 commits · 111 files · +16,292 / −822  
+**Timeline:** 2026-08-04 → 2026-08-05 (~2 days)
+
+**Key accomplishments:**
+
+- Request Snapshot — opt-in capture (default off), Auth/Cookie redact, UTF-8 body truncate ~64 KiB; GET log detail + Try Match seed with honesty Alerts
+- Panel Near-Miss — `failedRules` / Body diagnose + `NearMissDiagnostics` (K=5); Try Match「接近命中的分支」; `BranchSelector` / logs / 404 untouched
+- Confirmed Live Send — separate `/try-match/live` + `confirm:true`; loopback RestClient; Modal side-effect gate; dirty/create disables live; evaluate stays dry
+- Call Logs expand — 请求快照 section with 「已截断」 Tag when present
+- Parity UX — live result Tag「已保存配置 · mock 面」beside evaluate; soft call-log deep-link deferred P2
+
+**Tech debt carried:** OPS-F01 podman; IMEX-F01 multi-sibling MERGE; MATCH-F04/F05/F07; MATCH-F08-LOG / NEAR-F01 Future; soft `requestLogId` deep-link
+
+See [milestones/v2.3-ROADMAP.md](milestones/v2.3-ROADMAP.md), [milestones/v2.3-REQUIREMENTS.md](milestones/v2.3-REQUIREMENTS.md), [milestones/v2.3-phases/](milestones/v2.3-phases/).
+
+---
+
 ## v2.2 Matching Studio (Shipped: 2026-08-04)
 
 **Phases completed:** 3 phases (17–19), 14 plans, 28 tasks  

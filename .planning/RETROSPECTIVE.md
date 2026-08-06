@@ -200,6 +200,54 @@
 
 ---
 
+## Milestone: v2.3 — Matching Debug Depth
+
+**Shipped:** 2026-08-06  
+**Phases:** 3 (20–22) | **Plans:** 18 | **Commits:** 130 since v2.2
+
+### What Was Built
+
+- Opt-in request snapshots on call logs (default off, Auth/Cookie redact, ~64 KiB UTF-8 truncate) + Try Match seed + Call Logs expand
+- Panel near-miss: Query/Header `failedRules`, Body diagnose (组内且/组间或), `NearMissDiagnostics` K=5, Try Match List — winner path untouched
+- Confirmed live send: separate `/try-match/live`, server `confirm`, loopback RestClient, Modal side-effect gate, dirty/create disable; evaluate stays dry
+
+### What Worked
+
+- Dependency-safe order (snapshot → near-miss → live) kept diagnose fixtures and destructive CTA sequenced
+- Shared `matchesRule` / `evalOne` for diagnose distance — no BranchSelector drift
+- Separate live DTOs/endpoint preserved Phase 18 evaluate contract (LIVE-04 ITs)
+
+### What Was Inefficient
+
+- Parallel Wave agents raced on BodyMatcher (imports/duplicate diagnose) — needed orchestrator restore
+- Formal `/gsd-audit-milestone` skipped; close relied on per-phase VERIFICATION
+- Soft call-log deep-link deferred mid-phase (acceptable P2, but LIVE-03 correlation UX incomplete)
+
+### Patterns Established
+
+- Diagnose helpers share production match predicates (NEAR-04 invariant)
+- Destructive admin actions: secondary CTA + Modal + server confirm flag + saved-registry-only
+- SSRF-safe live probe: hard-code loopback host + configured mock.port only
+
+### Key Lessons
+
+1. Never let near-miss ranking touch `BranchSelector` — keep a single diagnose call site on evaluate
+2. Live send must not reuse evaluate request shape (no draft/scope) — reject at DTO/JsonNode gate
+3. Prefer serial ownership of hot matcher files when waves share a class
+
+### Cost Observations
+
+- Timeline: 2026-08-04 → 2026-08-05 (~2 days)
+- 18 plans / 3 phases; Windows Vitest needs `--maxWorkers=1` for stability
+
+### Known Gaps (verified closeout)
+
+- No `v2.3-MILESTONE-AUDIT.md` (open-artifact audit clear; phases verified)
+- Soft `requestLogId` / 「打开调用日志」deep-link P2
+- MATCH-F04/F05/F07, MATCH-F08-LOG, NEAR-F01, OPS-F01, IMEX-F01 remain Future
+
+---
+
 ## Cross-Milestone Trends
 
 ### Process Evolution
@@ -210,6 +258,7 @@
 | v2.0 | — | 7 (+2 inserted) | Milestone audit → decimal cleanup → verified_closeout |
 | v2.1 | — | 4 | Engine-first UX polish; audit clean → verified_closeout (no decimals) |
 | v2.2 | — | 3 | Studio → try-match → OR; UAT+SECURITY before archive |
+| v2.3 | — | 3 | Snapshot → near-miss → live; phase VERIFICATION close (no formal audit) |
 
 ### Cumulative Quality
 
@@ -219,6 +268,7 @@
 | v2.0 | MigrationPostgresIT, ScriptSandboxIT, ExtendedFaultDispatchIT, ImportExport*, OpenApi* | Playwright imex/openapi/faults | Nyquist compliant all v2 phases |
 | v2.1 | BodyMatcherTest, BranchDispatchIT JSON_ASSERT, ImportExportRoundTripIT | Vitest MatchingRuleFields / EndpointDrawer | Nyquist compliant 13–16 |
 | v2.2 | TryMatchApiTest, BodyMatcherTest OR, ImportExportRoundTripIT assertGroups | Vitest TryMatchPanel / MatchingRuleFields / EndpointDrawer | Nyquist PARTIAL (18/19 VALIDATION draft) |
+| v2.3 | RequestLogIT SnapshotCapture, NearMissDiagnosticsTest, TryMatchLive* | Vitest TryMatchPanel / CallLogs / EndpointDrawer | Phase VERIFICATION 20–22 PASSED |
 
 ### Top Lessons (Verified Across Milestones)
 
@@ -227,3 +277,4 @@
 3. Audit-then-insert cleanup beats override_closeout for advisory WR debt
 4. Freeze engine semantics before UI help copy to avoid drift
 5. Dry-run should share live match/attribution paths — duplicate matchers drift
+6. Destructive try-match actions need separate endpoint + confirm + saved-only scope

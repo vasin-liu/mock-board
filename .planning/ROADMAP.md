@@ -6,7 +6,7 @@
 - ✅ **v2.0 Production Power & Extensibility** — Phases 8–12 + 12.1/12.2 ([shipped 2026-07-29](milestones/v2.0-ROADMAP.md))
 - ✅ **v2.1 Matching UX + JSON Body Asserts** — Phases 13–16 ([shipped 2026-07-30](milestones/v2.1-ROADMAP.md))
 - ✅ **v2.2 Matching Studio** — Phases 17–19 ([shipped 2026-08-04](milestones/v2.2-ROADMAP.md))
-- ✅ **v2.3 Matching Debug Depth** — Phases 20–22 ([phases verified 2026-08-05](.planning/phases/22-confirmed-live-send/22-VERIFICATION.md); archive via `/gsd-complete-milestone v2.3`)
+- ✅ **v2.3 Matching Debug Depth** — Phases 20–22 ([shipped 2026-08-06](milestones/v2.3-ROADMAP.md))
 
 ## Phases
 
@@ -69,107 +69,18 @@ Phase artifacts: [milestones/v2.2-phases/](milestones/v2.2-phases/)
 
 </details>
 
-### v2.3 Matching Debug Depth (Phases 20–22)
+<details>
+<summary>✅ v2.3 Matching Debug Depth (Phases 20–22) — SHIPPED 2026-08-06</summary>
 
-- [x] **Phase 20: Request Snapshot** — Optional truncated request capture on call logs + one-click Try Match seed (completed 2026-08-04)
-- [x] **Phase 21: Panel Near-Miss** — Evaluate-path near-miss branches + Chinese failed-assert summaries (panel only) (completed 2026-08-05)
-- [x] **Phase 22: Confirmed Live Send** — Explicit confirm gate for live mock-plane send; evaluate-only remains default (completed 2026-08-05)
+- [x] Phase 20: Request Snapshot (7/7) — completed 2026-08-04
+- [x] Phase 21: Panel Near-Miss (6/6) — completed 2026-08-05
+- [x] Phase 22: Confirmed Live Send (5/5) — completed 2026-08-05
 
-## Phase Details
+Full details: [milestones/v2.3-ROADMAP.md](milestones/v2.3-ROADMAP.md) · Requirements: [milestones/v2.3-REQUIREMENTS.md](milestones/v2.3-REQUIREMENTS.md)
 
-### Phase 20: Request Snapshot
+Phase artifacts: [milestones/v2.3-phases/](milestones/v2.3-phases/)
 
-**Goal**: Operators can opt in to persist capped request snapshots on call logs and one-click seed Try Match from a complete (or honestly truncated) sample.
-
-**Depends on**: Phase 19 (v2.2 Matching Studio shipped)
-
-**Requirements**: SNAP-01, SNAP-02, SNAP-03, SNAP-04
-
-**Success Criteria** (what must be TRUE):
-
-  1. With snapshot capture enabled, a mock-plane call writes method, path, query, headers, and body to the call log, with body truncated at the configured cap (default ~64 KiB) and truncation metadata visible to the operator
-  2. When snapshots are written, Authorization and Cookie headers are redacted at persist time (not stored in cleartext)
-  3. From a call log that has a snapshot, the operator can one-click seed Try Match with the stored request and sees warnings when the seed is truncated or otherwise incomplete
-  4. On shared deployments, snapshot capture defaults to **off**; with default off, no request bodies are persisted
-
-**Plans:** 7/7 plans complete
-
-Plans:
-
-- [x] 20-00-PLAN.md — Wave 0 test stubs + CallLogEvent fixture inventory
-- [x] 20-01-PLAN.md — Flyway V5 + RequestLog entity + SeedCompleteness
-- [x] 20-02-PLAN.md — RequestSnapshotCapture redact + UTF-8 truncate
-- [x] 20-03-PLAN.md — Wire filter/writer/config + SNAP-01/02/04 ITs
-- [x] 20-04-PLAN.md — Admin list flags + GET /api/logs/{id} + seedCompleteness
-- [x] 20-05-PLAN.md — logs.ts getLog + TryMatchPanel completeness-aware seed
-- [x] 20-06-PLAN.md — CallLogsPage expand 请求快照 + truncation Tag
-
-**UI hint**: yes
-
-### Phase 21: Panel Near-Miss
-
-**Goal**: On Try Match miss (or when multiple candidates matter), operators see near-miss branches with Chinese-readable failed assert/rule summaries — without changing live winners or polluting logs/404s.
-
-**Depends on**: Phase 20 (snapshot-backed samples improve fixtures; evaluate path independent)
-
-**Requirements**: NEAR-01, NEAR-02, NEAR-03, NEAR-04
-
-**Success Criteria** (what must be TRUE):
-
-  1. After Try Match evaluate on a miss (or when multiple candidates matter), the panel lists near-miss branches within a server-enforced candidate budget
-  2. Each near-miss entry shows failed assert/rule summaries in Chinese-readable form, including OR-group (组内且 / 组间或) semantics where applicable
-  3. Near-miss diagnostics appear only in the Try Match panel response — they are not persisted on call logs and not injected into mock-plane 404 bodies
-  4. Near-miss ranking/diagnostics never change which branch wins live matching (`BranchSelector` / winner path unchanged)
-
-**Plans:** 6/6 plans complete
-
-Plans:
-
-- [x] 21-00-PLAN.md — Wave 0 test stubs (Nyquist)
-- [x] 21-01-PLAN.md — Query/Header failedRules diagnose helpers
-- [x] 21-02-PLAN.md — BodyMatcher diagnoseJsonAssert + FailedAssertDetail
-- [x] 21-03-PLAN.md — NearMissCandidate DTO + NearMissDiagnostics ranking
-- [x] 21-04-PLAN.md — TryMatchService evaluate wire + near-miss-limit
-- [x] 21-05-PLAN.md — TryMatchPanel List + tryMatch.ts types
-
-**UI hint**: yes
-
-### Phase 22: Confirmed Live Send
-
-**Goal**: Operators can explicitly confirm a live send to the local mock plane from Try Match, while evaluate-only remains the default with zero mock-plane side effects.
-
-**Depends on**: Phase 21 (panel UX stable before destructive CTA)
-
-**Requirements**: LIVE-01, LIVE-02, LIVE-03, LIVE-04
-
-**Success Criteria** (what must be TRUE):
-
-  1. Try Match remains evaluate-only by default; live send requires an explicit secondary confirmation that lists side effects (logs, faults/delays, scripts)
-  2. Live send is rejected unless the server receives an explicit confirm flag; unsaved/dirty draft forms disable live send (live uses saved registry only; evaluate stays draft-first)
-  3. Confirmed live send hits the local mock plane (loopback), writes call logs, and can trigger configured faults — result can be correlated with the evaluate branch id for parity checks
-  4. Evaluate-only path continues to produce zero mock-plane traffic and zero new call-log writes (Phase 18 contract preserved)
-
-**Plans:** 5/5 plans complete
-
-Plans:
-**Wave 1**
-
-- [x] 22-00-PLAN.md — Wave 0 live-send test stubs (Nyquist)
-- [x] 22-01-PLAN.md — Live DTOs + yml timeout + TryMatchLiveSender confirm/draft gates
-
-**Wave 2** *(blocked on Wave 1 completion)*
-
-- [x] 22-02-PLAN.md — Loopback RestClient + `/try-match/live` controller + API ITs
-
-**Wave 3** *(blocked on Wave 2 completion)*
-
-- [x] 22-03-PLAN.md — postTryMatchLive + TryMatchPanel Modal/CTA
-
-**Wave 4** *(blocked on Wave 3 completion)*
-
-- [x] 22-04-PLAN.md — EndpointDrawer formDirty + live result parity display
-
-**UI hint**: yes
+</details>
 
 ## Progress
 
@@ -179,28 +90,7 @@ Plans:
 | 8–12.2 | v2.0 | 39/39 | Complete | 2026-07-29 |
 | 13–16 | v2.1 | 16/16 | Complete | 2026-07-30 |
 | 17–19 | v2.2 | 14/14 | Complete | 2026-08-04 |
-| 20. Request Snapshot | v2.3 | 7/7 | Complete   | 2026-08-04 |
-| 21. Panel Near-Miss | v2.3 | 6/6 | Complete    | 2026-08-05 |
-| 22. Confirmed Live Send | v2.3 | 5/5 | Complete    | 2026-08-05 |
-
-### Coverage
-
-| Requirement | Phase |
-|-------------|-------|
-| SNAP-01 | 20 |
-| SNAP-02 | 20 |
-| SNAP-03 | 20 |
-| SNAP-04 | 20 |
-| NEAR-01 | 21 |
-| NEAR-02 | 21 |
-| NEAR-03 | 21 |
-| NEAR-04 | 21 |
-| LIVE-01 | 22 |
-| LIVE-02 | 22 |
-| LIVE-03 | 22 |
-| LIVE-04 | 22 |
-
-**v2.3 coverage:** 12/12 requirements mapped ✓
+| 20–22 | v2.3 | 18/18 | Complete | 2026-08-06 |
 
 ---
-*Last updated: 2026-08-05 — Phase 22 planned (5 plans, waves 0–4)*
+*Last updated: 2026-08-06 — v2.3 Matching Debug Depth archived*
