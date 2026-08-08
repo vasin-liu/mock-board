@@ -16,11 +16,13 @@ Delivered on top of v2.2: optional request snapshots (default off, redact + trun
 
 Prior: **v2.2 (2026-08-04)** Matching Studio; **v2.1 (2026-07-30)** Matching UX + JSON body asserts; **v2.0 (2026-07-29)** Production Power; **v1.0 (2026-07-01)** REST/HTTP MVP.
 
-## Next Milestone Goals
+## Current Milestone: v2.4 Multipart Matching + Log Near-Miss
 
-_(Define via `/gsd-new-milestone` — fresh REQUIREMENTS.md)_
+**Goal:** 支持按 multipart 表单字段匹配请求，并在调用日志详情中复用试匹配面板的 near-miss 诊断，让「配规则 → 查日志排错」更完整。
 
-Likely candidates from deferred backlog: MATCH-F04/F05/F07 matching extensions, MATCH-F08-LOG / NEAR-F01 diagnostics surfaces, OPS-F01 / IMEX-F01 polish, or a new capability track (auth / proxy / record).
+**Target features:**
+- MATCH-F04 — `multipart/form-data` 按字段名匹配（文件上传场景）
+- MATCH-F08-LOG — 调用日志详情展示与试匹配面板同构的 near-miss（失败规则中文摘要）
 
 ## Requirements
 
@@ -55,7 +57,8 @@ Likely candidates from deferred backlog: MATCH-F04/F05/F07 matching extensions, 
 
 ### Active
 
-_(none — next milestone requirements defined via `/gsd-new-milestone`)_
+- multipart/form-data 按字段名匹配（MATCH-F04 本里程碑范围）—— v2.4
+- 调用日志详情内 near-miss，与试匹配面板同构（MATCH-F08-LOG）—— v2.4
 
 ### Out of Scope
 
@@ -65,10 +68,9 @@ _(none — next milestone requirements defined via `/gsd-new-milestone`)_
 - 直接嵌入 MockServer/WireMock —— 自研引擎保持演进自由
 - 未沙箱脚本 —— 共享服务器等同 RCE 风险
 - 实时多人协同编辑 —— 用持久化 + 导入导出替代
-- Multipart / 非 JSON body 匹配扩展 —— MATCH-F04 仍 Future
+- text / raw / XML 非 JSON body 匹配 —— MATCH-F04 本里程碑仅 multipart；其余仍 Future
 - OpenAPI → JSON_ASSERT 草稿 —— MATCH-F05 仍 Future
 - 完整布尔 AST / 嵌套 OR-AND —— MATCH-F07 仍 Future
-- 调用日志详情内 near-miss —— MATCH-F08-LOG 仍 Future（v2.3 仅面板）
 - Always-on near-miss in mock 404 bodies —— NEAR-F01 仍 Future
 - 强制 Flyway 改写历史 `JSON_PATH` —— 兼容保留 + 可选 UI 转换（已交付）
 - Podman 本地镜像构建 / IMEX multi-sibling MERGE UX —— OPS-F01 / IMEX-F01 结转
@@ -96,7 +98,7 @@ _(none — next milestone requirements defined via `/gsd-new-milestone`)_
 - **Engine**: 自研 Mock 引擎，借鉴 WireMock/Mockoon
 - **Storage**: H2 本地默认；PostgreSQL 生产可切换（已交付）
 - **Deployment**: 服务器部署 + DB 共享配置
-- **Scope**: REST/HTTP（v1–v2.3）；Matching Studio 调试加深已交付；下里程碑另定
+- **Scope**: REST/HTTP（v1–v2.4）；v2.4 聚焦 multipart 字段匹配 + 日志 near-miss；不做 F05/F07/NEAR-F01
 
 ## Key Decisions
 

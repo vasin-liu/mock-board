@@ -1,12 +1,10 @@
 ---
 gsd_state_version: 1.0
-milestone: null
-milestone_name: null
-status: Awaiting next milestone
-stopped_at: v2.3 Matching Debug Depth archived 2026-08-06
-last_updated: "2026-08-06T10:15:00.000Z"
-last_activity: 2026-08-06
-last_activity_desc: Milestone v2.3 completed and archived
+milestone: v2.4
+milestone_name: Multipart Matching + Log Near-Miss
+status: planning
+last_updated: "2026-08-08T02:19:20.714Z"
+last_activity: 2026-08-08
 progress:
   total_phases: 0
   completed_phases: 0
@@ -26,10 +24,10 @@ See: .planning/PROJECT.md (updated 2026-08-06)
 
 ## Current Position
 
-Phase: — (no active milestone)
+Phase: Not started (defining requirements)
 Plan: —
-Status: Milestone v2.3 archived — define next via `/gsd-new-milestone`
-Last activity: 2026-08-06 — v2.3 archived (phases 20–22 → milestones/v2.3-*)
+Status: Defining requirements
+Last activity: 2026-08-08 — Milestone v2.4 started
 
 ## Accumulated Context
 
