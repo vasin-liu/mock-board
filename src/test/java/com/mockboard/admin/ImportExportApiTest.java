@@ -6,6 +6,8 @@ import com.mockboard.admin.dto.MockEndpointResponse;
 import com.mockboard.admin.dto.UpdateGlobalSettingsRequest;
 import com.mockboard.domain.MockConfig;
 import com.mockboard.domain.RequestLog;
+import com.mockboard.engine.matching.BodyMatchType;
+import com.mockboard.engine.matching.MultipartFieldOp;
 import com.mockboard.logging.LogOutcome;
 import com.mockboard.repository.RequestLogRepository;
 import org.junit.jupiter.api.Test;
@@ -676,6 +678,135 @@ class ImportExportApiTest {
         Map<String, Object> problem = response.getBody();
         assertThat(problem).isNotNull();
         // Do not assert code=IMEX_VALIDATION — Jackson enum failure may omit it
+    }
+
+    /**
+     * D-16 / MPART-05: schemaVersion 1 additive IMEX round-trips MULTIPART_FIELDS + multipartFields.
+     */
+    @Test
+    void multipartFieldsRoundTripSchemaVersion1() {
+        String path = uniquePath("imex-multipart-fields");
+        String branchId = UUID.randomUUID().toString();
+        MockConfig.BodyRule bodyRule =
+                new MockConfig.BodyRule(
+                        BodyMatchType.MULTIPART_FIELDS,
+                        null,
+                        null,
+                        null,
+                        null,
+                        List.of(
+                                new MockConfig.MultipartFieldRule(
+                                        "file", MultipartFieldOp.PRESENT, null),
+                                new MockConfig.MultipartFieldRule(
+                                        "token", MultipartFieldOp.EQUALS, "abc")));
+        MockConfig.ResponseBranch branch =
+                new MockConfig.ResponseBranch(
+                        branchId,
+                        "OK",
+                        true,
+                        null,
+                        true,
+                        null,
+                        null,
+                        bodyRule,
+                        200,
+                        "application/json",
+                        null,
+                        MockConfig.BodyMode.STATIC,
+                        "{\"mp\":true}",
+                        null,
+                        null,
+                        null,
+                        null);
+        MockConfig config =
+                new MockConfig("multipart imex seed", List.of(branch), null, null, null, null, null);
+        CreateMockEndpointRequest createRequest =
+                new CreateMockEndpointRequest("POST", path, config, 5, true);
+        ResponseEntity<MockEndpointCreateResponse> created =
+                client.post()
+                        .uri(endpointsBase())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(createRequest)
+                        .retrieve()
+                        .toEntity(MockEndpointCreateResponse.class);
+        assertThat(created.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(created.getBody()).isNotNull();
+        UUID endpointId = created.getBody().endpoint().id();
+
+        ResponseEntity<Map<String, Object>> exported =
+                client.post()
+                        .uri(imexBase() + "/export")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(
+                                Map.of(
+                                        "endpointIds",
+                                        List.of(endpointId.toString()),
+                                        "includeSettings",
+                                        false))
+                        .retrieve()
+                        .toEntity(JSON_MAP);
+
+        assertThat(exported.getStatusCode()).isEqualTo(HttpStatus.OK);
+        Map<String, Object> exportBody = exported.getBody();
+        assertThat(exportBody).isNotNull();
+        assertThat(exportBody.get("schemaVersion")).isEqualTo(1);
+
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> endpoints = (List<Map<String, Object>>) exportBody.get("endpoints");
+        assertThat(endpoints).hasSize(1);
+        @SuppressWarnings("unchecked")
+        Map<String, Object> epConfig = (Map<String, Object>) endpoints.getFirst().get("config");
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> responses = (List<Map<String, Object>>) epConfig.get("responses");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> exportedBodyRule =
+                (Map<String, Object>) responses.getFirst().get("bodyRule");
+        assertThat(exportedBodyRule.get("type")).isEqualTo("MULTIPART_FIELDS");
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> exportedFields =
+                (List<Map<String, Object>>) exportedBodyRule.get("multipartFields");
+        assertThat(exportedFields).hasSize(2);
+        assertThat(exportedFields.get(0).get("name")).isEqualTo("file");
+        assertThat(exportedFields.get(0).get("op")).isEqualTo("PRESENT");
+        assertThat(exportedFields.get(1).get("name")).isEqualTo("token");
+        assertThat(exportedFields.get(1).get("op")).isEqualTo("EQUALS");
+        assertThat(exportedFields.get(1).get("value")).isEqualTo("abc");
+
+        ResponseEntity<Map<String, Object>> imported =
+                client.post()
+                        .uri(imexBase() + "/import")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(
+                                Map.of(
+                                        "document",
+                                        exportBody,
+                                        "strategy",
+                                        "REPLACE",
+                                        "importSettings",
+                                        false,
+                                        "resolutions",
+                                        List.of()))
+                        .retrieve()
+                        .toEntity(JSON_MAP);
+        assertThat(imported.getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        ResponseEntity<MockEndpointResponse> got =
+                client.get()
+                        .uri(endpointsBase() + "/" + endpointId)
+                        .retrieve()
+                        .toEntity(MockEndpointResponse.class);
+        assertThat(got.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(got.getBody()).isNotNull();
+        MockConfig.BodyRule restored =
+                got.getBody().config().responses().getFirst().bodyRule();
+        assertThat(restored).isNotNull();
+        assertThat(restored.type()).isEqualTo(BodyMatchType.MULTIPART_FIELDS);
+        assertThat(restored.multipartFields()).hasSize(2);
+        assertThat(restored.multipartFields().get(0).name()).isEqualTo("file");
+        assertThat(restored.multipartFields().get(0).op()).isEqualTo(MultipartFieldOp.PRESENT);
+        assertThat(restored.multipartFields().get(1).name()).isEqualTo("token");
+        assertThat(restored.multipartFields().get(1).op()).isEqualTo(MultipartFieldOp.EQUALS);
+        assertThat(restored.multipartFields().get(1).value()).isEqualTo("abc");
     }
 
     @Test
