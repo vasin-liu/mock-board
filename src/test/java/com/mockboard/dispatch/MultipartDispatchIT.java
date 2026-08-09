@@ -5,6 +5,7 @@ import com.mockboard.admin.dto.MockEndpointCreateResponse;
 import com.mockboard.domain.MockConfig;
 import com.mockboard.engine.matching.BodyMatchType;
 import com.mockboard.engine.matching.MultipartFieldOp;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -174,7 +175,7 @@ class MultipartDispatchIT {
         assertThat(created.endpoint()).isNotNull();
     }
 
-    private static MockConfig.ResponseBranch defaultBranch(String body) {
+    static MockConfig.ResponseBranch defaultBranch(String body) {
         return new MockConfig.ResponseBranch(
                 UUID.randomUUID().toString(),
                 null,
@@ -202,6 +203,108 @@ class MultipartDispatchIT {
             return socket.getLocalPort();
         } catch (IOException e) {
             throw new IllegalStateException("No free port for mock.port", e);
+        }
+    }
+
+    /**
+     * Cap under test: {@code mock.matching.multipart-max-parts=1} (app soft-miss), while Boot
+     * {@code spring.servlet.multipart.max-*} stays at default 1 MiB so the container does not
+     * preempt with HTTP 413 (D-05 / Pitfall 3 / T-23-18).
+     */
+    @Nested
+    @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+    class OverCapSoftMiss {
+
+        private static int overCapMockPort;
+
+        @DynamicPropertySource
+        static void registerOverCap(DynamicPropertyRegistry registry) {
+            overCapMockPort = findFreePort();
+            registry.add("mock.port", () -> overCapMockPort);
+            registry.add("mock.matching.multipart-max-parts", () -> "1");
+        }
+
+        @Value("${local.server.port}")
+        int serverPort;
+
+        private RestClient adminClient() {
+            return RestClient.create("http://localhost:" + serverPort);
+        }
+
+        private RestClient mockClient() {
+            return RestClient.create("http://localhost:" + overCapMockPort);
+        }
+
+        @Test
+        void overCapMultipartSoftMissesWithout500() {
+            String path = "/mpart-overcap-" + UUID.randomUUID();
+            MockConfig.BodyRule multipartRule =
+                    new MockConfig.BodyRule(
+                            BodyMatchType.MULTIPART_FIELDS,
+                            null,
+                            null,
+                            null,
+                            null,
+                            List.of(
+                                    new MockConfig.MultipartFieldRule(
+                                            "token", MultipartFieldOp.EQUALS, "abc")));
+            MockConfig.ResponseBranch matchBranch =
+                    new MockConfig.ResponseBranch(
+                            UUID.randomUUID().toString(),
+                            null,
+                            true,
+                            null,
+                            false,
+                            null,
+                            null,
+                            multipartRule,
+                            200,
+                            "text/plain",
+                            null,
+                            MockConfig.BodyMode.STATIC,
+                            "multipart-matched",
+                            null,
+                            null,
+                            null,
+                            null);
+            MockConfig.ResponseBranch defaultBranch = defaultBranch("multipart-default");
+
+            MockConfig config =
+                    new MockConfig(null, List.of(matchBranch, defaultBranch), null, null, null, null, null);
+            CreateMockEndpointRequest request = new CreateMockEndpointRequest("POST", path, config, 5, true);
+            MockEndpointCreateResponse created =
+                    adminClient()
+                            .post()
+                            .uri("/api/endpoints")
+                            .body(request)
+                            .retrieve()
+                            .body(MockEndpointCreateResponse.class);
+            assertThat(created).isNotNull();
+
+            // 2 parts > multipart-max-parts=1 → overflow snapshot → MULTIPART_FIELDS soft miss
+            MultiValueMap<String, Object> form = new LinkedMultiValueMap<>();
+            form.add("token", "abc");
+            form.add(
+                    "file",
+                    new ByteArrayResource("x".getBytes()) {
+                        @Override
+                        public String getFilename() {
+                            return "a.pdf";
+                        }
+                    });
+
+            Hit hit =
+                    mockClient()
+                            .post()
+                            .uri(path)
+                            .contentType(MediaType.MULTIPART_FORM_DATA)
+                            .body(form)
+                            .exchange((req, res) -> new Hit(res.getStatusCode(), res.bodyTo(String.class)));
+
+            assertThat(hit.status().value()).isNotEqualTo(500);
+            assertThat(hit.status().value()).isEqualTo(200);
+            assertThat(hit.body()).isEqualTo("multipart-default");
+            assertThat(hit.body()).isNotEqualTo("multipart-matched");
         }
     }
 }
