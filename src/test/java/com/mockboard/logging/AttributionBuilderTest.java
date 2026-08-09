@@ -8,6 +8,7 @@ import com.mockboard.engine.matching.IndexedBranch;
 import com.mockboard.engine.matching.IndexedEndpoint;
 import com.mockboard.engine.matching.JsonAssertOp;
 import com.mockboard.engine.matching.JsonSemanticMode;
+import com.mockboard.engine.matching.MultipartFieldOp;
 import com.mockboard.engine.matching.MatchContext;
 import com.mockboard.engine.matching.MatchRequest;
 import com.mockboard.engine.matching.PathType;
@@ -158,6 +159,61 @@ class AttributionBuilderTest {
 
         assertThat(withNull.matchedBodyRule()).isEqualTo("body json_assert");
         assertThat(withEmpty.matchedBodyRule()).isEqualTo("body json_assert");
+    }
+
+    @Test
+    void multipartFieldsBodyRuleSummarizesNameAndOpPairs() {
+        MockConfig.BodyRule bodyRule =
+                new MockConfig.BodyRule(
+                        BodyMatchType.MULTIPART_FIELDS,
+                        null,
+                        null,
+                        null,
+                        null,
+                        List.of(
+                                new MockConfig.MultipartFieldRule(
+                                        "file", MultipartFieldOp.PRESENT, null),
+                                new MockConfig.MultipartFieldRule(
+                                        "token", MultipartFieldOp.EQUALS, "abc")));
+        IndexedBranch branch =
+                branch("branch-mp", false, List.of(), List.of(), bodyRule, "mp-body");
+        IndexedEndpoint endpoint = endpoint("POST", "/api/mp", PathType.EXACT, 0, 5);
+        MatchContext context = new MatchContext(endpoint, branch, Map.of());
+        MatchRequest request = MatchRequest.ofPathOnly("POST", "/api/mp");
+
+        AttributionPayload payload = AttributionBuilder.build(context, request);
+
+        assertThat(payload.matchedBodyRule())
+                .isEqualTo("body multipart file PRESENT && token EQUALS");
+    }
+
+    @Test
+    void multipartNullOrEmptyFieldsFallsBackToStableSummary() {
+        MockConfig.BodyRule nullFields =
+                new MockConfig.BodyRule(
+                        BodyMatchType.MULTIPART_FIELDS, null, null, null, null, null);
+        MockConfig.BodyRule emptyFields =
+                new MockConfig.BodyRule(
+                        BodyMatchType.MULTIPART_FIELDS, null, null, null, null, List.of());
+        IndexedEndpoint endpoint = endpoint("POST", "/api/mp-empty", PathType.EXACT, 0, 5);
+
+        AttributionPayload withNull =
+                AttributionBuilder.build(
+                        new MatchContext(
+                                endpoint,
+                                branch("n", false, List.of(), List.of(), nullFields, "b"),
+                                Map.of()),
+                        MatchRequest.ofPathOnly("POST", "/api/mp-empty"));
+        AttributionPayload withEmpty =
+                AttributionBuilder.build(
+                        new MatchContext(
+                                endpoint,
+                                branch("e", false, List.of(), List.of(), emptyFields, "b"),
+                                Map.of()),
+                        MatchRequest.ofPathOnly("POST", "/api/mp-empty"));
+
+        assertThat(withNull.matchedBodyRule()).isEqualTo("body multipart");
+        assertThat(withEmpty.matchedBodyRule()).isEqualTo("body multipart");
     }
 
     @Test
