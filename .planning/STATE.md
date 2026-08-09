@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2.4
 milestone_name: Multipart Matching + Log Near-Miss
 status: executing
-last_updated: "2026-08-09T11:40:52.765Z"
+last_updated: "2026-08-09T12:12:26.206Z"
 last_activity: 2026-08-09 -- Phase 23 execution started
 progress:
   total_phases: 3
   completed_phases: 0
   total_plans: 8
-  completed_plans: 6
+  completed_plans: 7
   percent: 0
 ---
 
@@ -25,7 +25,7 @@ See: .planning/PROJECT.md (updated 2026-08-08)
 ## Current Position
 
 Phase: 23 (Multipart Engine + Model) — EXECUTING
-Plan: 4 of 8
+Plan: 5 of 8
 Status: Ready to execute
 Last activity: 2026-08-09 -- Phase 23 execution started
 
@@ -64,6 +64,8 @@ v2.4 scoping decisions:
 - [Phase 23]: Unknown multipart op fails at Jackson deserialization — same path as rejectUnknownBodyMatchType
 - [Phase 23]: Summary JSON uses kind/overflow/parts in bodyText — no Flyway (A3/D-17)
 - [Phase 23]: File parts omit textValue even if non-null so planted binaries never persist (D-17)
+- [Phase 23]: Overflow Chinese maps PART_COUNT/PART_BYTES/PARSE_FAILURE to distinct cap wording vs field-missing (D-13)
+- [Phase 23]: bodyCost counts MULTIPART_FIELDS failedBody.size() like JSON_ASSERT (A1)
 
 ### Deferred Items
 
@@ -93,7 +95,7 @@ v2.4 scoping decisions:
 
 ## Session Continuity
 
-Last session: 2026-08-09T11:40:52.207Z
+Last session: 2026-08-09T12:12:26.098Z
 
 ## Performance Metrics
 
@@ -109,3 +111,4 @@ Last session: 2026-08-09T11:40:52.207Z
 | Phase 23 P03 | 68min | 2 tasks | 3 files |
 | Phase 23 P05 | 101min | 2 tasks | 4 files |
 | Phase 23 P07 | 75min | 2 tasks | 2 files |
+| Phase 23 P04 | 75min | 2 tasks | 5 files |
