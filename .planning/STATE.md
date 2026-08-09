@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2.4
 milestone_name: Multipart Matching + Log Near-Miss
 status: executing
-last_updated: "2026-08-09T10:55:31.313Z"
+last_updated: "2026-08-09T11:40:52.765Z"
 last_activity: 2026-08-09 -- Phase 23 execution started
 progress:
   total_phases: 3
   completed_phases: 0
   total_plans: 8
-  completed_plans: 5
+  completed_plans: 6
   percent: 0
 ---
 
@@ -25,7 +25,7 @@ See: .planning/PROJECT.md (updated 2026-08-08)
 ## Current Position
 
 Phase: 23 (Multipart Engine + Model) — EXECUTING
-Plan: 7 of 8
+Plan: 4 of 8
 Status: Ready to execute
 Last activity: 2026-08-09 -- Phase 23 execution started
 
@@ -62,6 +62,8 @@ v2.4 scoping decisions:
 - [Phase 23]: Attribution label uses body multipart (not multipart_fields) per D-15
 - [Phase 23]: Stay schemaVersion 1 additive; no production IMEX copy-path change required (bodyRule already passthrough)
 - [Phase 23]: Unknown multipart op fails at Jackson deserialization — same path as rejectUnknownBodyMatchType
+- [Phase 23]: Summary JSON uses kind/overflow/parts in bodyText — no Flyway (A3/D-17)
+- [Phase 23]: File parts omit textValue even if non-null so planted binaries never persist (D-17)
 
 ### Deferred Items
 
@@ -91,7 +93,7 @@ v2.4 scoping decisions:
 
 ## Session Continuity
 
-Last session: 2026-08-09T10:48:39.026Z
+Last session: 2026-08-09T11:40:52.207Z
 
 ## Performance Metrics
 
