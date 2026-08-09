@@ -73,7 +73,7 @@ Each task was committed atomically:
    - RED `74ca03f` (test)
    - GREEN `2c27c18` (feat)
 
-**Plan metadata:** _(pending docs commit)_
+**Plan metadata:** `24ac5f5` (docs: complete plan)
 
 _Note: TDD RED → GREEN gate commits present for both tasks_
 
