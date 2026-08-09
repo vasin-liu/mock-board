@@ -211,6 +211,17 @@ public final class AttributionBuilder {
                             .collect(Collectors.joining(" && "));
             return "body json_assert " + parts;
         }
+        if (bodyRule.type() == BodyMatchType.MULTIPART_FIELDS) {
+            List<MockConfig.MultipartFieldRule> fields = bodyRule.multipartFields();
+            if (fields == null || fields.isEmpty()) {
+                return "body multipart";
+            }
+            String parts =
+                    fields.stream()
+                            .map(f -> f.name() + " " + f.op().name())
+                            .collect(Collectors.joining(" && "));
+            return "body multipart " + parts;
+        }
         return String.format(
                 Locale.ROOT,
                 "body %s %s",
