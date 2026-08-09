@@ -74,7 +74,7 @@ Each task was committed atomically:
 1. **Task 1: RED — multipart op matrix + Chinese diagnose tests** - `627ec09` (test)
 2. **Task 2: GREEN — multipartFields match/diagnose + FailedAssertDetail + bodyCost** - `9cc68b7` (feat)
 
-**Plan metadata:** (pending docs commit)
+**Plan metadata:** `47017c1` (docs: complete plan)
 
 _Note: TDD tasks use test → feat commit pair_
 
