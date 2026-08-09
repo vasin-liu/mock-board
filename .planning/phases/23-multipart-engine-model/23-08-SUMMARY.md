@@ -69,7 +69,7 @@ Each task was committed atomically:
 1. **Task 1: MultipartDispatchIT field-rule hit** — `a37b250` (test RED) + `e3d4f21` (fix GREEN metrics NPE)
 2. **Task 2: Over-cap soft miss** — `cb39710` (test)
 
-**Plan metadata:** _(pending docs commit)_
+**Plan metadata:** `ca6c1ff` (docs: complete live MultipartDispatchIT plan)
 
 _Note: TDD RED failed for real — live multipart hit 500 until requestMetrics null-safety (Rule 1)._
 
