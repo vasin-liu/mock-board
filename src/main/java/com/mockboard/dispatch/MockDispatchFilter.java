@@ -563,8 +563,14 @@ public class MockDispatchFilter extends OncePerRequestFilter {
     }
 
     private static RequestMetrics requestMetrics(HttpServletRequest request, BodySnapshot bodySnapshot) {
-        int bodySize = bodySnapshot != null ? bodySnapshot.rawBytes().length : 0;
-        boolean truncated = bodySnapshot == null && request.getContentLengthLong() > 0;
+        // Multipart BodySnapshot leaves rawBytes null (Parts path; D-01/D-11) — never NPE metrics.
+        int bodySize =
+                bodySnapshot != null && bodySnapshot.rawBytes() != null
+                        ? bodySnapshot.rawBytes().length
+                        : 0;
+        boolean truncated =
+                (bodySnapshot == null && request.getContentLengthLong() > 0)
+                        || (bodySnapshot != null && bodySnapshot.multipartOverflow());
         return new RequestMetrics(bodySize, truncated, false);
     }
 
