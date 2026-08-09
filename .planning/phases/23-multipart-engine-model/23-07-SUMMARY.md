@@ -68,7 +68,7 @@ Each task was committed atomically:
 1. **Task 1: IMEX round-trip MULTIPART_FIELDS on schemaVersion 1** - `665638f` (test)
 2. **Task 2: Fail-loud unknown MultipartFieldOp** - `cfc3cbe` (test)
 
-**Plan metadata:** (pending docs commit)
+**Plan metadata:** see final docs commit below
 
 _Note: TDD RED could not fail — domain + IMEX passthrough already shipped in prior wave plans; tests prove the contract._
 
