@@ -56,26 +56,24 @@
 
 ## Traceability
 
-Filled by roadmap creation.
-
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| MPART-01 | — | Pending |
-| MPART-02 | — | Pending |
-| MPART-03 | — | Pending |
-| MPART-04 | — | Pending |
-| MPART-05 | — | Pending |
-| MPART-06 | — | Pending |
-| TRY-01 | — | Pending |
-| LOGN-01 | — | Pending |
-| LOGN-02 | — | Pending |
-| LOGN-03 | — | Pending |
+| MPART-01 | Phase 24 | Pending |
+| MPART-02 | Phase 23 | Pending |
+| MPART-03 | Phase 23 | Pending |
+| MPART-04 | Phase 23 | Pending |
+| MPART-05 | Phase 23 | Pending |
+| MPART-06 | Phase 24 | Pending |
+| TRY-01 | Phase 24 | Pending |
+| LOGN-01 | Phase 25 | Pending |
+| LOGN-02 | Phase 25 | Pending |
+| LOGN-03 | Phase 25 | Pending |
 
 **Coverage:**
 - v2.4 requirements: 10 total
-- Mapped to phases: 0
-- Unmapped: 10
+- Mapped to phases: 10
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-08-09*
-*Last updated: 2026-08-09 after milestone scoping*
+*Last updated: 2026-08-09 after roadmap draft*

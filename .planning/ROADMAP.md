@@ -7,6 +7,7 @@
 - ✅ **v2.1 Matching UX + JSON Body Asserts** — Phases 13–16 ([shipped 2026-07-30](milestones/v2.1-ROADMAP.md))
 - ✅ **v2.2 Matching Studio** — Phases 17–19 ([shipped 2026-08-04](milestones/v2.2-ROADMAP.md))
 - ✅ **v2.3 Matching Debug Depth** — Phases 20–22 ([shipped 2026-08-06](milestones/v2.3-ROADMAP.md))
+- 🚧 **v2.4 Multipart Matching + Log Near-Miss** — Phases 23–25 (in planning)
 
 ## Phases
 
@@ -82,6 +83,50 @@ Phase artifacts: [milestones/v2.3-phases/](milestones/v2.3-phases/)
 
 </details>
 
+### v2.4 Multipart Matching + Log Near-Miss (active)
+
+- [ ] **Phase 23: Multipart Engine + Model** — Parse capped multipart parts; field-name match + Chinese diagnose; IMEX additive fail-loud
+- [ ] **Phase 24: Matching Studio + Try-match Multipart** — Configure multipart field rules in Studio; evaluate samples match live semantics
+- [ ] **Phase 25: Call-log Near-Miss** — Log detail shows panel-isomorphic near-miss via recompute + honesty warnings
+
+## Phase Details
+
+### Phase 23: Multipart Engine + Model
+
+**Goal**: Mock plane can parse capped `multipart/form-data` parts and match branches by field-name rules with Chinese diagnose — ending silent null-body soft-miss for uploads.
+**Depends on**: Phase 22 (v2.3 shipped)
+**Requirements**: MPART-02, MPART-03, MPART-04, MPART-05
+**Success Criteria** (what must be TRUE):
+  1. A saved branch with a multipart field rule hits when a matching multipart request is sent to the mock plane
+  2. Oversized / too-many-parts requests are rejected or soft-missed per documented caps (no unbounded heap buffering)
+  3. Failed multipart field rules produce Chinese diagnose details usable by near-miss / try-match
+  4. Export/import round-trips multipart rules; unknown body match types fail loud on import
+**Plans**: TBD
+
+### Phase 24: Matching Studio + Try-match Multipart
+
+**Goal**: Operators can configure multipart field rules in Matching Studio (Chinese summary/help) and verify them via try-match evaluate with the same semantics as live mock.
+**Depends on**: Phase 23
+**Requirements**: MPART-01, MPART-06, TRY-01
+**Success Criteria** (what must be TRUE):
+  1. User can add/edit/remove multipart field rules on a branch in Matching Studio and save
+  2. UI shows Chinese summary/help for multipart field ops consistent with engine semantics
+  3. Try-match evaluate with a multipart sample reports the same hit/miss outcome as an equivalent live mock request
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 25: Call-log Near-Miss
+
+**Goal**: Call-log detail shows near-miss isomorphic with the try-match panel, recomputed on expand with honesty warnings when snapshots are incomplete — without changing live winners.
+**Depends on**: Phase 24
+**Requirements**: LOGN-01, LOGN-02, LOGN-03
+**Success Criteria** (what must be TRUE):
+  1. Expanding a call-log row shows a near-miss section that matches the try-match panel presentation (shared UI)
+  2. Near-miss is not stored on `request_log`; recomputation does not alter `BranchSelector` / live match selection
+  3. When snapshot is missing, truncated, or multipart-opaque, the UI shows a Chinese honesty warning instead of implying a complete diagnosis
+**Plans**: TBD
+**UI hint**: yes
+
 ## Progress
 
 | Phase | Milestone | Plans | Status | Completed |
@@ -91,6 +136,9 @@ Phase artifacts: [milestones/v2.3-phases/](milestones/v2.3-phases/)
 | 13–16 | v2.1 | 16/16 | Complete | 2026-07-30 |
 | 17–19 | v2.2 | 14/14 | Complete | 2026-08-04 |
 | 20–22 | v2.3 | 18/18 | Complete | 2026-08-06 |
+| 23 | v2.4 | 0/? | Not started | — |
+| 24 | v2.4 | 0/? | Not started | — |
+| 25 | v2.4 | 0/? | Not started | — |
 
 ---
-*Last updated: 2026-08-06 — v2.3 Matching Debug Depth archived*
+*Last updated: 2026-08-09 — v2.4 roadmap drafted (Phases 23–25)*
