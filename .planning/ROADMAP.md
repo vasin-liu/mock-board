@@ -85,7 +85,7 @@ Phase artifacts: [milestones/v2.3-phases/](milestones/v2.3-phases/)
 
 ### v2.4 Multipart Matching + Log Near-Miss (active)
 
-- [ ] **Phase 23: Multipart Engine + Model** — Parse capped multipart parts; field-name match + Chinese diagnose; IMEX additive fail-loud
+- [x] **Phase 23: Multipart Engine + Model** — Parse capped multipart parts; field-name match + Chinese diagnose; IMEX additive fail-loud (completed 2026-08-09)
 - [ ] **Phase 24: Matching Studio + Try-match Multipart** — Configure multipart field rules in Studio; evaluate samples match live semantics
 - [ ] **Phase 25: Call-log Near-Miss** — Log detail shows panel-isomorphic near-miss via recompute + honesty warnings
 
@@ -123,7 +123,7 @@ Plans:
 
 **Wave 4** *(blocked on Wave 3 completion)*
 
-- [ ] 23-08-PLAN.md — Live MultipartDispatchIT hit + over-cap soft miss
+- [x] 23-08-PLAN.md — Live MultipartDispatchIT hit + over-cap soft miss
 
 ### Phase 24: Matching Studio + Try-match Multipart
 
@@ -162,7 +162,7 @@ Plans:
 | 13–16 | v2.1 | 16/16 | Complete | 2026-07-30 |
 | 17–19 | v2.2 | 14/14 | Complete | 2026-08-04 |
 | 20–22 | v2.3 | 18/18 | Complete | 2026-08-06 |
-| 23 | v2.4 | 7/8 | In Progress|  |
+| 23 | v2.4 | 8/8 | Complete   | 2026-08-09 |
 | 24 | v2.4 | 0/? | Not started | — |
 | 25 | v2.4 | 0/? | Not started | — |
 
