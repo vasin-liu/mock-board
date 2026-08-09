@@ -2,8 +2,8 @@ package com.mockboard.dispatch;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockPart;
 
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
@@ -24,6 +24,7 @@ class RequestBodyReaderTest {
 
         assertThat(snapshot).isNotNull();
         assertThat(snapshot.decodedText()).isEqualTo("{\"a\":1}");
+        assertThat(snapshot.multipartOverflow()).isFalse();
     }
 
     @Test
@@ -66,13 +67,70 @@ class RequestBodyReaderTest {
     }
 
     @Test
-    void returnsNullForMultipart() throws IOException {
-        var reader = new RequestBodyReader(1024);
+    void multipartReturnsPartsAwareSnapshot() throws Exception {
+        // D-01: multipart/* must never return null; D-06: file = metadata only
+        var reader = new RequestBodyReader(1024, 32, 65536);
         var request = new MockHttpServletRequest();
         request.setContentType("multipart/form-data; boundary=abc");
-        request.setContent("ignored".getBytes(StandardCharsets.UTF_8));
+        request.addPart(new MockPart("token", "abc".getBytes(StandardCharsets.UTF_8)));
+        request.addPart(new MockPart("file", "report.pdf", "binary-bytes".getBytes(StandardCharsets.UTF_8)));
 
-        assertThat(reader.read(request)).isNull();
+        var snapshot = reader.read(request);
+
+        assertThat(snapshot).isNotNull();
+        assertThat(snapshot.contentType()).startsWith("multipart/");
+        assertThat(snapshot.decodedText()).isNull();
+        assertThat(snapshot.multipartOverflow()).isFalse();
+        assertThat(snapshot.multipartParts()).hasSize(2);
+
+        var token = snapshot.multipartParts().stream()
+                .filter(p -> "token".equals(p.name()))
+                .findFirst()
+                .orElseThrow();
+        assertThat(token.file()).isFalse();
+        assertThat(token.textValue()).isEqualTo("abc");
+        assertThat(token.submittedFilename()).isNull();
+
+        var file = snapshot.multipartParts().stream()
+                .filter(p -> "file".equals(p.name()))
+                .findFirst()
+                .orElseThrow();
+        assertThat(file.file()).isTrue();
+        assertThat(file.submittedFilename()).isEqualTo("report.pdf");
+        assertThat(file.textValue()).isNullOrEmpty();
+    }
+
+    @Test
+    void multipartOverflowWhenTooManyParts() throws Exception {
+        // D-04/D-05: over maxParts → non-null soft-miss overflow snapshot
+        var reader = new RequestBodyReader(1024, 2, 65536);
+        var request = new MockHttpServletRequest();
+        request.setContentType("multipart/form-data; boundary=abc");
+        request.addPart(new MockPart("a", "1".getBytes(StandardCharsets.UTF_8)));
+        request.addPart(new MockPart("b", "2".getBytes(StandardCharsets.UTF_8)));
+        request.addPart(new MockPart("c", "3".getBytes(StandardCharsets.UTF_8)));
+
+        var snapshot = reader.read(request);
+
+        assertThat(snapshot).isNotNull();
+        assertThat(snapshot.multipartOverflow()).isTrue();
+        assertThat(snapshot.multipartOverflowReason()).isNotBlank();
+        assertThat(snapshot.multipartOverflowReason()).containsIgnoringCase("part");
+    }
+
+    @Test
+    void multipartOverflowWhenTextPartExceedsMaxPartBytes() throws Exception {
+        // D-04/D-05: oversize text part vs maxPartBytes → overflow, no 500
+        var reader = new RequestBodyReader(1024, 32, 4);
+        var request = new MockHttpServletRequest();
+        request.setContentType("multipart/form-data; boundary=abc");
+        request.addPart(new MockPart("token", "toolong".getBytes(StandardCharsets.UTF_8)));
+
+        var snapshot = reader.read(request);
+
+        assertThat(snapshot).isNotNull();
+        assertThat(snapshot.multipartOverflow()).isTrue();
+        assertThat(snapshot.multipartOverflowReason()).isNotBlank();
     }
 
     @Test
