@@ -196,7 +196,7 @@ class NearMissDiagnosticsTest {
         MockConfig.BodyAssert failing =
                 new MockConfig.BodyAssert("$.tier", JsonAssertOp.EQ, "\"gold\"");
         MockConfig.BodyRule bodyRule =
-                new MockConfig.BodyRule(BodyMatchType.JSON_ASSERT, null, null, List.of(failing), null);
+                new MockConfig.BodyRule(BodyMatchType.JSON_ASSERT, null, null, List.of(failing), null, null);
 
         IndexedBranch vip = branch("vip", 0, true, false, List.of(), List.of(), bodyRule);
         IndexedBranch catchAll = branch("catch-all", 1, true, false, List.of(), List.of(), null);
@@ -225,7 +225,7 @@ class NearMissDiagnosticsTest {
         MockConfig.BodyAssert passing =
                 new MockConfig.BodyAssert("$.tier", JsonAssertOp.EQ, "\"silver\"");
         MockConfig.BodyRule passRule =
-                new MockConfig.BodyRule(BodyMatchType.JSON_ASSERT, null, null, List.of(passing), null);
+                new MockConfig.BodyRule(BodyMatchType.JSON_ASSERT, null, null, List.of(passing), null, null);
         IndexedBranch vipPass = branch("vip", 0, true, false, List.of(), List.of(), passRule);
         IndexedEndpoint afterEndpoint =
                 endpoint(endpoint.endpointId(), List.of(vipPass, catchAll, def));

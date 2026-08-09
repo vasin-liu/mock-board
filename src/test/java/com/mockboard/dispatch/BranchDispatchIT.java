@@ -281,7 +281,7 @@ class BranchDispatchIT {
     void templateBodyJsonPathEcho() {
         String path = "/tpl-body-" + UUID.randomUUID();
         MockConfig.BodyRule bodyRule =
-                new MockConfig.BodyRule(BodyMatchType.JSON_PATH, "$.user.id", JsonSemanticMode.EQUAL, null, null);
+                new MockConfig.BodyRule(BodyMatchType.JSON_PATH, "$.user.id", JsonSemanticMode.EQUAL, null, null, null);
         MockConfig.ResponseBranch branch =
                 new MockConfig.ResponseBranch(
                         UUID.randomUUID().toString(),
@@ -325,7 +325,7 @@ class BranchDispatchIT {
                         null,
                         List.of(
                                 new MockConfig.BodyAssert("$.user", JsonAssertOp.EXISTS, null),
-                                new MockConfig.BodyAssert("$.id", JsonAssertOp.EQ, "\"u1\"")), null);
+                                new MockConfig.BodyAssert("$.id", JsonAssertOp.EQ, "\"u1\"")), null, null);
         MockConfig.ResponseBranch matchBranch =
                 new MockConfig.ResponseBranch(
                         UUID.randomUUID().toString(),
@@ -395,7 +395,7 @@ class BranchDispatchIT {
                         BodyMatchType.JSON_ASSERT,
                         null,
                         null,
-                        List.of(new MockConfig.BodyAssert("$.items", JsonAssertOp.EMPTY, null)), null);
+                        List.of(new MockConfig.BodyAssert("$.items", JsonAssertOp.EMPTY, null)), null, null);
         MockConfig.ResponseBranch matchBranch =
                 new MockConfig.ResponseBranch(
                         UUID.randomUUID().toString(),
@@ -470,7 +470,7 @@ class BranchDispatchIT {
                                 List.of(new MockConfig.BodyAssert("$.a", JsonAssertOp.EQ, "\"miss\"")),
                                 List.of(
                                         new MockConfig.BodyAssert("$.b", JsonAssertOp.EXISTS, null),
-                                        new MockConfig.BodyAssert("$.c", JsonAssertOp.NOT_EMPTY, null))));
+                                        new MockConfig.BodyAssert("$.c", JsonAssertOp.NOT_EMPTY, null))), null);
         MockConfig.ResponseBranch matchBranch =
                 new MockConfig.ResponseBranch(
                         UUID.randomUUID().toString(),
@@ -540,7 +540,7 @@ class BranchDispatchIT {
                         BodyMatchType.JSON_ASSERT,
                         null,
                         null,
-                        List.of(new MockConfig.BodyAssert("$.id", JsonAssertOp.EXISTS, null)), null);
+                        List.of(new MockConfig.BodyAssert("$.id", JsonAssertOp.EXISTS, null)), null, null);
         MockConfig.ResponseBranch matchBranch =
                 new MockConfig.ResponseBranch(
                         UUID.randomUUID().toString(),

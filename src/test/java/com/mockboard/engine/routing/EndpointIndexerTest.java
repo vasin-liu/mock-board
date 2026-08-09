@@ -94,7 +94,7 @@ class EndpointIndexerTest {
     void index_identicalInputs_produceEqualObservableCompileFields() {
         UUID id = UUID.fromString("22222222-2222-2222-2222-222222222222");
         MockConfig.BodyRule bodyRule =
-                new MockConfig.BodyRule(BodyMatchType.REGEX, "status=\\d+", null, null, null);
+                new MockConfig.BodyRule(BodyMatchType.REGEX, "status=\\d+", null, null, null, null);
         MockConfig.ResponseBranch hit = branch(
                 "b1",
                 true,

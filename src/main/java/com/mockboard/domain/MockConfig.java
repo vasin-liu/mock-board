@@ -7,6 +7,7 @@ import com.mockboard.engine.matching.BodyMatchType;
 import com.mockboard.engine.matching.HeaderMatchType;
 import com.mockboard.engine.matching.JsonAssertOp;
 import com.mockboard.engine.matching.JsonSemanticMode;
+import com.mockboard.engine.matching.MultipartFieldOp;
 import com.mockboard.engine.matching.QueryMatchType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
@@ -260,10 +261,16 @@ public record MockConfig(
             @Size(max = 1_048_576) String value,
             JsonSemanticMode semanticMode,
             List<BodyAssert> asserts,
-            List<List<BodyAssert>> assertGroups) {}
+            List<List<BodyAssert>> assertGroups,
+            List<MultipartFieldRule> multipartFields) {}
 
     /**
      * Single path assertion for {@link BodyMatchType#JSON_ASSERT} (D-01, D-03).
      */
     public record BodyAssert(String path, JsonAssertOp op, String value) {}
+
+    /**
+     * Single multipart field rule for {@link BodyMatchType#MULTIPART_FIELDS} (D-07, D-08, D-09).
+     */
+    public record MultipartFieldRule(String name, MultipartFieldOp op, String value) {}
 }

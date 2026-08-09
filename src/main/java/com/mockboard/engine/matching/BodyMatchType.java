@@ -9,5 +9,6 @@ public enum BodyMatchType {
     JSON_PATH,
     JSON_ASSERT,
     CONTAINS,
-    REGEX
+    REGEX,
+    MULTIPART_FIELDS
 }

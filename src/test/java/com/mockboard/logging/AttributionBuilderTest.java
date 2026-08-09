@@ -49,7 +49,7 @@ class AttributionBuilderTest {
         var headerRule = HeaderMatcher.CompiledHeaderRule.from(
                 new MockConfig.HeaderRule("X-Trace", HeaderMatchType.PRESENT, null));
         MockConfig.BodyRule bodyRule =
-                new MockConfig.BodyRule(BodyMatchType.JSON_PATH, "$.active", JsonSemanticMode.EQUAL, null, null);
+                new MockConfig.BodyRule(BodyMatchType.JSON_PATH, "$.active", JsonSemanticMode.EQUAL, null, null, null);
         IndexedBranch branch =
                 branch("branch-a", false, List.of(queryRule), List.of(headerRule), bodyRule, "pro-body");
         IndexedEndpoint endpoint = endpoint("POST", "/api/items", PathType.EXACT, 0, 5);
@@ -74,7 +74,7 @@ class AttributionBuilderTest {
                         null,
                         List.of(
                                 new MockConfig.BodyAssert("$.items", JsonAssertOp.EMPTY, null),
-                                new MockConfig.BodyAssert("$.id", JsonAssertOp.EQ, "\"u1\"")), null);
+                                new MockConfig.BodyAssert("$.id", JsonAssertOp.EQ, "\"u1\"")), null, null);
         IndexedBranch branch =
                 branch("branch-ja", false, List.of(), List.of(), bodyRule, "ja-body");
         IndexedEndpoint endpoint = endpoint("POST", "/api/ja", PathType.EXACT, 0, 5);
@@ -99,7 +99,7 @@ class AttributionBuilderTest {
                                 List.of(new MockConfig.BodyAssert("$.a", JsonAssertOp.EQ, "\"1\"")),
                                 List.of(
                                         new MockConfig.BodyAssert("$.b", JsonAssertOp.EXISTS, null),
-                                        new MockConfig.BodyAssert("$.c", JsonAssertOp.NOT_EMPTY, null))));
+                                        new MockConfig.BodyAssert("$.c", JsonAssertOp.NOT_EMPTY, null))), null);
         IndexedBranch branch =
                 branch("branch-or", false, List.of(), List.of(), bodyRule, "or-body");
         IndexedEndpoint endpoint = endpoint("POST", "/api/or", PathType.EXACT, 0, 5);
@@ -120,7 +120,7 @@ class AttributionBuilderTest {
                         null,
                         null,
                         List.of(new MockConfig.BodyAssert("$.ignored", JsonAssertOp.EMPTY, null)),
-                        List.of(List.of(new MockConfig.BodyAssert("$.kept", JsonAssertOp.EQ, "\"x\""))));
+                        List.of(List.of(new MockConfig.BodyAssert("$.kept", JsonAssertOp.EQ, "\"x\""))), null);
         IndexedBranch branch =
                 branch("branch-win", false, List.of(), List.of(), bodyRule, "win-body");
         IndexedEndpoint endpoint = endpoint("POST", "/api/win", PathType.EXACT, 0, 5);
@@ -136,9 +136,9 @@ class AttributionBuilderTest {
     @Test
     void jsonAssertNullOrEmptyAssertsFallsBackToStableSummary() {
         MockConfig.BodyRule nullAsserts =
-                new MockConfig.BodyRule(BodyMatchType.JSON_ASSERT, null, null, null, null);
+                new MockConfig.BodyRule(BodyMatchType.JSON_ASSERT, null, null, null, null, null);
         MockConfig.BodyRule emptyAsserts =
-                new MockConfig.BodyRule(BodyMatchType.JSON_ASSERT, null, null, List.of(), null);
+                new MockConfig.BodyRule(BodyMatchType.JSON_ASSERT, null, null, List.of(), null, null);
         IndexedEndpoint endpoint = endpoint("POST", "/api/ja-empty", PathType.EXACT, 0, 5);
 
         AttributionPayload withNull =
@@ -174,7 +174,7 @@ class AttributionBuilderTest {
                         null,
                         List.of(
                                 List.of(new MockConfig.BodyAssert("$.a", JsonAssertOp.EQ, "\"1\"")),
-                                List.of(new MockConfig.BodyAssert("$.b", JsonAssertOp.EXISTS, null))));
+                                List.of(new MockConfig.BodyAssert("$.b", JsonAssertOp.EXISTS, null))), null);
         IndexedBranch branch =
                 branch("branch-d09", false, List.of(queryRule), List.of(headerRule), bodyRule, "d09-body");
         IndexedEndpoint endpoint = endpoint("POST", "/api/d09", PathType.EXACT, 0, 5);

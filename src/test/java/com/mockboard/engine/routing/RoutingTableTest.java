@@ -106,7 +106,7 @@ class RoutingTableTest {
         var headerRule = HeaderMatcher.CompiledHeaderRule.from(
                 new MockConfig.HeaderRule("X-Test", HeaderMatchType.EXACT, "yes"));
         MockConfig.BodyRule bodyRule =
-                new MockConfig.BodyRule(BodyMatchType.JSON_EQUAL, "{\"status\":\"ok\"}", JsonSemanticMode.EQUAL, null, null);
+                new MockConfig.BodyRule(BodyMatchType.JSON_EQUAL, "{\"status\":\"ok\"}", JsonSemanticMode.EQUAL, null, null, null);
         IndexedBranch headerBranch =
                 branch("header-branch", 0, true, false, List.of(), List.of(headerRule), null, "header-body");
         IndexedBranch bodyBranch =

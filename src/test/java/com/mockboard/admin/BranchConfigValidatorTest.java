@@ -42,7 +42,7 @@ class BranchConfigValidatorTest {
                         null,
                         List.of(
                                 new MockConfig.BodyAssert("$.items", JsonAssertOp.EMPTY, null),
-                                new MockConfig.BodyAssert("$.id", JsonAssertOp.EQ, "\"u1\"")), null);
+                                new MockConfig.BodyAssert("$.id", JsonAssertOp.EQ, "\"u1\"")), null, null);
 
         assertThatCode(() -> validator.validate(List.of(defaultBranch(rule)))).doesNotThrowAnyException();
     }
@@ -50,7 +50,7 @@ class BranchConfigValidatorTest {
     @Test
     void emptyAssertsRejectedWithAssertsPointer() {
         MockConfig.BodyRule rule =
-                new MockConfig.BodyRule(BodyMatchType.JSON_ASSERT, null, null, List.of(), null);
+                new MockConfig.BodyRule(BodyMatchType.JSON_ASSERT, null, null, List.of(), null, null);
 
         assertThatThrownBy(() -> validator.validate(List.of(defaultBranch(rule))))
                 .isInstanceOf(ImportValidationException.class)
@@ -69,7 +69,7 @@ class BranchConfigValidatorTest {
     @Test
     void nullAssertsRejectedWithAssertsPointer() {
         MockConfig.BodyRule rule =
-                new MockConfig.BodyRule(BodyMatchType.JSON_ASSERT, null, null, null, null);
+                new MockConfig.BodyRule(BodyMatchType.JSON_ASSERT, null, null, null, null, null);
 
         assertThatThrownBy(() -> validator.validate(List.of(defaultBranch(rule))))
                 .isInstanceOf(ImportValidationException.class)
@@ -98,7 +98,7 @@ class BranchConfigValidatorTest {
                                 new MockConfig.BodyAssert("$.x", null, null),
                                 new MockConfig.BodyAssert("$.eq", JsonAssertOp.EQ, null),
                                 new MockConfig.BodyAssert("$.c", JsonAssertOp.CONTAINS, "  "),
-                                new MockConfig.BodyAssert("$.r", JsonAssertOp.REGEX, null)), null);
+                                new MockConfig.BodyAssert("$.r", JsonAssertOp.REGEX, null)), null, null);
 
         assertThatThrownBy(() -> validator.validate(List.of(defaultBranch(rule))))
                 .isInstanceOf(ImportValidationException.class)
@@ -129,7 +129,7 @@ class BranchConfigValidatorTest {
                         null,
                         List.of(
                                 new MockConfig.BodyAssert(
-                                        "$.id", JsonAssertOp.EQ, "not-valid-json")), null);
+                                        "$.id", JsonAssertOp.EQ, "not-valid-json")), null, null);
 
         assertThatThrownBy(() -> validator.validate(List.of(defaultBranch(rule))))
                 .isInstanceOf(ImportValidationException.class)
@@ -156,7 +156,7 @@ class BranchConfigValidatorTest {
                         null,
                         List.of(
                                 new MockConfig.BodyAssert(
-                                        "$.name", JsonAssertOp.REGEX, longPattern)), null);
+                                        "$.name", JsonAssertOp.REGEX, longPattern)), null, null);
 
         assertThatThrownBy(() -> validator.validate(List.of(defaultBranch(rule))))
                 .isInstanceOf(ImportValidationException.class)
@@ -180,7 +180,7 @@ class BranchConfigValidatorTest {
             asserts.add(new MockConfig.BodyAssert("$.a" + i, JsonAssertOp.EXISTS, null));
         }
         MockConfig.BodyRule rule =
-                new MockConfig.BodyRule(BodyMatchType.JSON_ASSERT, null, null, asserts, null);
+                new MockConfig.BodyRule(BodyMatchType.JSON_ASSERT, null, null, asserts, null, null);
 
         assertThatThrownBy(() -> validator.validate(List.of(defaultBranch(rule))))
                 .isInstanceOf(ImportValidationException.class)
@@ -203,7 +203,7 @@ class BranchConfigValidatorTest {
                         BodyMatchType.JSON_ASSERT,
                         "ignored-legacy-value",
                         null,
-                        List.of(new MockConfig.BodyAssert("$.a", JsonAssertOp.EXISTS, null)), null);
+                        List.of(new MockConfig.BodyAssert("$.a", JsonAssertOp.EXISTS, null)), null, null);
 
         assertThatCode(() -> validator.validate(List.of(defaultBranch(rule)))).doesNotThrowAnyException();
     }
@@ -405,7 +405,7 @@ class BranchConfigValidatorTest {
                         null,
                         null,
                         List.of(new MockConfig.BodyAssert("  ", JsonAssertOp.EXISTS, null)),
-                        null);
+                        null, null);
 
         assertThatThrownBy(() -> validator.validate(List.of(defaultBranch(rule))))
                 .isInstanceOf(ImportValidationException.class)
@@ -425,7 +425,7 @@ class BranchConfigValidatorTest {
             List<MockConfig.BodyAssert> flatAsserts,
             List<List<MockConfig.BodyAssert>> assertGroups) {
         return new MockConfig.BodyRule(
-                BodyMatchType.JSON_ASSERT, null, null, flatAsserts, assertGroups);
+                BodyMatchType.JSON_ASSERT, null, null, flatAsserts, assertGroups, null);
     }
 
     private static MockConfig.ResponseBranch defaultBranch(MockConfig.BodyRule bodyRule) {

@@ -51,6 +51,8 @@ public final class BodyMatcher {
             case JSON_ASSERT -> jsonAssert(rule, snapshot, objectMapper);
             case CONTAINS -> snapshot.decodedText().contains(rule.value());
             case REGEX -> matchesRegex(snapshot.decodedText(), rule.value(), compiledRegex);
+            // Temporary soft-miss until plan 23-04 implements multipart matching
+            case MULTIPART_FIELDS -> false;
         };
     }
 
@@ -95,6 +97,8 @@ public final class BodyMatcher {
             case CONTAINS -> "请求体不包含：" + value;
             case REGEX -> "请求体不匹配正则：" + value;
             case JSON_ASSERT -> "JSON 断言未通过";
+            // Temporary placeholder until plan 23-04 Chinese multipart diagnose
+            case MULTIPART_FIELDS -> "multipart 字段规则未命中";
         };
     }
 

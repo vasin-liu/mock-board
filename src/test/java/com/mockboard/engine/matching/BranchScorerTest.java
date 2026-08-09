@@ -18,7 +18,7 @@ class BranchScorerTest {
                 new MockConfig.QueryRule("a", QueryMatchType.EXACT, "1"));
         var header = HeaderMatcher.CompiledHeaderRule.from(
                 new MockConfig.HeaderRule("X-Test", HeaderMatchType.PRESENT, null));
-        var bodyRule = new MockConfig.BodyRule(BodyMatchType.JSON_EQUAL, "{}", null, null, null);
+        var bodyRule = new MockConfig.BodyRule(BodyMatchType.JSON_EQUAL, "{}", null, null, null, null);
 
         IndexedBranch withBody = branch("b", 0, List.of(query), List.of(header), bodyRule);
         assertThat(BranchScorer.specificityScore(withBody)).isEqualTo(100 + 10 + 5);
@@ -43,7 +43,7 @@ class BranchScorerTest {
     void headerOnlyLosesToBodyJsonRuleWhenBothMatch() {
         var headerRule = HeaderMatcher.CompiledHeaderRule.from(
                 new MockConfig.HeaderRule("X-Test", HeaderMatchType.PRESENT, null));
-        var bodyRule = new MockConfig.BodyRule(BodyMatchType.JSON_EQUAL, "{}", null, null, null);
+        var bodyRule = new MockConfig.BodyRule(BodyMatchType.JSON_EQUAL, "{}", null, null, null, null);
 
         IndexedBranch headerOnly = branch("a", 0, List.of(), List.of(headerRule), null);
         IndexedBranch bodyBranch = branch("b", 1, List.of(), List.of(), bodyRule);

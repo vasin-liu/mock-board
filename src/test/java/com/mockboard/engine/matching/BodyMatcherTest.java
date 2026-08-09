@@ -56,54 +56,54 @@ class BodyMatcherTest {
 
     @Test
     void jsonEqualIgnoresKeyOrder() {
-        var rule = new MockConfig.BodyRule(BodyMatchType.JSON_EQUAL, "{\"b\":2,\"a\":1}", JsonSemanticMode.EQUAL, null, null);
+        var rule = new MockConfig.BodyRule(BodyMatchType.JSON_EQUAL, "{\"b\":2,\"a\":1}", JsonSemanticMode.EQUAL, null, null, null);
         var snapshot = snapshot("{\"a\":1,\"b\":2}", "application/json");
         assertThat(BodyMatcher.matches(rule, snapshot, MAPPER)).isTrue();
     }
 
     @Test
     void jsonEqualArrayOrderSensitive() {
-        var rule = new MockConfig.BodyRule(BodyMatchType.JSON_EQUAL, "[1,2]", JsonSemanticMode.EQUAL, null, null);
+        var rule = new MockConfig.BodyRule(BodyMatchType.JSON_EQUAL, "[1,2]", JsonSemanticMode.EQUAL, null, null, null);
         assertThat(BodyMatcher.matches(rule, snapshot("[2,1]", "application/json"), MAPPER)).isFalse();
         assertThat(BodyMatcher.matches(rule, snapshot("[1,2]", "application/json"), MAPPER)).isTrue();
     }
 
     @Test
     void jsonSubsetMatchesNestedStructure() {
-        var rule = new MockConfig.BodyRule(BodyMatchType.JSON_SUBSET, "{\"a\":1}", JsonSemanticMode.SUBSET, null, null);
+        var rule = new MockConfig.BodyRule(BodyMatchType.JSON_SUBSET, "{\"a\":1}", JsonSemanticMode.SUBSET, null, null, null);
         assertThat(BodyMatcher.matches(rule, snapshot("{\"a\":1,\"b\":2}", "application/json"), MAPPER)).isTrue();
         assertThat(BodyMatcher.matches(rule, snapshot("{\"a\":2}", "application/json"), MAPPER)).isFalse();
     }
 
     @Test
     void jsonPathMatch() {
-        var rule = new MockConfig.BodyRule(BodyMatchType.JSON_PATH, "$.data.id", JsonSemanticMode.EQUAL, null, null);
+        var rule = new MockConfig.BodyRule(BodyMatchType.JSON_PATH, "$.data.id", JsonSemanticMode.EQUAL, null, null, null);
         assertThat(BodyMatcher.matches(rule, snapshot("{\"data\":{\"id\":42}}", "application/json"), MAPPER)).isTrue();
         assertThat(BodyMatcher.matches(rule, snapshot("{\"data\":{}}", "application/json"), MAPPER)).isFalse();
     }
 
     @Test
     void containsAndRegex() {
-        var contains = new MockConfig.BodyRule(BodyMatchType.CONTAINS, "world", JsonSemanticMode.EQUAL, null, null);
+        var contains = new MockConfig.BodyRule(BodyMatchType.CONTAINS, "world", JsonSemanticMode.EQUAL, null, null, null);
         assertThat(BodyMatcher.matches(contains, snapshot("hello world", "text/plain"), MAPPER)).isTrue();
 
-        var regex = new MockConfig.BodyRule(BodyMatchType.REGEX, "^\\{.*\\}$", JsonSemanticMode.EQUAL, null, null);
+        var regex = new MockConfig.BodyRule(BodyMatchType.REGEX, "^\\{.*\\}$", JsonSemanticMode.EQUAL, null, null, null);
         assertThat(BodyMatcher.matches(regex, snapshot("{\"ok\":true}", "application/json"), MAPPER, Pattern.compile("^\\{.*\\}$")))
                 .isTrue();
     }
 
     @Test
     void nonJsonBodyWithJsonEqualReturnsFalse() {
-        var rule = new MockConfig.BodyRule(BodyMatchType.JSON_EQUAL, "{}", JsonSemanticMode.EQUAL, null, null);
+        var rule = new MockConfig.BodyRule(BodyMatchType.JSON_EQUAL, "{}", JsonSemanticMode.EQUAL, null, null, null);
         assertThat(BodyMatcher.matches(rule, snapshot("not-json", "text/plain"), MAPPER)).isFalse();
     }
 
     @Test
     void nullSnapshotFailsJsonMatchersExceptEmptyObjectRule() {
-        var rule = new MockConfig.BodyRule(BodyMatchType.JSON_EQUAL, "{\"a\":1}", JsonSemanticMode.EQUAL, null, null);
+        var rule = new MockConfig.BodyRule(BodyMatchType.JSON_EQUAL, "{\"a\":1}", JsonSemanticMode.EQUAL, null, null, null);
         assertThat(BodyMatcher.matches(rule, null, MAPPER)).isFalse();
 
-        var emptyObject = new MockConfig.BodyRule(BodyMatchType.JSON_EQUAL, "{}", JsonSemanticMode.EQUAL, null, null);
+        var emptyObject = new MockConfig.BodyRule(BodyMatchType.JSON_EQUAL, "{}", JsonSemanticMode.EQUAL, null, null, null);
         assertThat(BodyMatcher.matches(emptyObject, null, MAPPER)).isTrue();
     }
 
@@ -220,7 +220,7 @@ class BodyMatcherTest {
                 List.of(eq("$.flat", "\"only-if-groups-absent\"")),
                 List.of(
                         List.of(exists("$.grouped")),
-                        List.of(exists("$.other"))));
+                        List.of(exists("$.other"))), null);
         assertThat(BodyMatcher.matches(rule, snapshot("{\"grouped\":true}", "application/json"), MAPPER)).isTrue();
         assertThat(BodyMatcher.matches(rule, snapshot("{\"flat\":\"only-if-groups-absent\"}", "application/json"), MAPPER))
                 .isFalse();
@@ -257,10 +257,10 @@ class BodyMatcherTest {
         var existsRule = assertRule(exists("$.a"));
         assertThat(BodyMatcher.matches(existsRule, snapshot("not-json", "text/plain"), MAPPER)).isFalse();
 
-        var emptyAsserts = new MockConfig.BodyRule(BodyMatchType.JSON_ASSERT, null, null, List.of(), null);
+        var emptyAsserts = new MockConfig.BodyRule(BodyMatchType.JSON_ASSERT, null, null, List.of(), null, null);
         assertThat(BodyMatcher.matches(emptyAsserts, snapshot("{\"a\":1}", "application/json"), MAPPER)).isFalse();
 
-        var nullAsserts = new MockConfig.BodyRule(BodyMatchType.JSON_ASSERT, null, null, null, null);
+        var nullAsserts = new MockConfig.BodyRule(BodyMatchType.JSON_ASSERT, null, null, null, null, null);
         assertThat(BodyMatcher.matches(nullAsserts, snapshot("{\"a\":1}", "application/json"), MAPPER)).isFalse();
 
         assertThat(matchAssert("{\"a\":1}", exists("$.[invalid"))).isFalse();
@@ -276,7 +276,7 @@ class BodyMatcherTest {
     @Test
     void jsonPathLegacyEmptyNullMissingStillMiss() {
         // D-06 / ASSERT-04 regression — empty collections/maps/strings miss under JSON_PATH
-        var rule = new MockConfig.BodyRule(BodyMatchType.JSON_PATH, "$.a", JsonSemanticMode.EQUAL, null, null);
+        var rule = new MockConfig.BodyRule(BodyMatchType.JSON_PATH, "$.a", JsonSemanticMode.EQUAL, null, null, null);
         assertThat(BodyMatcher.matches(rule, snapshot("{\"a\":[]}", "application/json"), MAPPER)).isFalse();
         assertThat(BodyMatcher.matches(rule, snapshot("{\"a\":{}}", "application/json"), MAPPER)).isFalse();
         assertThat(BodyMatcher.matches(rule, snapshot("{\"a\":\"\"}", "application/json"), MAPPER)).isFalse();
@@ -352,7 +352,7 @@ class BodyMatcherTest {
 
     @Test
     void diagnose_nonAssertFailure_returnsUniformTypeAndSummary() {
-        var rule = new MockConfig.BodyRule(BodyMatchType.JSON_EQUAL, "{\"a\":1}", JsonSemanticMode.EQUAL, null, null);
+        var rule = new MockConfig.BodyRule(BodyMatchType.JSON_EQUAL, "{\"a\":1}", JsonSemanticMode.EQUAL, null, null, null);
         var snap = snapshot("{\"a\":2}", "application/json");
         assertThat(BodyMatcher.matches(rule, snap, MAPPER)).isFalse();
 
@@ -367,7 +367,7 @@ class BodyMatcherTest {
 
     @Test
     void diagnose_nonAssertSuccess_returnsEmpty() {
-        var rule = new MockConfig.BodyRule(BodyMatchType.CONTAINS, "world", JsonSemanticMode.EQUAL, null, null);
+        var rule = new MockConfig.BodyRule(BodyMatchType.CONTAINS, "world", JsonSemanticMode.EQUAL, null, null, null);
         var snap = snapshot("hello world", "text/plain");
         assertThat(BodyMatcher.matches(rule, snap, MAPPER)).isTrue();
         assertThat(BodyMatcher.diagnose(rule, snap, MAPPER)).isEmpty();
@@ -388,11 +388,11 @@ class BodyMatcherTest {
     }
 
     private static MockConfig.BodyRule assertRule(MockConfig.BodyAssert... asserts) {
-        return new MockConfig.BodyRule(BodyMatchType.JSON_ASSERT, null, null, List.of(asserts), null);
+        return new MockConfig.BodyRule(BodyMatchType.JSON_ASSERT, null, null, List.of(asserts), null, null);
     }
 
     private static MockConfig.BodyRule assertGroupsRule(List<MockConfig.BodyAssert>... groups) {
-        return new MockConfig.BodyRule(BodyMatchType.JSON_ASSERT, null, null, null, List.of(groups));
+        return new MockConfig.BodyRule(BodyMatchType.JSON_ASSERT, null, null, null, List.of(groups), null);
     }
 
     private static MockConfig.BodyAssert exists(String path) {
