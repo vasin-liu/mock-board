@@ -97,20 +97,32 @@ Phase artifacts: [milestones/v2.3-phases/](milestones/v2.3-phases/)
 **Depends on**: Phase 22 (v2.3 shipped)
 **Requirements**: MPART-02, MPART-03, MPART-04, MPART-05
 **Success Criteria** (what must be TRUE):
+
   1. A saved branch with a multipart field rule hits when a matching multipart request is sent to the mock plane
   2. Oversized / too-many-parts requests are rejected or soft-missed per documented caps (no unbounded heap buffering)
   3. Failed multipart field rules produce Chinese diagnose details usable by near-miss / try-match
   4. Export/import round-trips multipart rules; unknown body match types fail loud on import
-**Plans**: 8 plans
 
+**Plans**: 8 plans
 Plans:
+**Wave 1**
+
 - [ ] 23-01-PLAN.md — MULTIPART_FIELDS domain wire + Jackson serde
 - [ ] 23-02-PLAN.md — Tomcat casual multipart + yml hard caps
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
 - [ ] 23-03-PLAN.md — Parts-aware BodySnapshot + capped RequestBodyReader
-- [ ] 23-04-PLAN.md — BodyMatcher MULTIPART_FIELDS match + Chinese diagnose
 - [ ] 23-05-PLAN.md — Admin validation + attribution summary
-- [ ] 23-06-PLAN.md — Snapshot multipart-safe summary (no binaries)
 - [ ] 23-07-PLAN.md — IMEX round-trip + fail-loud unknown type/op
+
+**Wave 3** *(blocked on Wave 2 completion)*
+
+- [ ] 23-04-PLAN.md — BodyMatcher MULTIPART_FIELDS match + Chinese diagnose
+- [ ] 23-06-PLAN.md — Snapshot multipart-safe summary (no binaries)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+
 - [ ] 23-08-PLAN.md — Live MultipartDispatchIT hit + over-cap soft miss
 
 ### Phase 24: Matching Studio + Try-match Multipart
@@ -119,9 +131,11 @@ Plans:
 **Depends on**: Phase 23
 **Requirements**: MPART-01, MPART-06, TRY-01
 **Success Criteria** (what must be TRUE):
+
   1. User can add/edit/remove multipart field rules on a branch in Matching Studio and save
   2. UI shows Chinese summary/help for multipart field ops consistent with engine semantics
   3. Try-match evaluate with a multipart sample reports the same hit/miss outcome as an equivalent live mock request
+
 **Plans**: TBD
 **UI hint**: yes
 
@@ -131,9 +145,11 @@ Plans:
 **Depends on**: Phase 24
 **Requirements**: LOGN-01, LOGN-02, LOGN-03
 **Success Criteria** (what must be TRUE):
+
   1. Expanding a call-log row shows a near-miss section that matches the try-match panel presentation (shared UI)
   2. Near-miss is not stored on `request_log`; recomputation does not alter `BranchSelector` / live match selection
   3. When snapshot is missing, truncated, or multipart-opaque, the UI shows a Chinese honesty warning instead of implying a complete diagnosis
+
 **Plans**: TBD
 **UI hint**: yes
 

@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v2.4
 milestone_name: Multipart Matching + Log Near-Miss
 status: planning
-last_updated: "2026-08-09T03:12:50.393Z"
+last_updated: "2026-08-09T04:24:08.019Z"
 last_activity: 2026-08-09 — Milestone v2.4 roadmap approved
 progress:
   total_phases: 3
