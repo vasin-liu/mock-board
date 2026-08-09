@@ -29,8 +29,10 @@ public class MockDispatchFilterConfig {
 
     @Bean
     public RequestBodyReader requestBodyReader(
-            @Value("${mock.matching.request-body-max-bytes:1048576}") int maxBytes) {
-        return new RequestBodyReader(maxBytes);
+            @Value("${mock.matching.request-body-max-bytes:1048576}") int maxBytes,
+            @Value("${mock.matching.multipart-max-parts:32}") int multipartMaxParts,
+            @Value("${mock.matching.multipart-max-part-bytes:65536}") int multipartMaxPartBytes) {
+        return new RequestBodyReader(maxBytes, multipartMaxParts, multipartMaxPartBytes);
     }
 
     @Bean
