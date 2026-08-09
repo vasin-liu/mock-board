@@ -420,19 +420,19 @@ mockClient().post().uri(path)
 | A4 | FILENAME_CONTAINS can wait for Phase 24 | Discretion | Tiny op deferral only |
 | A5 | Setting casual multipart on the shared Tomcat Context is acceptable (admin plane also gets it) | Pattern 3 | Slightly broader attack surface on admin port; mitigate with Boot multipart max sizes |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Does `getParts()` work on mock.port after only `allowCasualMultipartParsing`?**
    - What we know: Filter terminates before DispatcherServlet; MultipartFilter docs call out Tomcat casual parsing. [CITED]
    - What's unclear: Boot 4.1 + additional connector interaction quirks.
-   - Recommendation: Wave-0 smoke IT before matcher polish; only then consider mime4j (D-02).
+   - **RESOLVED:** Prove via `MultipartDispatchIT` (plan 23-08) after Tomcat casual multipart + yml caps (23-02/03). Introduce mime4j **only if** casual-multipart `getParts()` fails on mock.port (D-02 escape hatch).
 
 2. **Should try-match evaluate gain synthetic parts in Phase 23?**
    - What we know: Live mock ITs are mandatory (D-18); TRY-01 UI deferred to 24; `TryMatchService.toBodySnapshot` today only wraps string body. [VERIFIED: `TryMatchService`]
-   - Recommendation: Prefer a package-private/test-visible factory to build `BodySnapshot` with parts for unit diagnose tests; optional minimal evaluate JSON for admin parity — not a blocker if live IT green.
+   - **RESOLVED:** No try-match evaluate wire in Phase 23. Unit/diagnose tests build `BodySnapshot` with parts directly (package-private/test factory). Live mock-port IT remains the parity gate (23-08). TRY-01 → Phase 24.
 
 3. **Exact Chinese overflow wording**
-   - Recommendation: Distinguish `超过部件数量上限(32)` vs `部件内容超过字节上限` vs `multipart 解析失败` (D-13); freeze strings in op-matrix test assertions like Phase 13.
+   - **RESOLVED:** Freeze distinguish-able overflow vs missing strings in `BodyMatcherTest` (plan 23-04), e.g. `超过部件数量上限(32)` vs `部件内容超过字节上限` vs `multipart 解析失败` / field-missing copy (D-13); same freeze-in-test pattern as Phase 13 op matrix.
 
 ## Environment Availability
 
