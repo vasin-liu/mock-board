@@ -101,7 +101,17 @@ Phase artifacts: [milestones/v2.3-phases/](milestones/v2.3-phases/)
   2. Oversized / too-many-parts requests are rejected or soft-missed per documented caps (no unbounded heap buffering)
   3. Failed multipart field rules produce Chinese diagnose details usable by near-miss / try-match
   4. Export/import round-trips multipart rules; unknown body match types fail loud on import
-**Plans**: TBD
+**Plans**: 8 plans
+
+Plans:
+- [ ] 23-01-PLAN.md — MULTIPART_FIELDS domain wire + Jackson serde
+- [ ] 23-02-PLAN.md — Tomcat casual multipart + yml hard caps
+- [ ] 23-03-PLAN.md — Parts-aware BodySnapshot + capped RequestBodyReader
+- [ ] 23-04-PLAN.md — BodyMatcher MULTIPART_FIELDS match + Chinese diagnose
+- [ ] 23-05-PLAN.md — Admin validation + attribution summary
+- [ ] 23-06-PLAN.md — Snapshot multipart-safe summary (no binaries)
+- [ ] 23-07-PLAN.md — IMEX round-trip + fail-loud unknown type/op
+- [ ] 23-08-PLAN.md — Live MultipartDispatchIT hit + over-cap soft miss
 
 ### Phase 24: Matching Studio + Try-match Multipart
 
