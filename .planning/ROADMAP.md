@@ -146,7 +146,7 @@ Plans:
 | 13–16 | v2.1 | 16/16 | Complete | 2026-07-30 |
 | 17–19 | v2.2 | 14/14 | Complete | 2026-08-04 |
 | 20–22 | v2.3 | 18/18 | Complete | 2026-08-06 |
-| 23 | v2.4 | 0/? | Not started | — |
+| 23 | v2.4 | 0/8 | Planned | — |
 | 24 | v2.4 | 0/? | Not started | — |
 | 25 | v2.4 | 0/? | Not started | — |
 
