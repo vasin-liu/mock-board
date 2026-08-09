@@ -3,6 +3,7 @@ package com.mockboard.admin;
 import com.mockboard.domain.MockConfig;
 import com.mockboard.engine.matching.BodyMatchType;
 import com.mockboard.engine.matching.JsonAssertOp;
+import com.mockboard.engine.matching.MultipartFieldOp;
 import com.mockboard.engine.script.ScriptRenderService;
 import com.mockboard.engine.template.TemplateRenderService;
 import org.springframework.stereotype.Component;
@@ -56,6 +57,7 @@ class BranchConfigValidator {
             }
             validateFaultFields(branch);
             validateJsonAssert(i, branch, assertErrors);
+            validateMultipartFields(i, branch, assertErrors);
             if (branch.headers() == null) {
                 continue;
             }
@@ -90,6 +92,72 @@ class BranchConfigValidator {
             return;
         }
         validateFlatAsserts(branchIndex, bodyRule.asserts(), errors);
+    }
+
+    /** D-14: MULTIPART_FIELDS requires ≥1 field; indexed name/op/value checks. */
+    private void validateMultipartFields(
+            int branchIndex,
+            MockConfig.ResponseBranch branch,
+            List<ImportValidationException.ErrorEntry> errors) {
+        MockConfig.BodyRule bodyRule = branch.bodyRule();
+        if (bodyRule == null || bodyRule.type() != BodyMatchType.MULTIPART_FIELDS) {
+            return;
+        }
+        String fieldsPath = "responses[" + branchIndex + "].bodyRule.multipartFields";
+        List<MockConfig.MultipartFieldRule> fields = bodyRule.multipartFields();
+        if (fields == null || fields.isEmpty()) {
+            errors.add(
+                    new ImportValidationException.ErrorEntry(
+                            fieldsPath, "MULTIPART_FIELDS requires at least one field"));
+            return;
+        }
+        for (int j = 0; j < fields.size(); j++) {
+            validateMultipartFieldRow(fieldsPath, j, fields.get(j), errors);
+        }
+    }
+
+    private void validateMultipartFieldRow(
+            String fieldsPath,
+            int index,
+            MockConfig.MultipartFieldRule field,
+            List<ImportValidationException.ErrorEntry> errors) {
+        String base = fieldsPath + "[" + index + "]";
+        if (field == null) {
+            errors.add(new ImportValidationException.ErrorEntry(base, "field must not be null"));
+            return;
+        }
+        if (field.name() == null || field.name().isBlank()) {
+            errors.add(
+                    new ImportValidationException.ErrorEntry(
+                            base + ".name", "name must not be blank"));
+        }
+        if (field.op() == null) {
+            errors.add(
+                    new ImportValidationException.ErrorEntry(
+                            base + ".op", "op must not be null"));
+            return;
+        }
+        validateMultipartFieldValue(base, field, errors);
+    }
+
+    private static void validateMultipartFieldValue(
+            String base,
+            MockConfig.MultipartFieldRule field,
+            List<ImportValidationException.ErrorEntry> errors) {
+        MultipartFieldOp op = field.op();
+        boolean valueRequired =
+                op == MultipartFieldOp.EQUALS
+                        || op == MultipartFieldOp.CONTAINS
+                        || op == MultipartFieldOp.FILENAME_EQUALS;
+        if (!valueRequired) {
+            return;
+        }
+        String value = field.value();
+        if (value == null || value.isBlank()) {
+            errors.add(
+                    new ImportValidationException.ErrorEntry(
+                            base + ".value", "value is required for " + op.name()));
+        }
     }
 
     /** D-02: non-empty assertGroups takes precedence over flat asserts (engine parity). */
