@@ -4,7 +4,11 @@ mock:
   port: ${MOCK_PORT:8081}
   matching:
     # D-25: bounded body buffer for mock-plane body matching (default 1 MiB).
+    # Also the total multipart ceiling (D-04); over-cap → soft branch miss, not HTTP 413 (D-05).
     request-body-max-bytes: ${MOCK_REQUEST_BODY_MAX_BYTES:1048576}
+    # D-04 / MPART-04: part-count and per-part matching buffers (enforced in RequestBodyReader, plan 03).
+    multipart-max-parts: ${MOCK_MULTIPART_MAX_PARTS:32}
+    multipart-max-part-bytes: ${MOCK_MULTIPART_MAX_PART_BYTES:65536}
   try-match:
     # D-04/NEAR-01: server-enforced near-miss candidate budget on evaluate (panel-only).
     near-miss-limit: ${MOCK_TRY_MATCH_NEAR_MISS_LIMIT:5}
@@ -45,6 +49,12 @@ spring:
   threads:
     virtual:
       enabled: true                 # JDK 21 virtual threads (Discretion)
+  servlet:
+    multipart:
+      # D-04 / T-23-03: align container upload limits with mock body ceiling so Tomcat
+      # does not buffer unbounded multipart before app soft-miss caps (Pitfall 3).
+      max-file-size: ${MOCK_REQUEST_BODY_MAX_BYTES:1048576}
+      max-request-size: ${MOCK_REQUEST_BODY_MAX_BYTES:1048576}
   datasource:
     # DATA-01: H2 file mode (survives restart). D-09: path overridable via MOCKBOARD_DATA_DIR.
     # Pitfall 2: INIT injects a JSONB->JSON domain alias so the single Flyway script is portable.
