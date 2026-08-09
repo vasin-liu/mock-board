@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2.4
 milestone_name: Multipart Matching + Log Near-Miss
 status: executing
-last_updated: "2026-08-09T08:16:24.352Z"
+last_updated: "2026-08-09T09:17:54.463Z"
 last_activity: 2026-08-09 -- Phase 23 execution started
 progress:
   total_phases: 3
   completed_phases: 0
   total_plans: 8
-  completed_plans: 3
+  completed_plans: 4
   percent: 0
 ---
 
@@ -25,7 +25,7 @@ See: .planning/PROJECT.md (updated 2026-08-08)
 ## Current Position
 
 Phase: 23 (Multipart Engine + Model) — EXECUTING
-Plan: 4 of 8
+Plan: 6 of 8
 Status: Ready to execute
 Last activity: 2026-08-09 -- Phase 23 execution started
 
@@ -56,6 +56,10 @@ v2.4 scoping decisions:
 - [Phase 23]: Casual multipart on shared Tomcat Context (D-02/A5); Boot multipart max aligned to body ceiling
 - [Phase 23]: multipart-max-parts=32 / multipart-max-part-bytes=65536 yml keys for plan 03 (D-04)
 - [Phase 23]: BodySnapshot compact 3-arg ctor keeps non-multipart call sites; multipart overflow uses PART_COUNT|PART_BYTES|TOTAL_BYTES|PARSE_FAILURE keys
+- [Phase 23]: Reuse ASSERT_VALIDATION for multipart field errors (same admin save aggregation as JSON_ASSERT)
+- [Phase 23]: Attribution label uses body multipart (not multipart_fields) per D-15
+- [Phase 23]: Reuse ASSERT_VALIDATION for multipart field errors (same admin save aggregation as JSON_ASSERT)
+- [Phase 23]: Attribution label uses body multipart (not multipart_fields) per D-15
 
 ### Deferred Items
 
@@ -85,7 +89,7 @@ v2.4 scoping decisions:
 
 ## Session Continuity
 
-Last session: 2026-08-09T08:16:24.075Z
+Last session: 2026-08-09T08:49:37.016Z
 
 ## Performance Metrics
 
@@ -99,3 +103,4 @@ Last session: 2026-08-09T08:16:24.075Z
 | Phase 23 P02 | 44min | 2 tasks | 3 files |
 | Phase 23 P02 | 44min | 2 tasks | 3 files |
 | Phase 23 P03 | 68min | 2 tasks | 3 files |
+| Phase 23 P05 | 101min | 2 tasks | 4 files |
