@@ -29,6 +29,10 @@ public class DualConnectorConfig {
             Connector connector = new Connector("org.apache.coyote.http11.Http11NioProtocol");
             connector.setPort(mockPort);
             factory.addAdditionalConnectors(connector);
+            // D-02 / RESEARCH Pattern 3: Filter-time getParts() on mock.port needs casual
+            // multipart parsing because MockDispatchFilter terminates before DispatcherServlet
+            // multipart-config applies. Shared Context also covers admin (RESEARCH A5).
+            factory.addContextCustomizers(context -> context.setAllowCasualMultipartParsing(true));
         };
     }
 }
