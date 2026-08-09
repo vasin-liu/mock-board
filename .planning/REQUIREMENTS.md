@@ -1,0 +1,81 @@
+# Requirements: mock-board v2.4
+
+**Defined:** 2026-08-09
+**Core Value:** 打开 UI 就能新建一个接口——设置匹配规则、配置多个响应分支、注入延迟/错误，保存后立刻就能被调通。
+**Milestone:** v2.4 Multipart Matching + Log Near-Miss
+
+## v2.4 Requirements
+
+### Multipart Matching (MPART)
+
+- [ ] **MPART-01**: User can configure multipart field rules on a branch (field name + present/equals/contains; file fields: present, optional filename)
+- [ ] **MPART-02**: Mock plane matches `multipart/form-data` requests by those field rules (no silent soft-miss from null body snapshot)
+- [ ] **MPART-03**: When a multipart field rule fails, user-facing diagnose text is in Chinese (usable by try-match / near-miss)
+- [ ] **MPART-04**: Engine enforces hard caps on part count and part/total bytes; full binary file equality is not required for match
+- [ ] **MPART-05**: IMEX round-trips multipart rules additively (schemaVersion 1); unknown body match types fail loud
+- [ ] **MPART-06**: Matching Studio lets user edit multipart field rules with Chinese summary/help
+
+### Try-match (TRY)
+
+- [ ] **TRY-01**: Try-match evaluate path accepts multipart samples and uses the same match semantics as the live mock plane
+
+### Call-log Near-Miss (LOGN)
+
+- [ ] **LOGN-01**: Call-log detail shows near-miss isomorphic with the try-match panel (shared UI component)
+- [ ] **LOGN-02**: Near-miss is recomputed on expand (not persisted on `request_log`) and never changes `BranchSelector` / live winners
+- [ ] **LOGN-03**: When snapshot is missing, truncated, or multipart-opaque, UI shows an honesty warning instead of implying a complete diagnosis
+
+## Future Requirements
+
+### Matching extensions
+
+- **MATCH-F05**: OpenAPI → JSON_ASSERT drafts
+- **MATCH-F07**: Full boolean AST / nested OR-AND across dimensions
+- **MATCH-F04-EXT**: text / raw / XML non-JSON body match types (beyond multipart)
+
+### Diagnostics
+
+- **NEAR-F01**: Always-on near-miss in mock 404 response bodies
+- **LOGN-F01**: Persist near-miss JSON on request_log (rejected for v2.4; revisit only with strong retention rationale)
+
+### Ops / IMEX
+
+- **OPS-F01**: Podman local image build
+- **IMEX-F01**: Multi-sibling MERGE UX
+
+## Out of Scope
+
+| Feature | Reason |
+|---------|--------|
+| Full binary file content equality | Shared-server DoS / flaky fixtures; v2.4 matches presence/filename (+ text fields) |
+| Persist near-miss on `request_log` | Schema bloat + stale ranking; recompute from snapshot instead |
+| Near-miss in public mock 404 bodies | Leaks config; changes public contract (NEAR-F01) |
+| MATCH-F05 / MATCH-F07 | Separate capability tracks |
+| text/raw/XML body types | Explicitly deferred from F04 this milestone |
+| Auth / proxy / record-replay | New capability tracks |
+
+## Traceability
+
+Filled by roadmap creation.
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| MPART-01 | — | Pending |
+| MPART-02 | — | Pending |
+| MPART-03 | — | Pending |
+| MPART-04 | — | Pending |
+| MPART-05 | — | Pending |
+| MPART-06 | — | Pending |
+| TRY-01 | — | Pending |
+| LOGN-01 | — | Pending |
+| LOGN-02 | — | Pending |
+| LOGN-03 | — | Pending |
+
+**Coverage:**
+- v2.4 requirements: 10 total
+- Mapped to phases: 0
+- Unmapped: 10
+
+---
+*Requirements defined: 2026-08-09*
+*Last updated: 2026-08-09 after milestone scoping*
