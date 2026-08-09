@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2.4
 milestone_name: Multipart Matching + Log Near-Miss
 status: executing
-last_updated: "2026-08-09T05:27:29.083Z"
+last_updated: "2026-08-09T08:16:24.352Z"
 last_activity: 2026-08-09 -- Phase 23 execution started
 progress:
   total_phases: 3
   completed_phases: 0
   total_plans: 8
-  completed_plans: 2
+  completed_plans: 3
   percent: 0
 ---
 
@@ -25,7 +25,7 @@ See: .planning/PROJECT.md (updated 2026-08-08)
 ## Current Position
 
 Phase: 23 (Multipart Engine + Model) — EXECUTING
-Plan: 3 of 8
+Plan: 4 of 8
 Status: Ready to execute
 Last activity: 2026-08-09 -- Phase 23 execution started
 
@@ -43,6 +43,19 @@ v2.4 scoping decisions:
 - [Phase 23]: Deferred FILENAME_CONTAINS to Phase 24 (D-09 discretion)
 - [Phase 23]: BodyMatcher MULTIPART_FIELDS temporarily soft-misses until plan 04
 - [Phase 23]: AttributionBuilder unchanged until plan 05 dedicated multipart summary
+- [Phase 23]: Casual multipart on shared Tomcat Context (D-02/A5); Boot multipart max aligned to body ceiling
+- [Phase 23]: multipart-max-parts=32 / multipart-max-part-bytes=65536 yml keys for plan 03 (D-04)
+- [Phase 23]: Casual multipart on shared Tomcat Context (D-02/A5); Boot multipart max aligned to body ceiling
+- [Phase 23]: multipart-max-parts=32 / multipart-max-part-bytes=65536 yml keys for plan 03 (D-04)
+- [Phase 23]: Casual multipart on shared Tomcat Context (D-02/A5); Boot multipart max aligned to body ceiling
+- [Phase 23]: multipart-max-parts=32 / multipart-max-part-bytes=65536 yml keys for plan 03 (D-04)
+- [Phase 23]: Casual multipart on shared Tomcat Context (D-02/A5); Boot multipart max aligned to body ceiling
+- [Phase 23]: multipart-max-parts=32 / multipart-max-part-bytes=65536 yml keys for plan 03 (D-04)
+- [Phase 23]: Casual multipart on shared Tomcat Context (D-02/A5); Boot multipart max aligned to body ceiling
+- [Phase 23]: multipart-max-parts=32 / multipart-max-part-bytes=65536 yml keys for plan 03 (D-04)
+- [Phase 23]: Casual multipart on shared Tomcat Context (D-02/A5); Boot multipart max aligned to body ceiling
+- [Phase 23]: multipart-max-parts=32 / multipart-max-part-bytes=65536 yml keys for plan 03 (D-04)
+- [Phase 23]: BodySnapshot compact 3-arg ctor keeps non-multipart call sites; multipart overflow uses PART_COUNT|PART_BYTES|TOTAL_BYTES|PARSE_FAILURE keys
 
 ### Deferred Items
 
@@ -72,10 +85,17 @@ v2.4 scoping decisions:
 
 ## Session Continuity
 
-Last session: 2026-08-09T05:22:15.172Z
+Last session: 2026-08-09T08:16:24.075Z
 
 ## Performance Metrics
 
 | Phase | Plan | Duration | Notes |
 |-------|------|----------|-------|
 | Phase 23 P01 | 28min | 2 tasks | 16 files |
+| Phase 23 P02 | 44min | 2 tasks | 3 files |
+| Phase 23 P02 | 44min | 2 tasks | 3 files |
+| Phase 23 P02 | 44min | 2 tasks | 3 files |
+| Phase 23 P02 | 44min | 2 tasks | 3 files |
+| Phase 23 P02 | 44min | 2 tasks | 3 files |
+| Phase 23 P02 | 44min | 2 tasks | 3 files |
+| Phase 23 P03 | 68min | 2 tasks | 3 files |

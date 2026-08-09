@@ -9,7 +9,7 @@
 ### Multipart Matching (MPART)
 
 - [ ] **MPART-01**: User can configure multipart field rules on a branch (field name + present/equals/contains; file fields: present, optional filename)
-- [ ] **MPART-02**: Mock plane matches `multipart/form-data` requests by those field rules (no silent soft-miss from null body snapshot)
+- [x] **MPART-02**: Mock plane matches `multipart/form-data` requests by those field rules (no silent soft-miss from null body snapshot)
 - [ ] **MPART-03**: When a multipart field rule fails, user-facing diagnose text is in Chinese (usable by try-match / near-miss)
 - [x] **MPART-04**: Engine enforces hard caps on part count and part/total bytes; full binary file equality is not required for match
 - [x] **MPART-05**: IMEX round-trips multipart rules additively (schemaVersion 1); unknown body match types fail loud
@@ -59,7 +59,7 @@
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | MPART-01 | Phase 24 | Pending |
-| MPART-02 | Phase 23 | Pending |
+| MPART-02 | Phase 23 | Complete |
 | MPART-03 | Phase 23 | Pending |
 | MPART-04 | Phase 23 | Complete |
 | MPART-05 | Phase 23 | Complete |
