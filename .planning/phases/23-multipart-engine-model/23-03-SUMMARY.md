@@ -71,7 +71,7 @@ Each task was committed atomically:
 1. **Task 1: RED — invert multipart null test + over-cap cases** - `238691b` (test)
 2. **Task 2: GREEN — enrich BodySnapshot + capped getParts + wire caps** - `fd6a8fb` (feat)
 
-**Plan metadata:** (pending docs commit)
+**Plan metadata:** `15e1dac` (docs: complete plan)
 
 ## Files Created/Modified
 
