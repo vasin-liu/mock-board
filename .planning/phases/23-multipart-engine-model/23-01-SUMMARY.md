@@ -85,7 +85,7 @@ Each task was committed atomically:
 1. **Task 1: RED — BodyRuleMultipartSerdeTest** - `58c2a9e` (test)
 2. **Task 2: GREEN — MultipartFieldOp + BodyRule + ctor fallout** - `55666a1` (feat)
 
-**Plan metadata:** (pending docs commit)
+**Plan metadata:** `1676443` (docs: complete plan)
 
 _Note: TDD RED → GREEN gate commits present_
 
