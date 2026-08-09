@@ -3,6 +3,7 @@ package com.mockboard.admin;
 import com.mockboard.domain.MockConfig;
 import com.mockboard.engine.matching.BodyMatchType;
 import com.mockboard.engine.matching.JsonAssertOp;
+import com.mockboard.engine.matching.MultipartFieldOp;
 import com.mockboard.engine.script.ScriptRenderService;
 import com.mockboard.engine.template.TemplateRenderService;
 import org.junit.jupiter.api.BeforeEach;
@@ -418,6 +419,142 @@ class BranchConfigValidatorTest {
                                                     assertThat(e.path())
                                                             .isEqualTo(
                                                                     "responses[0].bodyRule.asserts[0].path"));
+                        });
+    }
+
+    @Test
+    void validMultipartFieldsPasses() {
+        MockConfig.BodyRule rule =
+                new MockConfig.BodyRule(
+                        BodyMatchType.MULTIPART_FIELDS,
+                        null,
+                        null,
+                        null,
+                        null,
+                        List.of(
+                                new MockConfig.MultipartFieldRule(
+                                        "file", MultipartFieldOp.PRESENT, null),
+                                new MockConfig.MultipartFieldRule(
+                                        "token", MultipartFieldOp.EQUALS, "abc"),
+                                new MockConfig.MultipartFieldRule(
+                                        "note", MultipartFieldOp.CONTAINS, "x"),
+                                new MockConfig.MultipartFieldRule(
+                                        "file", MultipartFieldOp.FILENAME_EQUALS, "a.pdf")));
+
+        assertThatCode(() -> validator.validate(List.of(defaultBranch(rule))))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    void presentAllowsNullOrBlankValue() {
+        MockConfig.BodyRule nullValue =
+                new MockConfig.BodyRule(
+                        BodyMatchType.MULTIPART_FIELDS,
+                        null,
+                        null,
+                        null,
+                        null,
+                        List.of(
+                                new MockConfig.MultipartFieldRule(
+                                        "file", MultipartFieldOp.PRESENT, null)));
+        MockConfig.BodyRule blankValue =
+                new MockConfig.BodyRule(
+                        BodyMatchType.MULTIPART_FIELDS,
+                        null,
+                        null,
+                        null,
+                        null,
+                        List.of(
+                                new MockConfig.MultipartFieldRule(
+                                        "file", MultipartFieldOp.PRESENT, "  ")));
+
+        assertThatCode(() -> validator.validate(List.of(defaultBranch(nullValue))))
+                .doesNotThrowAnyException();
+        assertThatCode(() -> validator.validate(List.of(defaultBranch(blankValue))))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    void emptyMultipartFieldsRejectedWithMultipartFieldsPointer() {
+        MockConfig.BodyRule rule =
+                new MockConfig.BodyRule(
+                        BodyMatchType.MULTIPART_FIELDS, null, null, null, null, List.of());
+
+        assertThatThrownBy(() -> validator.validate(List.of(defaultBranch(rule))))
+                .isInstanceOf(ImportValidationException.class)
+                .satisfies(
+                        ex -> {
+                            ImportValidationException ive = (ImportValidationException) ex;
+                            assertThat(ive.getCode()).isEqualTo("ASSERT_VALIDATION");
+                            assertThat(ive.getErrors())
+                                    .anySatisfy(
+                                            e ->
+                                                    assertThat(e.path())
+                                                            .isEqualTo(
+                                                                    "responses[0].bodyRule.multipartFields"));
+                        });
+    }
+
+    @Test
+    void nullMultipartFieldsRejectedWithMultipartFieldsPointer() {
+        MockConfig.BodyRule rule =
+                new MockConfig.BodyRule(
+                        BodyMatchType.MULTIPART_FIELDS, null, null, null, null, null);
+
+        assertThatThrownBy(() -> validator.validate(List.of(defaultBranch(rule))))
+                .isInstanceOf(ImportValidationException.class)
+                .satisfies(
+                        ex -> {
+                            ImportValidationException ive = (ImportValidationException) ex;
+                            assertThat(ive.getCode()).isEqualTo("ASSERT_VALIDATION");
+                            assertThat(ive.getErrors())
+                                    .anySatisfy(
+                                            e ->
+                                                    assertThat(e.path())
+                                                            .isEqualTo(
+                                                                    "responses[0].bodyRule.multipartFields"));
+                        });
+    }
+
+    @Test
+    void blankNameNullOpAndMissingValuesAccumulateIndexedMultipartErrors() {
+        MockConfig.BodyRule rule =
+                new MockConfig.BodyRule(
+                        BodyMatchType.MULTIPART_FIELDS,
+                        null,
+                        null,
+                        null,
+                        null,
+                        List.of(
+                                new MockConfig.MultipartFieldRule(
+                                        "ok", MultipartFieldOp.PRESENT, null),
+                                new MockConfig.MultipartFieldRule(
+                                        "  ", MultipartFieldOp.PRESENT, null),
+                                new MockConfig.MultipartFieldRule("token", null, null),
+                                new MockConfig.MultipartFieldRule(
+                                        "eq", MultipartFieldOp.EQUALS, null),
+                                new MockConfig.MultipartFieldRule(
+                                        "c", MultipartFieldOp.CONTAINS, "  "),
+                                new MockConfig.MultipartFieldRule(
+                                        "fn", MultipartFieldOp.FILENAME_EQUALS, null)));
+
+        assertThatThrownBy(() -> validator.validate(List.of(defaultBranch(rule))))
+                .isInstanceOf(ImportValidationException.class)
+                .satisfies(
+                        ex -> {
+                            ImportValidationException ive = (ImportValidationException) ex;
+                            assertThat(ive.getCode()).isEqualTo("ASSERT_VALIDATION");
+                            List<String> paths =
+                                    ive.getErrors().stream()
+                                            .map(ImportValidationException.ErrorEntry::path)
+                                            .toList();
+                            assertThat(paths)
+                                    .contains(
+                                            "responses[0].bodyRule.multipartFields[1].name",
+                                            "responses[0].bodyRule.multipartFields[2].op",
+                                            "responses[0].bodyRule.multipartFields[3].value",
+                                            "responses[0].bodyRule.multipartFields[4].value",
+                                            "responses[0].bodyRule.multipartFields[5].value");
                         });
     }
 
