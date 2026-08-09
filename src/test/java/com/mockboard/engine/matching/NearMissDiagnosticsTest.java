@@ -237,6 +237,59 @@ class NearMissDiagnosticsTest {
     }
 
     @Test
+    void multipartFieldsBodyCostCountsFailedFieldDetails() {
+        // Two failing multipart field rules → bodyCost=2 (RESEARCH A1), not flat 1
+        MockConfig.BodyRule twoFails = new MockConfig.BodyRule(
+                BodyMatchType.MULTIPART_FIELDS,
+                null,
+                null,
+                null,
+                null,
+                List.of(
+                        new MockConfig.MultipartFieldRule("token", MultipartFieldOp.EQUALS, "abc"),
+                        new MockConfig.MultipartFieldRule("file", MultipartFieldOp.FILENAME_EQUALS, "a.pdf")));
+        MockConfig.BodyRule oneFail = new MockConfig.BodyRule(
+                BodyMatchType.MULTIPART_FIELDS,
+                null,
+                null,
+                null,
+                null,
+                List.of(new MockConfig.MultipartFieldRule("token", MultipartFieldOp.EQUALS, "abc")));
+
+        IndexedBranch two = branch("two-fail", 0, true, false, List.of(), List.of(), twoFails);
+        IndexedBranch one = branch("one-fail", 1, true, false, List.of(), List.of(), oneFail);
+        IndexedEndpoint endpoint = endpoint(UUID.randomUUID(), List.of(two, one));
+
+        RequestBodyReader.BodySnapshot snap = new RequestBodyReader.BodySnapshot(
+                null,
+                null,
+                "multipart/form-data; boundary=x",
+                List.of(
+                        new RequestBodyReader.BodySnapshot.MultipartPartView(
+                                "token", false, null, "wrong", false),
+                        new RequestBodyReader.BodySnapshot.MultipartPartView(
+                                "file", true, "b.pdf", null, false)),
+                false,
+                null);
+        MatchRequest req = new MatchRequest("GET", "/test", Map.of(), Map.of(), snap);
+
+        List<NearMissCandidate> near =
+                NearMissDiagnostics.analyze(List.of(endpoint), req, null, objectMapper, 5, null);
+
+        assertThat(near).hasSize(2);
+        NearMissCandidate oneCand =
+                near.stream().filter(c -> "one-fail".equals(c.branchId())).findFirst().orElseThrow();
+        NearMissCandidate twoCand =
+                near.stream().filter(c -> "two-fail".equals(c.branchId())).findFirst().orElseThrow();
+        assertThat(oneCand.failedBody()).hasSize(1);
+        assertThat(twoCand.failedBody()).hasSize(2);
+        assertThat(twoCand.distance())
+                .as("MULTIPART_FIELDS bodyCost = failedBody.size() like JSON_ASSERT")
+                .isGreaterThan(oneCand.distance() + 0.5);
+        assertThat(near.getFirst().branchId()).isEqualTo("one-fail");
+    }
+
+    @Test
     void resolvesBranchNameFromDraftConfig() {
         UUID endpointId = UUID.randomUUID();
         IndexedBranch almost = branch(

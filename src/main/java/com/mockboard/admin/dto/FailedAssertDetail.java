@@ -29,4 +29,10 @@ public record FailedAssertDetail(
     public static FailedAssertDetail bodyTypeFailure(String type, String summary) {
         return new FailedAssertDetail(-1, null, null, null, null, summary, type);
     }
+
+    /** MULTIPART_FIELDS field / overflow failure row (D-12). */
+    public static FailedAssertDetail multipartFieldFailure(
+            String path, String op, String expected, String actual, String summary) {
+        return new FailedAssertDetail(-1, path, op, expected, actual, summary, "MULTIPART_FIELDS");
+    }
 }

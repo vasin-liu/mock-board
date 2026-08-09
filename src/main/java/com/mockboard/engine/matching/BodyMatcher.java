@@ -4,6 +4,7 @@ import com.jayway.jsonpath.JsonPath;
 import com.jayway.jsonpath.JsonPathException;
 import com.jayway.jsonpath.PathNotFoundException;
 import com.mockboard.admin.dto.FailedAssertDetail;
+import com.mockboard.dispatch.RequestBodyReader;
 import com.mockboard.dispatch.RequestBodyReader.BodySnapshot;
 import com.mockboard.domain.MockConfig;
 import tools.jackson.core.JacksonException;
@@ -51,8 +52,7 @@ public final class BodyMatcher {
             case JSON_ASSERT -> jsonAssert(rule, snapshot, objectMapper);
             case CONTAINS -> snapshot.decodedText().contains(rule.value());
             case REGEX -> matchesRegex(snapshot.decodedText(), rule.value(), compiledRegex);
-            // Temporary soft-miss until plan 23-04 implements multipart matching
-            case MULTIPART_FIELDS -> false;
+            case MULTIPART_FIELDS -> multipartFields(rule, snapshot);
         };
     }
 
@@ -77,6 +77,9 @@ public final class BodyMatcher {
         if (rule.type() == BodyMatchType.JSON_ASSERT) {
             return diagnoseJsonAssert(rule, snapshot, objectMapper);
         }
+        if (rule.type() == BodyMatchType.MULTIPART_FIELDS) {
+            return diagnoseMultipartFields(rule, snapshot);
+        }
         try {
             if (matches(rule, snapshot, objectMapper, compiledRegex)) {
                 return List.of();
@@ -97,7 +100,6 @@ public final class BodyMatcher {
             case CONTAINS -> "请求体不包含：" + value;
             case REGEX -> "请求体不匹配正则：" + value;
             case JSON_ASSERT -> "JSON 断言未通过";
-            // Temporary placeholder until plan 23-04 Chinese multipart diagnose
             case MULTIPART_FIELDS -> "multipart 字段规则未命中";
         };
     }
@@ -529,5 +531,177 @@ public final class BodyMatcher {
         }
         Pattern pattern = compiledRegex != null ? compiledRegex : Pattern.compile(regex);
         return pattern.matcher(text).matches();
+    }
+
+    /**
+     * AND-fold multipart field rules (D-09/D-10). Soft-miss when snapshot unavailable,
+     * non-multipart, or overflow — never scan decodedText/raw boundary (D-11).
+     */
+    private static boolean multipartFields(MockConfig.BodyRule rule, BodySnapshot snapshot) {
+        List<MockConfig.MultipartFieldRule> fields = rule.multipartFields();
+        if (fields == null || fields.isEmpty()) {
+            return false;
+        }
+        if (!multipartPartsAvailable(snapshot)) {
+            return false;
+        }
+        for (MockConfig.MultipartFieldRule field : fields) {
+            if (!evalMultipartField(field, snapshot.multipartParts())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean multipartPartsAvailable(BodySnapshot snapshot) {
+        if (snapshot == null || snapshot.multipartOverflow()) {
+            return false;
+        }
+        if (!isMultipartContentType(snapshot.contentType())) {
+            return false;
+        }
+        return snapshot.multipartParts() != null;
+    }
+
+    private static boolean isMultipartContentType(String contentType) {
+        return contentType != null
+                && contentType.toLowerCase(Locale.ROOT).startsWith("multipart/");
+    }
+
+    private static boolean evalMultipartField(
+            MockConfig.MultipartFieldRule field, List<BodySnapshot.MultipartPartView> parts) {
+        if (field == null || field.op() == null || field.name() == null || field.name().isBlank()) {
+            return false;
+        }
+        BodySnapshot.MultipartPartView part = findFirstPart(parts, field.name());
+        return switch (field.op()) {
+            case PRESENT -> part != null;
+            case EQUALS -> part != null
+                    && !part.file()
+                    && field.value() != null
+                    && field.value().equals(part.textValue());
+            case CONTAINS -> part != null
+                    && !part.file()
+                    && field.value() != null
+                    && part.textValue() != null
+                    && part.textValue().contains(field.value());
+            case FILENAME_EQUALS -> part != null
+                    && part.file()
+                    && field.value() != null
+                    && field.value().equals(part.submittedFilename());
+        };
+    }
+
+    private static BodySnapshot.MultipartPartView findFirstPart(
+            List<BodySnapshot.MultipartPartView> parts, String name) {
+        if (parts == null) {
+            return null;
+        }
+        for (BodySnapshot.MultipartPartView part : parts) {
+            if (part != null && name.equals(part.name())) {
+                return part;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Per-failed-field Chinese diagnose for MULTIPART_FIELDS (D-12). Overflow / unavailable
+     * emit a single distinct detail instead of field-missing noise (D-13). Never throws.
+     */
+    private static List<FailedAssertDetail> diagnoseMultipartFields(
+            MockConfig.BodyRule rule, BodySnapshot snapshot) {
+        if (rule == null || rule.type() != BodyMatchType.MULTIPART_FIELDS) {
+            return List.of();
+        }
+        try {
+            if (snapshot != null && snapshot.multipartOverflow()) {
+                return List.of(FailedAssertDetail.multipartFieldFailure(
+                        null, null, null, null, summarizeMultipartOverflow(snapshot.multipartOverflowReason())));
+            }
+            if (snapshot == null || !isMultipartContentType(snapshot.contentType())
+                    || snapshot.multipartParts() == null) {
+                return List.of(FailedAssertDetail.multipartFieldFailure(
+                        null, null, null, null, "请求不是 multipart，无法匹配字段规则"));
+            }
+
+            List<MockConfig.MultipartFieldRule> fields = rule.multipartFields();
+            if (fields == null || fields.isEmpty()) {
+                return List.of(FailedAssertDetail.multipartFieldFailure(
+                        null, null, null, null, summarizeBodyMiss(rule)));
+            }
+
+            List<FailedAssertDetail> failures = new ArrayList<>();
+            for (MockConfig.MultipartFieldRule field : fields) {
+                if (!evalMultipartField(field, snapshot.multipartParts())) {
+                    failures.add(toMultipartDetail(field, snapshot.multipartParts()));
+                }
+            }
+            return List.copyOf(failures);
+        } catch (RuntimeException ex) {
+            return List.of(FailedAssertDetail.multipartFieldFailure(
+                    null, null, null, null, summarizeBodyMiss(rule)));
+        }
+    }
+
+    private static String summarizeMultipartOverflow(String reason) {
+        if (RequestBodyReader.OVERFLOW_PART_COUNT.equals(reason)) {
+            return "超过部件数量上限(32)";
+        }
+        if (RequestBodyReader.OVERFLOW_PART_BYTES.equals(reason)) {
+            return "部件内容超过字节上限";
+        }
+        if (RequestBodyReader.OVERFLOW_TOTAL_BYTES.equals(reason)) {
+            return "请求体超过总字节上限";
+        }
+        if (RequestBodyReader.OVERFLOW_PARSE_FAILURE.equals(reason)) {
+            return "multipart 解析失败";
+        }
+        return "multipart 部件视图不可用";
+    }
+
+    private static FailedAssertDetail toMultipartDetail(
+            MockConfig.MultipartFieldRule field, List<BodySnapshot.MultipartPartView> parts) {
+        String name = field != null && field.name() != null ? field.name() : "";
+        String opName = field != null && field.op() != null ? field.op().name() : "";
+        String expected = field != null ? field.value() : null;
+        BodySnapshot.MultipartPartView part =
+                field != null ? findFirstPart(parts, field.name()) : null;
+
+        if (part == null) {
+            String expectLabel = expected != null ? expected : (MultipartFieldOp.PRESENT.name().equals(opName) ? "存在" : "");
+            String summary = String.format(
+                    Locale.ROOT,
+                    "字段 %s %s 未命中：期望=%s 实际=«缺失»",
+                    name,
+                    opName,
+                    expectLabel != null ? expectLabel : "");
+            return FailedAssertDetail.multipartFieldFailure(name, opName, expected, null, summary);
+        }
+
+        if (field.op() == MultipartFieldOp.EQUALS || field.op() == MultipartFieldOp.CONTAINS) {
+            if (part.file()) {
+                String summary = String.format(
+                        Locale.ROOT, "字段 %s %s 需要文本部件，实际为文件", name, opName);
+                return FailedAssertDetail.multipartFieldFailure(
+                        name, opName, expected, part.submittedFilename(), summary);
+            }
+        }
+        if (field.op() == MultipartFieldOp.FILENAME_EQUALS && !part.file()) {
+            String summary = String.format(
+                    Locale.ROOT, "字段 %s FILENAME_EQUALS 需要文件部件，实际为文本", name);
+            return FailedAssertDetail.multipartFieldFailure(
+                    name, opName, expected, part.textValue(), summary);
+        }
+
+        String actual = part.file() ? part.submittedFilename() : part.textValue();
+        String summary = String.format(
+                Locale.ROOT,
+                "字段 %s %s 未命中：期望=%s 实际=%s",
+                name,
+                opName,
+                expected != null ? expected : "",
+                actual != null ? actual : "«缺失»");
+        return FailedAssertDetail.multipartFieldFailure(name, opName, expected, actual, summary);
     }
 }

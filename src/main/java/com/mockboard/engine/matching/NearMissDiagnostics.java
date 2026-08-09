@@ -125,14 +125,14 @@ public final class NearMissDiagnostics {
     }
 
     /**
-     * Body cost for distance: JSON_ASSERT uses failed-assert count (best OR group size);
-     * other failing body types count as 1 (D-05).
+     * Body cost for distance: JSON_ASSERT / MULTIPART_FIELDS use failed detail count;
+     * other failing body types count as 1 (D-05 / RESEARCH A1).
      */
     private static int bodyCost(MockConfig.BodyRule rule, List<FailedAssertDetail> failedBody) {
         if (rule == null || failedBody == null || failedBody.isEmpty()) {
             return 0;
         }
-        if (rule.type() == BodyMatchType.JSON_ASSERT) {
+        if (rule.type() == BodyMatchType.JSON_ASSERT || rule.type() == BodyMatchType.MULTIPART_FIELDS) {
             return failedBody.size();
         }
         return 1;
