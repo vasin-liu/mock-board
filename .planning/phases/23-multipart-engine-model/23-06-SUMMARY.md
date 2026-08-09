@@ -66,7 +66,7 @@ Each task was committed atomically:
 1. **Task 1: RED — snapshot tests for multipart summary honesty** - `6e8342b` (test)
 2. **Task 2: GREEN — multipart-safe summary in RequestSnapshotCapture** - `c46190b` (feat)
 
-**Plan metadata:** _(pending docs commit)_
+**Plan metadata:** `c3f6cb2` (docs: complete plan)
 
 ## Files Created/Modified
 
