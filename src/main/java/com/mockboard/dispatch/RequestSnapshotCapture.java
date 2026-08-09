@@ -1,27 +1,34 @@
 package com.mockboard.dispatch;
 
 import com.mockboard.dispatch.RequestBodyReader.BodySnapshot;
+import com.mockboard.dispatch.RequestBodyReader.BodySnapshot.MultipartPartView;
 import com.mockboard.engine.matching.MatchRequest;
 import com.mockboard.logging.RequestSnapshotPayload;
+import tools.jackson.databind.ObjectMapper;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
 /**
- * Pure capture/redact/truncate helper for request snapshots (D-02, D-06, D-09, D-10).
+ * Pure capture/redact/truncate helper for request snapshots (D-02, D-06, D-09, D-10, D-17).
  *
  * <p>Input is already-buffered {@link MatchRequest} only — never touches servlet {@code InputStream}.
  * Body field-level redaction is intentionally out of scope (D-10).
+ * Multipart bodies persist a metadata/text summary only — never full file bytes (D-17).
  */
 public final class RequestSnapshotCapture {
 
     /** Fixed write-time redact sentinel (D-09). */
     public static final String REDACT_SENTINEL = "[REDACTED]";
+
+    private static final ObjectMapper JSON = new ObjectMapper();
 
     private static final Set<String> FIXED_REDACT_HEADERS = Set.of(
             "authorization",
@@ -47,7 +54,16 @@ public final class RequestSnapshotCapture {
         String bodyText = null;
         boolean truncated = false;
         BodySnapshot body = matchRequest.bodySnapshot();
-        if (body != null && body.decodedText() != null) {
+        if (body != null && isMultipartSnapshot(body)) {
+            MultipartSummary summary = buildMultipartSummary(body);
+            bodyText = summary.json();
+            truncated = summary.honestyTruncated();
+            byte[] utf8 = bodyText.getBytes(StandardCharsets.UTF_8);
+            if (utf8.length > maxBytes) {
+                bodyText = truncateUtf8(bodyText, maxBytes);
+                truncated = true;
+            }
+        } else if (body != null && body.decodedText() != null) {
             String text = body.decodedText();
             byte[] utf8 = text.getBytes(StandardCharsets.UTF_8);
             if (utf8.length > maxBytes) {
@@ -60,6 +76,63 @@ public final class RequestSnapshotCapture {
 
         return new RequestSnapshotPayload(query, headers, bodyText, true, truncated);
     }
+
+    /** Multipart Parts present or overflow — use summary path (D-17 / RESEARCH A3). */
+    private static boolean isMultipartSnapshot(BodySnapshot body) {
+        if (body.multipartOverflow()) {
+            return true;
+        }
+        List<MultipartPartView> parts = body.multipartParts();
+        return parts != null && !parts.isEmpty();
+    }
+
+    /**
+     * Compact JSON: kind/overflow/parts with name, file flag, filename, optional text —
+     * never embeds file-part payloads even if {@code textValue} is non-null (D-17).
+     */
+    private static MultipartSummary buildMultipartSummary(BodySnapshot body) {
+        List<MultipartPartView> parts =
+                body.multipartParts() != null ? body.multipartParts() : List.of();
+        boolean honesty = body.multipartOverflow();
+        List<Map<String, Object>> partRows = new ArrayList<>(parts.size());
+        for (MultipartPartView part : parts) {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("name", part.name());
+            row.put("file", part.file());
+            if (part.file()) {
+                honesty = true;
+                if (part.submittedFilename() != null) {
+                    row.put("filename", part.submittedFilename());
+                }
+                // Intentionally omit textValue for file parts — never persist binaries (D-17).
+            } else {
+                if (part.submittedFilename() != null) {
+                    row.put("filename", part.submittedFilename());
+                }
+                if (part.textValue() != null) {
+                    row.put("text", part.textValue());
+                }
+                if (part.valueTruncated()) {
+                    honesty = true;
+                    row.put("valueTruncated", true);
+                }
+            }
+            partRows.add(row);
+        }
+
+        Map<String, Object> root = new LinkedHashMap<>();
+        root.put("kind", "multipart");
+        root.put("overflow", body.multipartOverflow());
+        if (body.multipartOverflowReason() != null) {
+            root.put("overflowReason", body.multipartOverflowReason());
+        }
+        root.put("parts", partRows);
+
+        String json = JSON.writeValueAsString(root);
+        return new MultipartSummary(json, honesty);
+    }
+
+    private record MultipartSummary(String json, boolean honestyTruncated) {}
 
     static Map<String, String> redactHeaders(
             Map<String, String> headers, List<String> extraRedactHeaderNames) {
