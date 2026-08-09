@@ -5,10 +5,12 @@ import com.mockboard.engine.matching.JsonSemanticMode;
 import com.mockboard.engine.matching.MultipartFieldOp;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.exc.InvalidFormatException;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * MPART-05 / D-07 / D-08 / D-09 / D-16: MULTIPART_FIELDS wire shape round-trips;
@@ -131,5 +133,22 @@ class BodyRuleMultipartSerdeTest {
 
         assertThat(restored.multipartFields()).isNull();
         assertThat(restored.value()).isEqualTo("$.data.id");
+    }
+
+    @Test
+    void unknownMultipartFieldOpFailsLoud() {
+        String badOp =
+                """
+                {
+                  "type": "MULTIPART_FIELDS",
+                  "multipartFields": [
+                    { "name": "token", "op": "NOT_A_REAL_OP", "value": "abc" }
+                  ]
+                }
+                """;
+
+        assertThatThrownBy(() -> MAPPER.readValue(badOp, MockConfig.BodyRule.class))
+                .isInstanceOf(InvalidFormatException.class)
+                .hasMessageContaining("NOT_A_REAL_OP");
     }
 }

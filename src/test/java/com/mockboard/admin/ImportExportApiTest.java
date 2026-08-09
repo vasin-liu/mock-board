@@ -681,6 +681,65 @@ class ImportExportApiTest {
     }
 
     /**
+     * D-16 / D-18 item 4: unknown multipartFields[].op fails loud on preview (never silent drop).
+     */
+    @Test
+    void rejectUnknownMultipartFieldOp() {
+        Map<String, Object> field = new HashMap<>();
+        field.put("name", "token");
+        field.put("op", "NOT_A_REAL_OP");
+        field.put("value", "abc");
+
+        Map<String, Object> bodyRule = new HashMap<>();
+        bodyRule.put("type", "MULTIPART_FIELDS");
+        bodyRule.put("multipartFields", List.of(field));
+
+        Map<String, Object> branch = new HashMap<>();
+        branch.put("id", "branch-" + UUID.randomUUID());
+        branch.put("name", "OK");
+        branch.put("enabled", true);
+        branch.put("isDefault", true);
+        branch.put("statusCode", 200);
+        branch.put("contentType", "application/json");
+        branch.put("bodyMode", "static");
+        branch.put("body", "{\"x\":1}");
+        branch.put("bodyRule", bodyRule);
+
+        Map<String, Object> config = new HashMap<>();
+        config.put("description", "unknown multipart op");
+        config.put("responses", List.of(branch));
+
+        Map<String, Object> endpoint = new HashMap<>();
+        endpoint.put("id", UUID.randomUUID().toString());
+        endpoint.put("method", "POST");
+        endpoint.put("path", uniquePath("imex-unknown-multipart-op"));
+        endpoint.put("priority", 5);
+        endpoint.put("enabled", true);
+        endpoint.put("config", config);
+
+        Map<String, Object> document = new HashMap<>();
+        document.put("schemaVersion", 1);
+        document.put("exportedAt", "2026-07-23T09:00:00Z");
+        document.put("endpoints", List.of(endpoint));
+
+        ResponseEntity<Map<String, Object>> response =
+                client.post()
+                        .uri(imexBase() + "/preview")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .accept(MediaType.APPLICATION_PROBLEM_JSON)
+                        .body(Map.of("document", document, "strategy", "MERGE"))
+                        .exchange(
+                                (req, res) ->
+                                        ResponseEntity.status(res.getStatusCode())
+                                                .body(res.bodyTo(JSON_MAP)));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        Map<String, Object> problem = response.getBody();
+        assertThat(problem).isNotNull();
+        // Do not assert code=IMEX_VALIDATION — Jackson enum failure may omit it
+    }
+
+    /**
      * D-16 / MPART-05: schemaVersion 1 additive IMEX round-trips MULTIPART_FIELDS + multipartFields.
      */
     @Test
