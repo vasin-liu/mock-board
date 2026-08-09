@@ -114,7 +114,7 @@ Plans:
 
 - [x] 23-03-PLAN.md — Parts-aware BodySnapshot + capped RequestBodyReader
 - [x] 23-05-PLAN.md — Admin validation + attribution summary
-- [ ] 23-07-PLAN.md — IMEX round-trip + fail-loud unknown type/op
+- [x] 23-07-PLAN.md — IMEX round-trip + fail-loud unknown type/op
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
@@ -162,7 +162,7 @@ Plans:
 | 13–16 | v2.1 | 16/16 | Complete | 2026-07-30 |
 | 17–19 | v2.2 | 14/14 | Complete | 2026-08-04 |
 | 20–22 | v2.3 | 18/18 | Complete | 2026-08-06 |
-| 23 | v2.4 | 4/8 | In Progress|  |
+| 23 | v2.4 | 5/8 | In Progress|  |
 | 24 | v2.4 | 0/? | Not started | — |
 | 25 | v2.4 | 0/? | Not started | — |
 

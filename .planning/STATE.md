@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2.4
 milestone_name: Multipart Matching + Log Near-Miss
 status: executing
-last_updated: "2026-08-09T09:21:14.564Z"
+last_updated: "2026-08-09T10:55:31.313Z"
 last_activity: 2026-08-09 -- Phase 23 execution started
 progress:
   total_phases: 3
   completed_phases: 0
   total_plans: 8
-  completed_plans: 4
+  completed_plans: 5
   percent: 0
 ---
 
@@ -25,7 +25,7 @@ See: .planning/PROJECT.md (updated 2026-08-08)
 ## Current Position
 
 Phase: 23 (Multipart Engine + Model) — EXECUTING
-Plan: 6 of 8
+Plan: 7 of 8
 Status: Ready to execute
 Last activity: 2026-08-09 -- Phase 23 execution started
 
@@ -60,6 +60,8 @@ v2.4 scoping decisions:
 - [Phase 23]: Attribution label uses body multipart (not multipart_fields) per D-15
 - [Phase 23]: Reuse ASSERT_VALIDATION for multipart field errors (same admin save aggregation as JSON_ASSERT)
 - [Phase 23]: Attribution label uses body multipart (not multipart_fields) per D-15
+- [Phase 23]: Stay schemaVersion 1 additive; no production IMEX copy-path change required (bodyRule already passthrough)
+- [Phase 23]: Unknown multipart op fails at Jackson deserialization — same path as rejectUnknownBodyMatchType
 
 ### Deferred Items
 
@@ -89,7 +91,7 @@ v2.4 scoping decisions:
 
 ## Session Continuity
 
-Last session: 2026-08-09T08:49:37.016Z
+Last session: 2026-08-09T10:48:39.026Z
 
 ## Performance Metrics
 
@@ -104,3 +106,4 @@ Last session: 2026-08-09T08:49:37.016Z
 | Phase 23 P02 | 44min | 2 tasks | 3 files |
 | Phase 23 P03 | 68min | 2 tasks | 3 files |
 | Phase 23 P05 | 101min | 2 tasks | 4 files |
+| Phase 23 P07 | 75min | 2 tasks | 2 files |
