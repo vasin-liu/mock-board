@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v2.4
 milestone_name: Multipart Matching + Log Near-Miss
-status: executing
-last_updated: "2026-08-11T01:58:39.000Z"
-last_activity: 2026-08-11 -- Phase 24 plan 06 complete (D-10 live multipart honesty)
+status: phase_complete_awaiting_uat
+last_updated: "2026-08-10T18:16:31.000Z"
+last_activity: 2026-08-11 -- Phase 24 verification passed (3/3); ready for Phase 25
 progress:
   total_phases: 3
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 14
   completed_plans: 14
-  percent: 50
+  percent: 67
 ---
 
 # Project State
@@ -20,14 +20,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-08-08)
 
 **Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
-**Current focus:** Phase 24 — Matching Studio + Try-match Multipart
+**Current focus:** Phase 25 — Call-log Near-Miss (Phase 24 verified; optional UAT)
 
 ## Current Position
 
-Phase: 24 (Matching Studio + Try-match Multipart) — EXECUTING (all plans complete; await verify)
-Plan: 24-06 complete (last plan)
-Status: Executing
-Last activity: 2026-08-11 -- Phase 24 plan 06 complete (D-10 live multipart honesty)
+Phase: 25 (Call-log Near-Miss) — ready to plan/discuss
+Plan: Not started
+Status: Phase 24 complete (verification passed 3/3); awaiting optional UAT; ready for next phase
+Last activity: 2026-08-11 -- Phase 24 verification passed (3/3); ready for Phase 25
 
 ## Accumulated Context
 
@@ -45,24 +45,13 @@ v2.4 scoping decisions:
 - [Phase 24 plan 04]: TryMatchService injects multipart-max-parts/part-bytes; PART_COUNT keeps first N views then overflow; string-body hard throw skipped on multipart snapshot path
 - [Phase 24 plan 05]: TryMatchPanel bodyMode Segmented + parts Form.List; LIVE_MULTIPART_SUPPORTED=false until plan 06; clear parts on 原文
 - [Phase 24 plan 06]: TryMatchLiveSender real MultiValueMap multipart; LIVE_MULTIPART_SUPPORTED=true; never string body when parts present
+- [Phase 24 verify]: 3/3 roadmap truths passed — Studio CRUD, Chinese help/summary, try-match evaluate parity (+ live honesty)
 - [Phase 23]: Deferred FILENAME_CONTAINS to Phase 24 (D-09 discretion)
 - [Phase 23]: BodyMatcher MULTIPART_FIELDS temporarily soft-misses until plan 04
 - [Phase 23]: AttributionBuilder unchanged until plan 05 dedicated multipart summary
 - [Phase 23]: Casual multipart on shared Tomcat Context (D-02/A5); Boot multipart max aligned to body ceiling
 - [Phase 23]: multipart-max-parts=32 / multipart-max-part-bytes=65536 yml keys for plan 03 (D-04)
-- [Phase 23]: Casual multipart on shared Tomcat Context (D-02/A5); Boot multipart max aligned to body ceiling
-- [Phase 23]: multipart-max-parts=32 / multipart-max-part-bytes=65536 yml keys for plan 03 (D-04)
-- [Phase 23]: Casual multipart on shared Tomcat Context (D-02/A5); Boot multipart max aligned to body ceiling
-- [Phase 23]: multipart-max-parts=32 / multipart-max-part-bytes=65536 yml keys for plan 03 (D-04)
-- [Phase 23]: Casual multipart on shared Tomcat Context (D-02/A5); Boot multipart max aligned to body ceiling
-- [Phase 23]: multipart-max-parts=32 / multipart-max-part-bytes=65536 yml keys for plan 03 (D-04)
-- [Phase 23]: Casual multipart on shared Tomcat Context (D-02/A5); Boot multipart max aligned to body ceiling
-- [Phase 23]: multipart-max-parts=32 / multipart-max-part-bytes=65536 yml keys for plan 03 (D-04)
-- [Phase 23]: Casual multipart on shared Tomcat Context (D-02/A5); Boot multipart max aligned to body ceiling
-- [Phase 23]: multipart-max-parts=32 / multipart-max-part-bytes=65536 yml keys for plan 03 (D-04)
 - [Phase 23]: BodySnapshot compact 3-arg ctor keeps non-multipart call sites; multipart overflow uses PART_COUNT|PART_BYTES|TOTAL_BYTES|PARSE_FAILURE keys
-- [Phase 23]: Reuse ASSERT_VALIDATION for multipart field errors (same admin save aggregation as JSON_ASSERT)
-- [Phase 23]: Attribution label uses body multipart (not multipart_fields) per D-15
 - [Phase 23]: Reuse ASSERT_VALIDATION for multipart field errors (same admin save aggregation as JSON_ASSERT)
 - [Phase 23]: Attribution label uses body multipart (not multipart_fields) per D-15
 - [Phase 23]: Stay schemaVersion 1 additive; no production IMEX copy-path change required (bodyRule already passthrough)
@@ -78,7 +67,7 @@ v2.4 scoping decisions:
 
 | Category | Item | Status |
 |----------|------|--------|
-| in_milestone | MATCH-F04 multipart field-name | v2.4 Phases 23–24 |
+| in_milestone | MATCH-F04 multipart field-name | v2.4 Phases 23–24 (verified) |
 | in_milestone | MATCH-F08-LOG call-log near-miss | v2.4 Phase 25 |
 | future | MATCH-F04-EXT text/raw/XML body | deferred |
 | future | MATCH-F05 OpenAPI → JSON_ASSERT drafts | deferred |
@@ -94,15 +83,16 @@ v2.4 scoping decisions:
 
 - v2.3 archived to `milestones/v2.3-*` + `milestones/v2.3-phases/`
 - v2.4 roadmap: Phases 23–25 (10/10 requirements mapped)
+- Phase 24 verified 2026-08-10 — MPART-01/06 + TRY-01 complete
 
 ## Next Actions
 
-1. `/gsd-verify-work 24` — Phase 24 all 6 plans have SUMMARYs; verify success criteria
-2. Or `/gsd-complete-milestone` path after Phase 24 verify green → Phase 25
+1. `/gsd-discuss-phase 25` or `/gsd-plan-phase 25` — Call-log Near-Miss
+2. Optional: `/gsd-verify-work 24` — operator UAT for Matching Studio multipart UX
 
 ## Session Continuity
 
-Last session: 2026-08-11T01:58:39.000Z
+Last session: 2026-08-10T18:16:31.000Z
 
 ## Performance Metrics
 
@@ -110,13 +100,9 @@ Last session: 2026-08-11T01:58:39.000Z
 |-------|------|----------|-------|
 | Phase 23 P01 | 28min | 2 tasks | 16 files |
 | Phase 23 P02 | 44min | 2 tasks | 3 files |
-| Phase 23 P02 | 44min | 2 tasks | 3 files |
-| Phase 23 P02 | 44min | 2 tasks | 3 files |
-| Phase 23 P02 | 44min | 2 tasks | 3 files |
-| Phase 23 P02 | 44min | 2 tasks | 3 files |
-| Phase 23 P02 | 44min | 2 tasks | 3 files |
 | Phase 23 P03 | 68min | 2 tasks | 3 files |
 | Phase 23 P05 | 101min | 2 tasks | 4 files |
 | Phase 23 P07 | 75min | 2 tasks | 2 files |
 | Phase 23 P04 | 75min | 2 tasks | 5 files |
 | Phase 23 P08 | 50min | 2 tasks | 2 files |
+| Phase 24 verify | — | 3/3 | Maven + Vitest green |

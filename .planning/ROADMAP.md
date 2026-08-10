@@ -182,8 +182,8 @@ Plans:
 | 17–19 | v2.2 | 14/14 | Complete | 2026-08-04 |
 | 20–22 | v2.3 | 18/18 | Complete | 2026-08-06 |
 | 23 | v2.4 | 8/8 | Complete   | 2026-08-09 |
-| 24 | v2.4 | 6/6 | Complete   | 2026-08-10 |
+| 24 | v2.4 | 6/6 | Complete    | 2026-08-10 |
 | 25 | v2.4 | 0/? | Not started | — |
 
 ---
-*Last updated: 2026-08-10 — Phase 24 planned (6 plans)*
+*Last updated: 2026-08-11 — Phase 24 verified (3/3)*
