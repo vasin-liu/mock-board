@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v2.4
 milestone_name: Multipart Matching + Log Near-Miss
-status: Ready for execution
-last_updated: "2026-08-10T15:53:02.328Z"
-last_activity: 2026-08-10 -- Phase 24 planned (6 plans)
+status: Executing
+last_updated: "2026-08-10T16:40:00.000Z"
+last_activity: 2026-08-10 -- Phase 24 plan 04 complete (TRY-01 evaluate parity)
 progress:
   total_phases: 3
   completed_phases: 1
   total_plans: 14
-  completed_plans: 8
-  percent: 33
+  completed_plans: 9
+  percent: 36
 ---
 
 # Project State
@@ -24,10 +24,10 @@ See: .planning/PROJECT.md (updated 2026-08-08)
 
 ## Current Position
 
-Phase: 24 (Matching Studio + Try-match Multipart) — PLANNED
-Plan: 24-01 … 24-06
-Status: Ready for execution
-Last activity: 2026-08-10 -- Phase 24 planned (6 plans)
+Phase: 24 (Matching Studio + Try-match Multipart) — EXECUTING
+Plan: 24-04 complete; next 24-03/05/06 as waves allow
+Status: Executing
+Last activity: 2026-08-10 -- Phase 24 plan 04 complete (TRY-01 evaluate parity)
 
 ## Accumulated Context
 
@@ -42,6 +42,7 @@ v2.4 scoping decisions:
 - Phase order: engine → Studio/try-match → call-log near-miss (23→24→25)
 - [Phase 24]: Studio bodyTier `multipart` + structured TryMatch `Sample.parts`; FILENAME_CONTAINS still deferred; no NearMissSection extract
 - [Phase 24]: Sample wire key `parts` (not multipartParts); over-cap evaluate → soft-miss overflow flags (A2); live multipart preferred in wave 4 with honesty fallback
+- [Phase 24 plan 04]: TryMatchService injects multipart-max-parts/part-bytes; PART_COUNT keeps first N views then overflow; string-body hard throw skipped on multipart snapshot path
 - [Phase 23]: Deferred FILENAME_CONTAINS to Phase 24 (D-09 discretion)
 - [Phase 23]: BodyMatcher MULTIPART_FIELDS temporarily soft-misses until plan 04
 - [Phase 23]: AttributionBuilder unchanged until plan 05 dedicated multipart summary
