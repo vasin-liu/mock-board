@@ -3,6 +3,7 @@ package com.mockboard.admin;
 import com.mockboard.admin.dto.NearMissCandidate;
 import com.mockboard.admin.dto.TryMatchRequest;
 import com.mockboard.admin.dto.TryMatchResponse;
+import com.mockboard.dispatch.RequestBodyReader;
 import com.mockboard.dispatch.RequestBodyReader.BodySnapshot;
 import com.mockboard.domain.MockConfig;
 import com.mockboard.engine.matching.FallbackConfig;
@@ -23,6 +24,7 @@ import org.springframework.stereotype.Service;
 import tools.jackson.databind.ObjectMapper;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -43,16 +45,22 @@ public class TryMatchService {
     private final RouteRegistry routeRegistry;
     private final ObjectMapper objectMapper;
     private final int maxBytes;
+    private final int maxParts;
+    private final int maxPartBytes;
     private final int nearMissLimit;
 
     public TryMatchService(
             RouteRegistry routeRegistry,
             ObjectMapper objectMapper,
             @Value("${mock.matching.request-body-max-bytes:1048576}") int maxBytes,
+            @Value("${mock.matching.multipart-max-parts:32}") int maxParts,
+            @Value("${mock.matching.multipart-max-part-bytes:65536}") int maxPartBytes,
             @Value("${mock.try-match.near-miss-limit:5}") int nearMissLimit) {
         this.routeRegistry = routeRegistry;
         this.objectMapper = objectMapper;
         this.maxBytes = maxBytes;
+        this.maxParts = maxParts;
+        this.maxPartBytes = maxPartBytes;
         this.nearMissLimit = nearMissLimit;
     }
 
@@ -67,12 +75,15 @@ public class TryMatchService {
             throw new IllegalArgumentException("试匹配样本缺少 method 或 path");
         }
 
-        String body = sample.body();
-        if (body != null) {
-            int bodyBytes = body.getBytes(StandardCharsets.UTF_8).length;
-            if (bodyBytes > maxBytes) {
-                throw new IllegalArgumentException(
-                        "试匹配请求体超过大小限制（最大 " + maxBytes + " 字节）");
+        // String-body hard cap only when not on multipart parts / multipart-CT path (D-07 soft-miss).
+        if (!usesMultipartSnapshotPath(sample)) {
+            String body = sample.body();
+            if (body != null) {
+                int bodyBytes = body.getBytes(StandardCharsets.UTF_8).length;
+                if (bodyBytes > maxBytes) {
+                    throw new IllegalArgumentException(
+                            "试匹配请求体超过大小限制（最大 " + maxBytes + " 字节）");
+                }
             }
         }
 
@@ -226,12 +237,12 @@ public class TryMatchService {
         return new ScopedTable("live", routeRegistry.current(), null, null);
     }
 
-    private static MatchRequest buildMatchRequest(
+    private MatchRequest buildMatchRequest(
             String method, String normalizedPath, TryMatchRequest.Sample sample) {
         Map<String, List<String>> query =
                 sample.query() != null ? Map.copyOf(sample.query()) : Map.of();
         Map<String, String> headers = lowercaseHeaders(sample.headers());
-        BodySnapshot bodySnapshot = toBodySnapshot(sample.body(), headers);
+        BodySnapshot bodySnapshot = toBodySnapshot(sample, headers);
         return new MatchRequest(method, normalizedPath, query, headers, bodySnapshot);
     }
 
@@ -249,13 +260,116 @@ public class TryMatchService {
         return Map.copyOf(lower);
     }
 
-    private static BodySnapshot toBodySnapshot(String body, Map<String, String> headers) {
+    /**
+     * Parts-aware snapshot builder (D-06/D-07). Never MIME-parses {@code sample.body()}.
+     * Non-empty named parts → 6-arg multipart snapshot; multipart CT with empty parts → empty
+     * views; else legacy string 3-arg path.
+     */
+    private BodySnapshot toBodySnapshot(
+            TryMatchRequest.Sample sample, Map<String, String> headers) {
+        String contentType = headers.get("content-type");
+        List<TryMatchRequest.SamplePart> namedParts = namedParts(sample.parts());
+
+        if (!namedParts.isEmpty()) {
+            // Ignore string body for matching — structured parts only (D-06).
+            return partsToSnapshot(namedParts, contentType);
+        }
+
+        if (isMultipartContentType(contentType)) {
+            return new BodySnapshot(null, null, contentType, List.of(), false, null);
+        }
+
+        String body = sample.body();
         if (body == null) {
             return null;
         }
         byte[] raw = body.getBytes(StandardCharsets.UTF_8);
-        String contentType = headers.get("content-type");
         return new BodySnapshot(raw, body, contentType);
+    }
+
+    private BodySnapshot partsToSnapshot(
+            List<TryMatchRequest.SamplePart> parts, String contentType) {
+        if (parts.size() > maxParts) {
+            List<BodySnapshot.MultipartPartView> kept = new ArrayList<>(maxParts);
+            for (int i = 0; i < maxParts; i++) {
+                kept.add(toPartView(parts.get(i)));
+            }
+            return new BodySnapshot(
+                    null,
+                    null,
+                    contentType,
+                    List.copyOf(kept),
+                    true,
+                    RequestBodyReader.OVERFLOW_PART_COUNT);
+        }
+
+        List<BodySnapshot.MultipartPartView> views = new ArrayList<>(parts.size());
+        long totalTextBytes = 0;
+        for (TryMatchRequest.SamplePart part : parts) {
+            String text = part.textValue();
+            int textBytes =
+                    text != null ? text.getBytes(StandardCharsets.UTF_8).length : 0;
+            if (textBytes > maxPartBytes) {
+                return new BodySnapshot(
+                        null,
+                        null,
+                        contentType,
+                        List.copyOf(views),
+                        true,
+                        RequestBodyReader.OVERFLOW_PART_BYTES);
+            }
+            totalTextBytes += textBytes;
+            if (totalTextBytes > maxBytes) {
+                return new BodySnapshot(
+                        null,
+                        null,
+                        contentType,
+                        List.copyOf(views),
+                        true,
+                        RequestBodyReader.OVERFLOW_TOTAL_BYTES);
+            }
+            views.add(toPartView(part));
+        }
+        return new BodySnapshot(null, null, contentType, List.copyOf(views), false, null);
+    }
+
+    private static BodySnapshot.MultipartPartView toPartView(TryMatchRequest.SamplePart part) {
+        return new BodySnapshot.MultipartPartView(
+                part.name(),
+                part.file(),
+                part.submittedFilename(),
+                part.textValue(),
+                false);
+    }
+
+    private static boolean usesMultipartSnapshotPath(TryMatchRequest.Sample sample) {
+        if (sample == null) {
+            return false;
+        }
+        if (!namedParts(sample.parts()).isEmpty()) {
+            return true;
+        }
+        Map<String, String> headers = lowercaseHeaders(sample.headers());
+        return isMultipartContentType(headers.get("content-type"));
+    }
+
+    private static List<TryMatchRequest.SamplePart> namedParts(
+            List<TryMatchRequest.SamplePart> parts) {
+        if (parts == null || parts.isEmpty()) {
+            return List.of();
+        }
+        List<TryMatchRequest.SamplePart> named = new ArrayList<>();
+        for (TryMatchRequest.SamplePart part : parts) {
+            if (part != null && part.name() != null && !part.name().isBlank()) {
+                named.add(part);
+            }
+        }
+        return named;
+    }
+
+    private static boolean isMultipartContentType(String contentType) {
+        return contentType != null
+                && contentType.toLowerCase(Locale.ROOT).startsWith("multipart/");
     }
 
     private static String resolveBranchName(MockConfig config, String branchId) {

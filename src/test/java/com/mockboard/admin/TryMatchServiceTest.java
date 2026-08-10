@@ -1,11 +1,18 @@
 package com.mockboard.admin;
 
+import com.mockboard.admin.dto.FailedAssertDetail;
 import com.mockboard.admin.dto.TryMatchRequest;
 import com.mockboard.admin.dto.TryMatchResponse;
+import com.mockboard.dispatch.RequestBodyReader;
+import com.mockboard.dispatch.RequestBodyReader.BodySnapshot;
 import com.mockboard.domain.MockConfig;
+import com.mockboard.engine.matching.BodyMatchType;
+import com.mockboard.engine.matching.BodyMatcher;
 import com.mockboard.engine.matching.FallbackConfig;
 import com.mockboard.engine.matching.HeaderMatchType;
 import com.mockboard.engine.matching.IndexedEndpoint;
+import com.mockboard.engine.matching.JsonAssertOp;
+import com.mockboard.engine.matching.MultipartFieldOp;
 import com.mockboard.engine.matching.QueryMatchType;
 import com.mockboard.engine.routing.EndpointIndexer;
 import com.mockboard.engine.routing.RouteRegistry;
@@ -28,15 +35,18 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
 /**
- * Match-only try-match orchestration (D-01..D-07, TRY-05).
- * Constructed with indexer + registry + ObjectMapper + maxBytes only —
+ * Match-only try-match orchestration (D-01..D-07, TRY-05, TRY-01 multipart).
+ * Constructed with indexer + registry + ObjectMapper + body/part caps —
  * no DelayScheduler / RequestLogWriter / render beans.
  */
 @ExtendWith(MockitoExtension.class)
 class TryMatchServiceTest {
 
     private static final int MAX_BYTES = 64;
+    private static final int MAX_PARTS = 32;
+    private static final int MAX_PART_BYTES = 65536;
     private static final int NEAR_MISS_LIMIT_K = 5;
+    private static final String MULTIPART_CT = "multipart/form-data; boundary=----test";
 
     @Mock
     private RouteRegistry routeRegistry;
@@ -46,7 +56,8 @@ class TryMatchServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new TryMatchService(routeRegistry, objectMapper, MAX_BYTES, NEAR_MISS_LIMIT_K);
+        service = new TryMatchService(
+                routeRegistry, objectMapper, MAX_BYTES, MAX_PARTS, MAX_PART_BYTES, NEAR_MISS_LIMIT_K);
     }
 
     @Test
@@ -404,7 +415,155 @@ class TryMatchServiceTest {
             }
         }
         assertThat(TryMatchService.class.getDeclaredConstructors())
-                .anySatisfy(ctor -> assertThat(ctor.getParameterCount()).isEqualTo(4));
+                .anySatisfy(ctor -> assertThat(ctor.getParameterCount()).isEqualTo(6));
+    }
+
+    // --- Phase 24 Plan 04 — multipart Sample.parts → BodySnapshot parity (TRY-01) ---
+
+    @Test
+    void evaluate_multipartPartsSample_hitsSameBranchAsBodyMatcherFixture() {
+        MockConfig.BodyRule rule = multipartRule(
+                field("token", MultipartFieldOp.EQUALS, "abc"),
+                field("file", MultipartFieldOp.PRESENT, null));
+        BodySnapshot fixture = multipartSnapshot(
+                textPart("token", "abc"), filePart("file", "a.pdf"));
+        assertThat(BodyMatcher.matches(rule, fixture, objectMapper)).isTrue();
+
+        MockConfig.ResponseBranch mp = bodyBranch("mp", "表单命中", false, rule);
+        MockConfig.ResponseBranch def = branch("default", "默认", true, true, 200);
+        MockConfig config = new MockConfig("mp-hit", List.of(mp, def), null, null, null, null, null);
+
+        TryMatchRequest.Sample sample = sampleWithParts(
+                "POST",
+                "/upload",
+                Map.of("content-type", MULTIPART_CT),
+                null,
+                List.of(
+                        new TryMatchRequest.SamplePart("token", false, null, "abc"),
+                        new TryMatchRequest.SamplePart("file", true, "a.pdf", null)));
+
+        TryMatchResponse response = service.evaluate(new TryMatchRequest(
+                sample, "draft", new TryMatchRequest.Draft("POST", "/upload", 5, config), null));
+
+        assertThat(response.matched()).isTrue();
+        assertThat(response.branchId()).isEqualTo("mp");
+        assertThat(response.defaultBranch()).isFalse();
+    }
+
+    @Test
+    void evaluate_multipartPartsMismatch_nearMissIncludesChineseFieldDetail() {
+        MockConfig.BodyRule rule = multipartRule(
+                field("token", MultipartFieldOp.EQUALS, "abc"),
+                field("file", MultipartFieldOp.PRESENT, null));
+        BodySnapshot mismatchFixture = multipartSnapshot(
+                textPart("token", "xyz"), filePart("file", "a.pdf"));
+        assertThat(BodyMatcher.matches(rule, mismatchFixture, objectMapper)).isFalse();
+        List<FailedAssertDetail> fixtureDiagnose =
+                BodyMatcher.diagnose(rule, mismatchFixture, objectMapper);
+        assertThat(fixtureDiagnose).isNotEmpty();
+        assertThat(fixtureDiagnose.getFirst().summary()).matches(".*[\\u4e00-\\u9fff].*");
+
+        MockConfig.ResponseBranch mp = bodyBranch("mp", "表单", false, rule);
+        MockConfig.ResponseBranch def = branch("default", "默认", true, true, 200);
+        MockConfig config = new MockConfig("mp-miss", List.of(mp, def), null, null, null, null, null);
+
+        TryMatchRequest.Sample sample = sampleWithParts(
+                "POST",
+                "/upload",
+                Map.of("content-type", MULTIPART_CT),
+                null,
+                List.of(
+                        new TryMatchRequest.SamplePart("token", false, null, "xyz"),
+                        new TryMatchRequest.SamplePart("file", true, "a.pdf", null)));
+
+        TryMatchResponse response = service.evaluate(new TryMatchRequest(
+                sample, "draft", new TryMatchRequest.Draft("POST", "/upload", 5, config), null));
+
+        assertThat(response.matched()).isTrue();
+        assertThat(response.branchId()).isEqualTo("default");
+        assertThat(response.nearMisses()).isNotEmpty();
+        assertThat(response.nearMisses().getFirst().branchId()).isEqualTo("mp");
+        assertThat(response.nearMisses().getFirst().failedBody()).isNotEmpty();
+        assertThat(response.nearMisses().getFirst().failedBody().getFirst().type())
+                .isEqualTo("MULTIPART_FIELDS");
+        assertThat(response.nearMisses().getFirst().failedBody().getFirst().summary())
+                .matches(".*[\\u4e00-\\u9fff].*")
+                .contains("token");
+    }
+
+    @Test
+    void evaluate_overCapParts_softMissesWithoutException() {
+        // maxParts=1 → second part triggers PART_COUNT overflow soft-miss (A2 / D-07).
+        TryMatchService capped = new TryMatchService(
+                routeRegistry, objectMapper, MAX_BYTES, 1, MAX_PART_BYTES, NEAR_MISS_LIMIT_K);
+
+        MockConfig.BodyRule rule = multipartRule(
+                field("token", MultipartFieldOp.EQUALS, "abc"),
+                field("file", MultipartFieldOp.PRESENT, null));
+        BodySnapshot overflowFixture = new BodySnapshot(
+                null,
+                null,
+                MULTIPART_CT,
+                List.of(textPart("token", "abc")),
+                true,
+                RequestBodyReader.OVERFLOW_PART_COUNT);
+        assertThat(BodyMatcher.matches(rule, overflowFixture, objectMapper)).isFalse();
+        assertThat(BodyMatcher.diagnose(rule, overflowFixture, objectMapper).getFirst().summary())
+                .contains("超过部件数量上限");
+
+        MockConfig.ResponseBranch mp = bodyBranch("mp", "表单", false, rule);
+        MockConfig.ResponseBranch def = branch("default", "默认", true, true, 200);
+        MockConfig config = new MockConfig("mp-cap", List.of(mp, def), null, null, null, null, null);
+
+        TryMatchRequest.Sample sample = sampleWithParts(
+                "POST",
+                "/upload",
+                Map.of("content-type", MULTIPART_CT),
+                null,
+                List.of(
+                        new TryMatchRequest.SamplePart("token", false, null, "abc"),
+                        new TryMatchRequest.SamplePart("file", true, "a.pdf", null)));
+
+        TryMatchResponse response = capped.evaluate(new TryMatchRequest(
+                sample, "draft", new TryMatchRequest.Draft("POST", "/upload", 5, config), null));
+
+        assertThat(response.matched()).isTrue();
+        assertThat(response.branchId()).isEqualTo("default");
+        assertThat(response.nearMisses()).isNotEmpty();
+        assertThat(response.nearMisses().getFirst().failedBody()).isNotEmpty();
+        assertThat(response.nearMisses().getFirst().failedBody().getFirst().summary())
+                .contains("超过部件数量上限");
+    }
+
+    @Test
+    void evaluate_stringJsonBodyWithoutParts_stillHitsJsonAssert() {
+        MockConfig.BodyRule jsonRule = new MockConfig.BodyRule(
+                BodyMatchType.JSON_ASSERT,
+                null,
+                null,
+                List.of(new MockConfig.BodyAssert("$.x", JsonAssertOp.EQ, "1")),
+                null,
+                null);
+        MockConfig.ResponseBranch hit = bodyBranch("json", "JSON命中", false, jsonRule);
+        MockConfig.ResponseBranch def = branch("default", "默认", true, true, 200);
+        MockConfig config = new MockConfig("json-reg", List.of(hit, def), null, null, null, null, null);
+
+        TryMatchRequest request = new TryMatchRequest(
+                sample(
+                        "POST",
+                        "/api/json",
+                        null,
+                        Map.of("content-type", "application/json"),
+                        "{\"x\":1}"),
+                "draft",
+                new TryMatchRequest.Draft("POST", "/api/json", 5, config),
+                null);
+
+        TryMatchResponse response = service.evaluate(request);
+
+        assertThat(response.matched()).isTrue();
+        assertThat(response.branchId()).isEqualTo("json");
+        assertThat(response.defaultBranch()).isFalse();
     }
 
     private static TryMatchRequest.Sample sample(
@@ -414,6 +573,15 @@ class TryMatchServiceTest {
             Map<String, String> headers,
             String body) {
         return new TryMatchRequest.Sample(method, path, query, headers, body, null);
+    }
+
+    private static TryMatchRequest.Sample sampleWithParts(
+            String method,
+            String path,
+            Map<String, String> headers,
+            String body,
+            List<TryMatchRequest.SamplePart> parts) {
+        return new TryMatchRequest.Sample(method, path, null, headers, body, parts);
     }
 
     private static MockConfig.ResponseBranch branch(
@@ -458,5 +626,48 @@ class TryMatchServiceTest {
                 null,
                 null,
                 null);
+    }
+
+    private static MockConfig.ResponseBranch bodyBranch(
+            String id, String name, boolean isDefault, MockConfig.BodyRule bodyRule) {
+        return new MockConfig.ResponseBranch(
+                id,
+                name,
+                true,
+                null,
+                isDefault,
+                List.of(),
+                List.of(),
+                bodyRule,
+                200,
+                null,
+                null,
+                null,
+                "body-" + id,
+                null,
+                null,
+                null,
+                null);
+    }
+
+    private static MockConfig.BodyRule multipartRule(MockConfig.MultipartFieldRule... fields) {
+        return new MockConfig.BodyRule(
+                BodyMatchType.MULTIPART_FIELDS, null, null, null, null, List.of(fields));
+    }
+
+    private static MockConfig.MultipartFieldRule field(String name, MultipartFieldOp op, String value) {
+        return new MockConfig.MultipartFieldRule(name, op, value);
+    }
+
+    private static BodySnapshot.MultipartPartView textPart(String name, String value) {
+        return new BodySnapshot.MultipartPartView(name, false, null, value, false);
+    }
+
+    private static BodySnapshot.MultipartPartView filePart(String name, String filename) {
+        return new BodySnapshot.MultipartPartView(name, true, filename, null, false);
+    }
+
+    private static BodySnapshot multipartSnapshot(BodySnapshot.MultipartPartView... parts) {
+        return new BodySnapshot(null, null, MULTIPART_CT, List.of(parts), false, null);
     }
 }
