@@ -71,6 +71,8 @@ describe('matchingHelp enum sync (HELP-02 / D-12)', () => {
     expect(bodyText).toMatch(/组内且、组间或/)
     expect(bodyText).toMatch(/Query \/ Header 条件仍为「且」/)
     expect(bodyText).not.toMatch(/多条断言为「且」/)
+    // Phase 24 D-04 invert stub: stale “unsupported” copy must go (plan 02 rewrite).
+    expect(JSON.stringify(getBodyTabHelp())).not.toMatch(/不支持 Body 匹配/)
   })
 
   it('formatTooltipTitle joins definition + checkmarks', () => {

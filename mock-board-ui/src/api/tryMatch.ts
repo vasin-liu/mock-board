@@ -3,12 +3,22 @@ import type { EndpointConfig } from './endpoints'
 
 export type TryMatchScope = 'draft' | 'endpoint' | 'live'
 
+/** Structured multipart sample part — wire key `parts` (D-06); mirrors MultipartPartView. */
+export type TryMatchSamplePart = {
+  name: string
+  file: boolean
+  submittedFilename?: string | null
+  textValue?: string | null
+}
+
 export type TryMatchSample = {
   method: string
   path: string
   query?: Record<string, string[]>
   headers?: Record<string, string>
   body?: string | null
+  /** Additive multipart parts; omit for non-multipart samples (D-06). */
+  parts?: TryMatchSamplePart[]
 }
 
 export type TryMatchDraft = {

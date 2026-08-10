@@ -156,6 +156,7 @@ class TryMatchLiveSenderTest {
     }
 
     private static TryMatchRequest.Sample sample() {
-        return new TryMatchRequest.Sample("GET", "/api/pay", Map.of("tier", List.of("vip")), Map.of(), null);
+        return new TryMatchRequest.Sample(
+                "GET", "/api/pay", Map.of("tier", List.of("vip")), Map.of(), null, null);
     }
 }

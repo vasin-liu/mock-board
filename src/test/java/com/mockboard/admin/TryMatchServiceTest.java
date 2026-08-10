@@ -413,7 +413,7 @@ class TryMatchServiceTest {
             Map<String, List<String>> query,
             Map<String, String> headers,
             String body) {
-        return new TryMatchRequest.Sample(method, path, query, headers, body);
+        return new TryMatchRequest.Sample(method, path, query, headers, body, null);
     }
 
     private static MockConfig.ResponseBranch branch(

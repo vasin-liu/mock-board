@@ -110,7 +110,8 @@ class TryMatchApiTest {
                                 path,
                                 null,
                                 Map.of("content-type", "application/json"),
-                                "{\"x\":1}"),
+                                "{\"x\":1}",
+                                null),
                         "draft",
                         new TryMatchRequest.Draft("POST", path, 5, config),
                         null);
@@ -161,7 +162,7 @@ class TryMatchApiTest {
         try {
             TryMatchRequest request =
                     new TryMatchRequest(
-                            new TryMatchRequest.Sample("GET", path, null, null, null),
+                            new TryMatchRequest.Sample("GET", path, null, null, null, null),
                             "endpoint",
                             null,
                             endpointId);
@@ -205,7 +206,7 @@ class TryMatchApiTest {
 
         TryMatchRequest request =
                 new TryMatchRequest(
-                        new TryMatchRequest.Sample("POST", path, null, null, "{}"),
+                        new TryMatchRequest.Sample("POST", path, null, null, "{}", null),
                         "draft",
                         new TryMatchRequest.Draft("POST", path, 5, config),
                         null);
@@ -276,6 +277,7 @@ class TryMatchApiTest {
                                     "GET",
                                     path,
                                     Map.of("tier", List.of("vip")),
+                                    null,
                                     null,
                                     null),
                             "endpoint",
@@ -423,6 +425,7 @@ class TryMatchApiTest {
                                 "GET",
                                 path,
                                 Map.of("status", List.of("guest")),
+                                null,
                                 null,
                                 null),
                         "draft",
@@ -663,7 +666,7 @@ class TryMatchApiTest {
 
         TryMatchRequest request =
                 new TryMatchRequest(
-                        new TryMatchRequest.Sample("POST", path, null, null, "{}"),
+                        new TryMatchRequest.Sample("POST", path, null, null, "{}", null),
                         "draft",
                         new TryMatchRequest.Draft("POST", path, 5, config),
                         null);
@@ -735,7 +738,7 @@ class TryMatchApiTest {
             TryMatchRequest evaluateRequest =
                     new TryMatchRequest(
                             new TryMatchRequest.Sample(
-                                    "GET", path, Map.of("tier", List.of("vip")), null, null),
+                                    "GET", path, Map.of("tier", List.of("vip")), null, null, null),
                             "endpoint",
                             null,
                             endpointId);

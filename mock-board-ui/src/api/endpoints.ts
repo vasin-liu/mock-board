@@ -9,6 +9,10 @@ export type BodyMatchType =
   | 'JSON_ASSERT'
   | 'CONTAINS'
   | 'REGEX'
+  | 'MULTIPART_FIELDS'
+
+/** Mirrors engine MultipartFieldOp — no FILENAME_CONTAINS (D-01, D-11). */
+export type MultipartFieldOp = 'PRESENT' | 'EQUALS' | 'CONTAINS' | 'FILENAME_EQUALS'
 
 export type JsonAssertOp =
   | 'EXISTS'
@@ -22,6 +26,12 @@ export type JsonAssertOp =
 export type BodyAssert = {
   path: string
   op: JsonAssertOp
+  value?: string
+}
+
+export type MultipartFieldRule = {
+  name: string
+  op: MultipartFieldOp
   value?: string
 }
 
@@ -43,6 +53,7 @@ export type BodyRule = {
   semanticMode?: 'EQUAL' | 'SUBSET' | null
   asserts?: BodyAssert[]
   assertGroups?: BodyAssert[][]
+  multipartFields?: MultipartFieldRule[]
 }
 
 export type ResponseHeader = {
