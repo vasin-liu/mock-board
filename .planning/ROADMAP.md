@@ -136,7 +136,26 @@ Plans:
   2. UI shows Chinese summary/help for multipart field ops consistent with engine semantics
   3. Try-match evaluate with a multipart sample reports the same hit/miss outcome as an equivalent live mock request
 
-**Plans**: TBD
+**Plans**: 6 plans
+Plans:
+**Wave 1**
+
+- [ ] 24-01-PLAN.md — FE/BE types + Sample.parts DTO + help invert stubs
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
+- [ ] 24-02-PLAN.md — MULTIPART_FIELD_OP_HELP + body-tab rewrite
+- [ ] 24-03-PLAN.md — Studio multipart tier + summaries + mappers *(depends 01, 02)*
+- [ ] 24-04-PLAN.md — TryMatchService parts-aware BodySnapshot + parity *(depends 01)*
+
+**Wave 3** *(blocked on Wave 2 evaluate path)*
+
+- [ ] 24-05-PLAN.md — TryMatchPanel multipart parts builder UI
+
+**Wave 4** *(blocked on Wave 3)*
+
+- [ ] 24-06-PLAN.md — Live send real multipart or honest reject
+
 **UI hint**: yes
 
 ### Phase 25: Call-log Near-Miss
@@ -163,8 +182,8 @@ Plans:
 | 17–19 | v2.2 | 14/14 | Complete | 2026-08-04 |
 | 20–22 | v2.3 | 18/18 | Complete | 2026-08-06 |
 | 23 | v2.4 | 8/8 | Complete   | 2026-08-09 |
-| 24 | v2.4 | 0/? | Not started | — |
+| 24 | v2.4 | 0/6 | Planned | — |
 | 25 | v2.4 | 0/? | Not started | — |
 
 ---
-*Last updated: 2026-08-09 — v2.4 roadmap drafted (Phases 23–25)*
+*Last updated: 2026-08-10 — Phase 24 planned (6 plans)*

@@ -2,13 +2,13 @@
 gsd_state_version: 1.0
 milestone: v2.4
 milestone_name: Multipart Matching + Log Near-Miss
-status: planning
-last_updated: "2026-08-10T14:33:00.000Z"
-last_activity: 2026-08-10 -- Phase 24 context gathered
+status: Ready for execution
+last_updated: "2026-08-10T15:53:02.328Z"
+last_activity: 2026-08-10 -- Phase 24 planned (6 plans)
 progress:
   total_phases: 3
   completed_phases: 1
-  total_plans: 8
+  total_plans: 14
   completed_plans: 8
   percent: 33
 ---
@@ -24,10 +24,10 @@ See: .planning/PROJECT.md (updated 2026-08-08)
 
 ## Current Position
 
-Phase: 24 (Matching Studio + Try-match Multipart) — CONTEXT GATHERED
-Plan: TBD
-Status: Ready for planning
-Last activity: 2026-08-10 -- Phase 24 context gathered
+Phase: 24 (Matching Studio + Try-match Multipart) — PLANNED
+Plan: 24-01 … 24-06
+Status: Ready for execution
+Last activity: 2026-08-10 -- Phase 24 planned (6 plans)
 
 ## Accumulated Context
 
@@ -41,6 +41,7 @@ v2.4 scoping decisions:
 - MATCH-F08-LOG = isomorphic panel near-miss via recompute (not persist on request_log)
 - Phase order: engine → Studio/try-match → call-log near-miss (23→24→25)
 - [Phase 24]: Studio bodyTier `multipart` + structured TryMatch `Sample.parts`; FILENAME_CONTAINS still deferred; no NearMissSection extract
+- [Phase 24]: Sample wire key `parts` (not multipartParts); over-cap evaluate → soft-miss overflow flags (A2); live multipart preferred in wave 4 with honesty fallback
 - [Phase 23]: Deferred FILENAME_CONTAINS to Phase 24 (D-09 discretion)
 - [Phase 23]: BodyMatcher MULTIPART_FIELDS temporarily soft-misses until plan 04
 - [Phase 23]: AttributionBuilder unchanged until plan 05 dedicated multipart summary
@@ -93,12 +94,12 @@ v2.4 scoping decisions:
 
 ## Next Actions
 
-1. `/gsd-discuss-phase 23` — gather context for Multipart Engine + Model
-2. Or `/gsd-plan-phase 23` — skip discussion, plan directly
+1. `/gsd-execute-phase 24` — run Wave 1 (`24-01`) then Wave 2 parallel where allowed
+2. Or `/gsd-execute-plan 24-01` — start types + Sample.parts foundation
 
 ## Session Continuity
 
-Last session: 2026-08-10T14:31:27.896Z
+Last session: 2026-08-10T15:30:00.000Z
 
 ## Performance Metrics
 
