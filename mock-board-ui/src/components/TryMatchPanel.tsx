@@ -9,7 +9,9 @@ import {
   Input,
   List,
   Modal,
+  Segmented,
   Space,
+  Switch,
   Tag,
   Tooltip,
   Typography,
@@ -30,7 +32,18 @@ import {
   type TryMatchDraft,
   type TryMatchLiveResponse,
   type TryMatchResponse,
+  type TryMatchSample,
+  type TryMatchSamplePart,
 } from '../api/tryMatch'
+
+/** Plan 06 flips when TryMatchLiveSender supports real multipart (D-10 interim). */
+const LIVE_MULTIPART_SUPPORTED = false
+
+const MULTIPART_LIVE_DISABLE_REASON =
+  'Multipart 样本暂不支持真发；请先运行试匹配，或改用原文 Body'
+
+const MULTIPART_PARTS_REQUIRED_WARN =
+  '请至少添加一个有效部件名后再运行试匹配'
 
 const LOG_SEED_INCOMPLETE_DESCRIPTION =
   '调用日志仅保存方法与路径，未包含 Query / Header / Body。\n完整分支规则请手动粘贴后运行试匹配。'
@@ -45,12 +58,23 @@ const DETAIL_FETCH_ERROR_MESSAGE = '无法加载调用日志详情，请稍后�
 
 type KvRow = { name?: string; value?: string }
 
+type TryMatchBodyMode = 'raw' | 'multipart'
+
+type PartRow = {
+  name?: string
+  file?: boolean
+  textValue?: string
+  submittedFilename?: string
+}
+
 type SampleFormValues = {
   method?: string
   path?: string
   query?: KvRow[]
   headers?: KvRow[]
   body?: string
+  bodyMode?: TryMatchBodyMode
+  parts?: PartRow[]
 }
 
 export type TryMatchPanelProps = {
@@ -87,6 +111,47 @@ function rowsToHeaders(rows: KvRow[] | undefined): Record<string, string> | unde
     out[name] = row.value ?? ''
   }
   return Object.keys(out).length > 0 ? out : undefined
+}
+
+/** Upsert Content-Type to multipart/form-data (no boundary required) — D-08. */
+function upsertContentTypeMultipart(rows: KvRow[] | undefined): KvRow[] {
+  const next = [...(rows ?? [])]
+  const idx = next.findIndex((r) => r.name?.trim().toLowerCase() === 'content-type')
+  if (idx >= 0) {
+    next[idx] = { ...next[idx], name: next[idx].name?.trim() || 'Content-Type', value: 'multipart/form-data' }
+  } else {
+    next.push({ name: 'Content-Type', value: 'multipart/form-data' })
+  }
+  return next
+}
+
+function namedPartsFromRows(rows: PartRow[] | undefined): TryMatchSamplePart[] {
+  if (!rows?.length) return []
+  const out: TryMatchSamplePart[] = []
+  for (const row of rows) {
+    const name = row.name?.trim()
+    if (!name) continue
+    const file = Boolean(row.file)
+    if (file) {
+      const submittedFilename = row.submittedFilename?.trim()
+      out.push({
+        name,
+        file: true,
+        ...(submittedFilename ? { submittedFilename } : {}),
+      })
+    } else {
+      out.push({
+        name,
+        file: false,
+        textValue: row.textValue ?? '',
+      })
+    }
+  }
+  return out
+}
+
+function hasNamedParts(rows: PartRow[] | undefined): boolean {
+  return namedPartsFromRows(rows).length > 0
 }
 
 function queryMapToRows(query: Record<string, string[]> | null | undefined): KvRow[] {
@@ -170,9 +235,12 @@ function formatLiveError(err: unknown): string {
 function liveDisableReason(
   endpointId: string | undefined,
   formDirty: boolean,
+  hasParts = false,
+  liveMultipartSupported = LIVE_MULTIPART_SUPPORTED,
 ): string | null {
   if (!endpointId) return '请先保存接口后再真发（仅已保存配置）'
   if (formDirty) return '表单有未保存更改；真发只会打到已保存配置，请先保存'
+  if (hasParts && !liveMultipartSupported) return MULTIPART_LIVE_DISABLE_REASON
   return null
 }
 
@@ -326,6 +394,93 @@ function KvList({
   )
 }
 
+/** Compact multipart sample parts builder (TRY-01 / D-08). */
+function PartsList() {
+  const form = Form.useFormInstance<SampleFormValues>()
+  return (
+    <Form.List name="parts">
+      {(fields, { add, remove }) => (
+        <div data-testid="try-match-parts">
+          {fields.length === 0 ? (
+            <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 8 }}>
+              未添加部件 — 点击「添加部件」
+            </Typography.Text>
+          ) : null}
+          {fields.map((field) => (
+            <div key={field.key} style={{ marginBottom: 16 }}>
+              <Flex gap={12} align="center">
+                <Form.Item
+                  {...field}
+                  name={[field.name, 'name']}
+                  style={{ flex: 1, marginBottom: 0 }}
+                >
+                  <Input placeholder="部件名" aria-label="部件名" />
+                </Form.Item>
+                <Flex align="center" gap={4} style={{ flexShrink: 0 }}>
+                  <Typography.Text>文件</Typography.Text>
+                  <Form.Item
+                    {...field}
+                    name={[field.name, 'file']}
+                    valuePropName="checked"
+                    style={{ marginBottom: 0 }}
+                  >
+                    <Switch aria-label="文件" />
+                  </Form.Item>
+                </Flex>
+                <Form.Item
+                  noStyle
+                  shouldUpdate={(prev, cur) =>
+                    prev.parts?.[field.name]?.file !== cur.parts?.[field.name]?.file
+                  }
+                >
+                  {() => {
+                    const isFile = form.getFieldValue(['parts', field.name, 'file']) as
+                      | boolean
+                      | undefined
+                    return isFile ? (
+                      <Form.Item
+                        {...field}
+                        name={[field.name, 'submittedFilename']}
+                        style={{ flex: 1, marginBottom: 0 }}
+                      >
+                        <Input placeholder="提交文件名" aria-label="提交文件名" />
+                      </Form.Item>
+                    ) : (
+                      <Form.Item
+                        {...field}
+                        name={[field.name, 'textValue']}
+                        style={{ flex: 1, marginBottom: 0 }}
+                      >
+                        <Input placeholder="文本值" aria-label="文本值" />
+                      </Form.Item>
+                    )
+                  }}
+                </Form.Item>
+                <Button
+                  type="text"
+                  danger
+                  icon={<MinusCircleOutlined />}
+                  aria-label="删除该行"
+                  onClick={() => remove(field.name)}
+                />
+              </Flex>
+            </div>
+          ))}
+          <Button
+            type="dashed"
+            block
+            data-testid="try-match-parts-add"
+            onClick={() => add({ name: '', file: false, textValue: '' })}
+            icon={<PlusOutlined />}
+          >
+            添加部件
+          </Button>
+        </div>
+      )}
+    </Form.List>
+  )
+}
+
 /** Matching Studio try-match: paste/seed sample → dry-run → attribution (TRY-01..04). */
 export function TryMatchPanel({
   getDraftConfig,
@@ -336,6 +491,9 @@ export function TryMatchPanel({
   defaultPath,
 }: TryMatchPanelProps) {
   const [form] = Form.useForm<SampleFormValues>()
+  const bodyMode = (Form.useWatch('bodyMode', form) as TryMatchBodyMode | undefined) ?? 'raw'
+  const watchedParts = Form.useWatch('parts', form) as PartRow[] | undefined
+  const partsPresent = hasNamedParts(watchedParts)
   const [sampleReady, setSampleReady] = useState(
     () => Boolean(defaultMethod?.trim() && defaultPath?.trim()),
   )
@@ -356,25 +514,57 @@ export function TryMatchPanel({
   const [ran, setRan] = useState(false)
 
   const canRun = sampleReady && !loading && !liveLoading
-  const liveGateReason = liveDisableReason(endpointId, formDirty)
-  const canLive =
-    Boolean(endpointId) && !formDirty && sampleReady && !loading && !liveLoading
+  const liveGateReason = liveDisableReason(endpointId, formDirty, partsPresent)
+  const canLive = sampleReady && !loading && !liveLoading && !liveGateReason
 
   function syncSampleReady(values: SampleFormValues) {
     setSampleReady(Boolean(values.method?.trim() && values.path?.trim()))
   }
 
-  function buildSampleFromForm() {
+  function buildSampleFromForm(): TryMatchSample | null {
     const values = form.getFieldsValue(true) as SampleFormValues
     const sampleMethod = values.method?.trim() ?? ''
     const samplePath = values.path?.trim() ?? ''
     if (!sampleMethod || !samplePath) return null
-    return {
+
+    const mode: TryMatchBodyMode = values.bodyMode ?? 'raw'
+    const parts = namedPartsFromRows(values.parts)
+    const useMultipart = mode === 'multipart'
+    let headerRows = values.headers
+    if (useMultipart || parts.length > 0) {
+      headerRows = upsertContentTypeMultipart(headerRows)
+    }
+
+    const sample: TryMatchSample = {
       method: sampleMethod,
       path: samplePath,
       query: rowsToQuery(values.query),
-      headers: rowsToHeaders(values.headers),
-      body: values.body?.trim() ? values.body : undefined,
+      headers: rowsToHeaders(headerRows),
+    }
+
+    if (useMultipart) {
+      sample.parts = parts
+    } else {
+      sample.body = values.body?.trim() ? values.body : undefined
+    }
+    return sample
+  }
+
+  function handleBodyModeSideEffects(
+    changed: Partial<SampleFormValues>,
+    all: SampleFormValues,
+  ) {
+    if ('bodyMode' in changed) {
+      if (changed.bodyMode === 'raw') {
+        form.setFieldValue('parts', [])
+      } else if (changed.bodyMode === 'multipart') {
+        form.setFieldValue('headers', upsertContentTypeMultipart(all.headers))
+      }
+    } else if (
+      'parts' in changed &&
+      ((all.parts?.length ?? 0) > 0 || all.bodyMode === 'multipart')
+    ) {
+      form.setFieldValue('headers', upsertContentTypeMultipart(all.headers))
     }
   }
 
@@ -423,6 +613,8 @@ export function TryMatchPanel({
         query: queryMapToRows(detail.requestQuery),
         headers: headersMapToRows(detail.requestHeaders),
         body: detail.requestBodyText ?? '',
+        bodyMode: 'raw',
+        parts: [],
       }
       form.setFieldsValue(next)
       syncSampleReady(next)
@@ -443,6 +635,17 @@ export function TryMatchPanel({
   async function handleRun() {
     const sample = buildSampleFromForm()
     if (!sample) return
+
+    const values = form.getFieldsValue(true) as SampleFormValues
+    if (
+      (values.bodyMode ?? 'raw') === 'multipart' &&
+      !hasNamedParts(values.parts)
+    ) {
+      setError(MULTIPART_PARTS_REQUIRED_WARN)
+      setRan(true)
+      setResult(null)
+      return
+    }
 
     const draft = getDraftConfig?.()
     const useDraft = isMappableDraft(draft)
@@ -547,8 +750,13 @@ export function TryMatchPanel({
           query: [],
           headers: [],
           body: '',
+          bodyMode: 'raw' as TryMatchBodyMode,
+          parts: [],
         }}
-        onValuesChange={(_, all) => syncSampleReady(all)}
+        onValuesChange={(changed, all) => {
+          syncSampleReady(all)
+          handleBodyModeSideEffects(changed, all)
+        }}
         style={{ marginBottom: 16 }}
       >
         <Flex gap={8} wrap="wrap" style={{ marginBottom: 0 }}>
@@ -580,9 +788,32 @@ export function TryMatchPanel({
         </Typography.Text>
         <KvList name="headers" addLabel="添加 Header" />
 
-        <Form.Item name="body" label="Body" style={{ marginBottom: 8, marginTop: 8 }}>
-          <Input.TextArea rows={4} placeholder="可选；JSON 或其他原文" aria-label="Body" />
-        </Form.Item>
+        <div style={{ marginTop: 8, marginBottom: 8 }}>
+          <Typography.Text strong style={{ display: 'block', marginBottom: 8 }}>
+            Body
+          </Typography.Text>
+          <Form.Item name="bodyMode" style={{ marginBottom: 8 }}>
+            <Segmented
+              data-testid="try-match-body-mode"
+              aria-label="试匹配 Body 模式"
+              options={[
+                { label: '原文', value: 'raw' },
+                { label: 'Multipart 部件', value: 'multipart' },
+              ]}
+            />
+          </Form.Item>
+          {bodyMode === 'multipart' ? (
+            <PartsList />
+          ) : (
+            <Form.Item name="body" style={{ marginBottom: 0 }}>
+              <Input.TextArea
+                rows={4}
+                placeholder="可选；JSON 或其他原文"
+                aria-label="Body"
+              />
+            </Form.Item>
+          )}
+        </div>
       </Form>
 
       {endpointId ? (

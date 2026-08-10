@@ -749,4 +749,137 @@ describe('TryMatchPanel', () => {
       expect(liveRegion).not.toHaveTextContent('打开调用日志')
     })
   })
+
+  // Phase 24 — multipart sample parts builder (TRY-01 / D-08 / D-10 interim)
+  describe('Phase 24 multipart parts', () => {
+    const draftConfig = () => ({
+      method: 'POST',
+      path: '/api/upload',
+      priority: 1,
+      config: { responses: [{ id: 'm', enabled: true, isDefault: false }] },
+    })
+
+    it('Multipart mode evaluate posts parts + Content-Type; 原文 omits parts', async () => {
+      postTryMatch.mockResolvedValue(draftHitResponse({ scopeUsed: 'draft' }))
+
+      renderPanel({ getDraftConfig: draftConfig })
+      fillMethodPath('POST', '/api/upload')
+
+      expect(screen.getByTestId('try-match-body-mode')).toBeInTheDocument()
+      fireEvent.click(screen.getByText('Multipart 部件'))
+
+      await waitFor(() => {
+        expect(screen.getByTestId('try-match-parts')).toBeInTheDocument()
+      })
+      expect(screen.queryByLabelText('Body')).not.toBeInTheDocument()
+      expect(screen.getByText('未添加部件 — 点击「添加部件」')).toBeInTheDocument()
+
+      fireEvent.click(screen.getByTestId('try-match-parts-add'))
+      fireEvent.change(screen.getByLabelText('部件名'), { target: { value: 'token' } })
+      fireEvent.change(screen.getByLabelText('文本值'), { target: { value: 'abc' } })
+
+      await waitFor(() => {
+        expect(screen.getByDisplayValue('Content-Type')).toBeInTheDocument()
+        expect(screen.getByDisplayValue('multipart/form-data')).toBeInTheDocument()
+      })
+
+      fireEvent.click(screen.getByTestId('try-match-run'))
+
+      await waitFor(() => {
+        expect(postTryMatch).toHaveBeenCalledTimes(1)
+      })
+
+      const multipartCall = postTryMatch.mock.calls[0][0]
+      expect(multipartCall.sample.parts).toEqual([
+        { name: 'token', file: false, textValue: 'abc' },
+      ])
+      expect(multipartCall.sample.headers).toEqual(
+        expect.objectContaining({ 'Content-Type': 'multipart/form-data' }),
+      )
+      expect(multipartCall.sample.body).toBeUndefined()
+
+      fireEvent.click(screen.getByText('原文'))
+      await waitFor(() => {
+        expect(screen.queryByTestId('try-match-parts')).not.toBeInTheDocument()
+        expect(screen.getByLabelText('Body')).toBeInTheDocument()
+      })
+
+      fireEvent.change(screen.getByLabelText('Body'), { target: { value: '{"ok":true}' } })
+      fireEvent.click(screen.getByTestId('try-match-run'))
+
+      await waitFor(() => {
+        expect(postTryMatch).toHaveBeenCalledTimes(2)
+      })
+
+      const rawCall = postTryMatch.mock.calls[1][0]
+      expect(rawCall.sample.parts).toBeUndefined()
+      expect(rawCall.sample.body).toBe('{"ok":true}')
+    })
+
+    it('live CTA disabled with honesty Tooltip when named parts present', async () => {
+      renderPanel({
+        endpointId: 'ep-live',
+        formDirty: false,
+        defaultMethod: 'POST',
+        defaultPath: '/api/upload',
+      })
+
+      expect(screen.getByTestId('try-match-live')).toBeEnabled()
+      expect(screen.getByText('试匹配（不发真实请求）')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: '运行试匹配' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: '真发到 Mock 面' })).toBeInTheDocument()
+
+      fireEvent.click(screen.getByText('Multipart 部件'))
+      await waitFor(() => {
+        expect(screen.getByTestId('try-match-parts-add')).toBeInTheDocument()
+      })
+      fireEvent.click(screen.getByTestId('try-match-parts-add'))
+      fireEvent.change(screen.getByLabelText('部件名'), { target: { value: 'file1' } })
+
+      await waitFor(() => {
+        expect(screen.getByTestId('try-match-live')).toBeDisabled()
+      })
+
+      // Ant Design Tooltip on disabled button: title lives on wrapping span
+      const liveWrap = screen.getByTestId('try-match-live').parentElement
+      expect(liveWrap).toBeTruthy()
+      fireEvent.mouseEnter(liveWrap!)
+      await waitFor(() => {
+        expect(
+          screen.getByText('Multipart 样本暂不支持真发；请先运行试匹配，或改用原文 Body'),
+        ).toBeInTheDocument()
+      })
+
+      expect(screen.queryByTestId('NearMissSection')).not.toBeInTheDocument()
+    })
+
+    it('keeps near-miss section inline under try-match-near-misses (no extract)', async () => {
+      postTryMatch.mockResolvedValue(
+        draftHitResponse({
+          nearMisses: [
+            {
+              endpointId: 'ep-1',
+              branchId: 'runner',
+              branchName: '接近',
+              branchListIndex: 1,
+              distance: 2,
+              failedQuery: [],
+              failedHeader: [],
+              failedBody: [{ summary: 'multipart.token 不存在', type: 'MULTIPART_FIELDS' }],
+            },
+          ],
+        }),
+      )
+
+      renderPanel({ getDraftConfig: draftConfig })
+      fillMethodPath('POST', '/api/upload')
+      fireEvent.click(screen.getByTestId('try-match-run'))
+
+      await waitFor(() => {
+        expect(screen.getByTestId('try-match-near-misses')).toBeInTheDocument()
+      })
+      expect(screen.getByText('接近命中的分支')).toBeInTheDocument()
+      expect(screen.getByText('multipart.token 不存在')).toBeInTheDocument()
+    })
+  })
 })
