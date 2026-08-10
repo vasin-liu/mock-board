@@ -3,21 +3,28 @@ package com.mockboard.admin;
 import com.mockboard.admin.dto.TryMatchLiveRequest;
 import com.mockboard.admin.dto.TryMatchLiveResponse;
 import com.mockboard.admin.dto.TryMatchRequest;
+import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.util.MultiValueMap;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.io.IOException;
+import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Unit tests for {@link TryMatchLiveSender} gates + loopback helpers (D-02, D-04, D-07, D-08, D-09).
+ * Unit tests for {@link TryMatchLiveSender} gates + loopback helpers (D-02, D-04, D-07, D-08, D-09)
+ * and multipart live honesty (D-10 / Phase 24 plan 06).
  */
 class TryMatchLiveSenderTest {
 
@@ -154,6 +161,127 @@ class TryMatchLiveSenderTest {
         assertThat(response.status()).isEqualTo(0);
         assertThat(response.durationMs()).isGreaterThanOrEqualTo(0);
     }
+
+    @Test
+    void toMultipartForm_textStringAndFileByteArrayResource() {
+        MultiValueMap<String, Object> form =
+                TryMatchLiveSender.toMultipartForm(
+                        List.of(
+                                new TryMatchRequest.SamplePart("token", false, null, "abc"),
+                                new TryMatchRequest.SamplePart("file", true, "a.pdf", "x"),
+                                new TryMatchRequest.SamplePart("  ", false, null, "skip"),
+                                new TryMatchRequest.SamplePart("emptyFile", true, null, null)));
+
+        assertThat(form.getFirst("token")).isEqualTo("abc");
+        Object filePart = form.getFirst("file");
+        assertThat(filePart).isInstanceOf(ByteArrayResource.class);
+        assertThat(((ByteArrayResource) filePart).getFilename()).isEqualTo("a.pdf");
+        Object emptyFile = form.getFirst("emptyFile");
+        assertThat(emptyFile).isInstanceOf(ByteArrayResource.class);
+        assertThat(((ByteArrayResource) emptyFile).getFilename())
+                .as("default submittedFilename")
+                .isEqualTo("file");
+        assertThat(form.containsKey("  ")).isFalse();
+    }
+
+    @Test
+    void hasMultipartParts_trueWhenPartsNonEmpty() {
+        assertThat(TryMatchLiveSender.hasMultipartParts(sample())).isFalse();
+        assertThat(
+                        TryMatchLiveSender.hasMultipartParts(
+                                new TryMatchRequest.Sample(
+                                        "POST",
+                                        "/up",
+                                        Map.of(),
+                                        Map.of(),
+                                        "{\"lie\":true}",
+                                        List.of(
+                                                new TryMatchRequest.SamplePart(
+                                                        "token", false, null, "abc")))))
+                .isTrue();
+    }
+
+    @Test
+    void partsPresent_sendsMultipartEntity_neverStringBody() throws Exception {
+        CapturedRequest captured = captureLoopbackRequest();
+        try {
+            TryMatchLiveSender live = new TryMatchLiveSender(captured.port(), DEFAULT_TIMEOUT_MS);
+            String lieBody = "{\"lie\":true}";
+            TryMatchRequest.Sample multipartSample =
+                    new TryMatchRequest.Sample(
+                            "POST",
+                            "/upload",
+                            Map.of(),
+                            Map.of("Content-Type", "multipart/form-data"),
+                            lieBody,
+                            List.of(
+                                    new TryMatchRequest.SamplePart("token", false, null, "abc"),
+                                    new TryMatchRequest.SamplePart("file", true, "a.pdf", "x")));
+
+            TryMatchLiveResponse response =
+                    live.send(new TryMatchLiveRequest(true, multipartSample, 3_000));
+
+            assertThat(response.status()).isEqualTo(200);
+            assertThat(captured.contentType.get())
+                    .as("D-10 multipart Content-Type with boundary")
+                    .startsWith("multipart/form-data");
+            String raw = new String(captured.body.get(), StandardCharsets.UTF_8);
+            assertThat(raw).as("D-10 never posts sample.body string").doesNotContain(lieBody);
+            assertThat(raw).contains("token").contains("abc").contains("a.pdf");
+        } finally {
+            captured.server().stop(0);
+        }
+    }
+
+    @Test
+    void noParts_stillSendsStringBody() throws Exception {
+        CapturedRequest captured = captureLoopbackRequest();
+        try {
+            TryMatchLiveSender live = new TryMatchLiveSender(captured.port(), DEFAULT_TIMEOUT_MS);
+            String jsonBody = "{\"ok\":true}";
+            TryMatchRequest.Sample stringSample =
+                    new TryMatchRequest.Sample(
+                            "POST",
+                            "/api/pay",
+                            Map.of(),
+                            Map.of("Content-Type", "application/json"),
+                            jsonBody,
+                            null);
+
+            TryMatchLiveResponse response =
+                    live.send(new TryMatchLiveRequest(true, stringSample, 3_000));
+
+            assertThat(response.status()).isEqualTo(200);
+            assertThat(captured.contentType.get()).contains("application/json");
+            assertThat(new String(captured.body.get(), StandardCharsets.UTF_8)).isEqualTo(jsonBody);
+        } finally {
+            captured.server().stop(0);
+        }
+    }
+
+    private static CapturedRequest captureLoopbackRequest() throws IOException {
+        AtomicReference<String> contentType = new AtomicReference<>();
+        AtomicReference<byte[]> body = new AtomicReference<>(new byte[0]);
+        HttpServer server = HttpServer.create(new InetSocketAddress(LOOPBACK_HOST, 0), 0);
+        server.createContext(
+                "/",
+                exchange -> {
+                    contentType.set(exchange.getRequestHeaders().getFirst("Content-Type"));
+                    body.set(exchange.getRequestBody().readAllBytes());
+                    byte[] ok = "ok".getBytes(StandardCharsets.UTF_8);
+                    exchange.sendResponseHeaders(200, ok.length);
+                    exchange.getResponseBody().write(ok);
+                    exchange.close();
+                });
+        server.start();
+        return new CapturedRequest(server, server.getAddress().getPort(), contentType, body);
+    }
+
+    private record CapturedRequest(
+            HttpServer server,
+            int port,
+            AtomicReference<String> contentType,
+            AtomicReference<byte[]> body) {}
 
     private static TryMatchRequest.Sample sample() {
         return new TryMatchRequest.Sample(
