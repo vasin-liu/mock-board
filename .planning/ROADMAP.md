@@ -146,7 +146,7 @@ Plans:
 
 - [ ] 24-02-PLAN.md — MULTIPART_FIELD_OP_HELP + body-tab rewrite
 - [ ] 24-03-PLAN.md — Studio multipart tier + summaries + mappers *(depends 01, 02)*
-- [ ] 24-04-PLAN.md — TryMatchService parts-aware BodySnapshot + parity *(depends 01)*
+- [x] 24-04-PLAN.md — TryMatchService parts-aware BodySnapshot + parity *(depends 01)*
 
 **Wave 3** *(blocked on Wave 2 evaluate path)*
 
