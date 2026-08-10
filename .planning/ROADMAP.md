@@ -86,7 +86,7 @@ Phase artifacts: [milestones/v2.3-phases/](milestones/v2.3-phases/)
 ### v2.4 Multipart Matching + Log Near-Miss (active)
 
 - [x] **Phase 23: Multipart Engine + Model** — Parse capped multipart parts; field-name match + Chinese diagnose; IMEX additive fail-loud (completed 2026-08-09)
-- [ ] **Phase 24: Matching Studio + Try-match Multipart** — Configure multipart field rules in Studio; evaluate samples match live semantics
+- [x] **Phase 24: Matching Studio + Try-match Multipart** — Configure multipart field rules in Studio; evaluate samples match live semantics (completed 2026-08-10)
 - [ ] **Phase 25: Call-log Near-Miss** — Log detail shows panel-isomorphic near-miss via recompute + honesty warnings
 
 ## Phase Details
@@ -140,12 +140,12 @@ Plans:
 Plans:
 **Wave 1**
 
-- [ ] 24-01-PLAN.md — FE/BE types + Sample.parts DTO + help invert stubs
+- [x] 24-01-PLAN.md — FE/BE types + Sample.parts DTO + help invert stubs
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
-- [ ] 24-02-PLAN.md — MULTIPART_FIELD_OP_HELP + body-tab rewrite
-- [ ] 24-03-PLAN.md — Studio multipart tier + summaries + mappers *(depends 01, 02)*
+- [x] 24-02-PLAN.md — MULTIPART_FIELD_OP_HELP + body-tab rewrite
+- [x] 24-03-PLAN.md — Studio multipart tier + summaries + mappers *(depends 01, 02)*
 - [x] 24-04-PLAN.md — TryMatchService parts-aware BodySnapshot + parity *(depends 01)*
 
 **Wave 3** *(blocked on Wave 2 evaluate path)*
@@ -154,7 +154,7 @@ Plans:
 
 **Wave 4** *(blocked on Wave 3)*
 
-- [ ] 24-06-PLAN.md — Live send real multipart or honest reject
+- [x] 24-06-PLAN.md — Live send real multipart or honest reject
 
 **UI hint**: yes
 
@@ -182,7 +182,7 @@ Plans:
 | 17–19 | v2.2 | 14/14 | Complete | 2026-08-04 |
 | 20–22 | v2.3 | 18/18 | Complete | 2026-08-06 |
 | 23 | v2.4 | 8/8 | Complete   | 2026-08-09 |
-| 24 | v2.4 | 0/6 | Planned | — |
+| 24 | v2.4 | 6/6 | Complete   | 2026-08-10 |
 | 25 | v2.4 | 0/? | Not started | — |
 
 ---
