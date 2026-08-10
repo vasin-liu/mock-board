@@ -5,12 +5,14 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { BodyRule } from '../api/endpoints'
 import {
   BODY_MODE_OPTIONS,
+  MULTIPART_FIELD_OP_OPTIONS,
   MatchingRuleFields,
   bodyRuleToForm,
   buildBodyRule,
   buildHeaderRules,
   buildQueryRules,
   needsAssertValueField,
+  needsMultipartValueField,
 } from './MatchingRuleFields'
 
 afterEach(() => {
@@ -158,6 +160,7 @@ describe('mapper buildBodyRule / bodyRuleToForm', () => {
       bodyMode: '',
       bodyValue: undefined,
       bodyAssertGroups: undefined,
+      multipartFields: undefined,
     })
   })
 
@@ -187,6 +190,67 @@ describe('mapper buildBodyRule / bodyRuleToForm', () => {
       asserts: [{ path: '$.a', op: 'EXISTS' }],
     })
     expect(form.bodyTier).toBe('path_assert')
+  })
+
+  it('mapper: multipart round-trips MULTIPART_FIELDS without asserts/value', () => {
+    const built = buildBodyRule('multipart', 'JSON_EQUAL', '{"x":1}', [[{ path: '$.a', op: 'EXISTS' }]], [
+      { name: 'token', op: 'PRESENT', value: 'leftover' },
+      { name: 'note', op: 'EQUALS', value: 'abc' },
+      { name: 'file', op: 'FILENAME_EQUALS', value: 'a.pdf' },
+      { name: '', op: 'CONTAINS', value: 'skip' },
+    ])
+    expect(built).toEqual({
+      type: 'MULTIPART_FIELDS',
+      multipartFields: [
+        { name: 'token', op: 'PRESENT' },
+        { name: 'note', op: 'EQUALS', value: 'abc' },
+        { name: 'file', op: 'FILENAME_EQUALS', value: 'a.pdf' },
+      ],
+    })
+    expect(built).not.toHaveProperty('asserts')
+    expect(built).not.toHaveProperty('assertGroups')
+    expect(built).not.toHaveProperty('value')
+    expect(built).not.toHaveProperty('semanticMode')
+
+    const form = bodyRuleToForm(built)
+    expect(form.bodyTier).toBe('multipart')
+    expect(form.bodyMode).toBe('')
+    expect(form.multipartFields).toEqual([
+      { name: 'token', op: 'PRESENT' },
+      { name: 'note', op: 'EQUALS', value: 'abc' },
+      { name: 'file', op: 'FILENAME_EQUALS', value: 'a.pdf' },
+    ])
+  })
+
+  it('mapper: bodyRuleToForm(MULTIPART_FIELDS) sets bodyTier multipart', () => {
+    const form = bodyRuleToForm({
+      type: 'MULTIPART_FIELDS',
+      multipartFields: [{ name: 'token', op: 'PRESENT' }],
+    })
+    expect(form.bodyTier).toBe('multipart')
+    expect(form.multipartFields).toEqual([{ name: 'token', op: 'PRESENT' }])
+  })
+
+  it('mapper: multipart op options exclude FILENAME_CONTAINS', () => {
+    expect(MULTIPART_FIELD_OP_OPTIONS.map((o) => o.value)).toEqual([
+      'PRESENT',
+      'EQUALS',
+      'CONTAINS',
+      'FILENAME_EQUALS',
+    ])
+    expect(MULTIPART_FIELD_OP_OPTIONS.map((o) => o.value)).not.toContain(
+      'FILENAME_CONTAINS',
+    )
+  })
+})
+
+describe('needsMultipartValueField', () => {
+  it('is true only for EQUALS|CONTAINS|FILENAME_EQUALS', () => {
+    expect(needsMultipartValueField('EQUALS')).toBe(true)
+    expect(needsMultipartValueField('CONTAINS')).toBe(true)
+    expect(needsMultipartValueField('FILENAME_EQUALS')).toBe(true)
+    expect(needsMultipartValueField('PRESENT')).toBe(false)
+    expect(needsMultipartValueField(undefined)).toBe(false)
   })
 })
 
@@ -298,6 +362,111 @@ describe('body assert UI', () => {
     renderMatching(false, { bodyTier: 'path_assert' })
     await openBodyTab()
     expect(screen.getByText(/组内且、组间或/)).toBeInTheDocument()
+  })
+
+  it('body section helper documents multipart field matching (no 不支持)', async () => {
+    renderMatching()
+    await openBodyTab()
+    expect(
+      screen.getByText(
+        /未配置 Body 条件时不按 Body 过滤；Multipart 字段规则按部件名匹配（非整段原文）/,
+      ),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/不支持 Body 匹配/)).not.toBeInTheDocument()
+  })
+
+  it('body Segmented shows three tiers including Multipart 字段', async () => {
+    renderMatching()
+    await openBodyTab()
+    const segmented = screen.getByTestId('body-tier-segmented')
+    expect(within(segmented).getByText('整段 Body')).toBeInTheDocument()
+    expect(within(segmented).getByText('路径断言')).toBeInTheDocument()
+    expect(within(segmented).getByText('Multipart 字段')).toBeInTheDocument()
+  })
+
+  it('multipart: add row, PRESENT hides value, summary uses locked verbs', async () => {
+    renderMatching()
+    const user = await openBodyTab()
+    await user.click(screen.getByText('Multipart 字段'))
+    expect(
+      screen.getByText(/未添加 Multipart 字段规则 — 点击「添加字段」/),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(/多条字段规则为「且」；同名多部件时取第一个部件/),
+    ).toBeInTheDocument()
+
+    await user.click(screen.getByTestId('body-multipart-add'))
+    expect(screen.getByTestId('body-multipart-fields')).toBeInTheDocument()
+    expect(screen.queryByPlaceholderText('期望值')).not.toBeInTheDocument()
+    expect(screen.queryByPlaceholderText('期望文件名')).not.toBeInTheDocument()
+
+    await user.type(screen.getByPlaceholderText('字段名'), 'token')
+    expect(await screen.findByText('multipart.token 存在')).toBeInTheDocument()
+
+    await user.click(screen.getByText('存在'))
+    await user.click(await screen.findByText('等于'))
+    expect(await screen.findByPlaceholderText('期望值')).toBeInTheDocument()
+    await user.type(screen.getByPlaceholderText('期望值'), 'abc')
+    expect(await screen.findByText('multipart.token 等于 "abc"')).toBeInTheDocument()
+  })
+
+  it('multipart: PRESENT clears value when switching from EQUALS', async () => {
+    renderMatching(false, {
+      bodyTier: 'multipart',
+      multipartFields: [{ name: 'token', op: 'EQUALS', value: 'stale-mpart' }],
+    })
+    const user = await openBodyTab()
+    expect(screen.getByDisplayValue('stale-mpart')).toBeInTheDocument()
+
+    await user.click(screen.getByText('等于'))
+    await waitFor(() => {
+      expect(
+        document.querySelector('.ant-select-dropdown:not(.ant-select-dropdown-hidden)'),
+      ).toBeTruthy()
+    })
+    const portal = document.querySelector(
+      '.ant-select-dropdown:not(.ant-select-dropdown-hidden)',
+    ) as HTMLElement
+    await user.click(within(portal).getByText('存在'))
+
+    await waitFor(() => {
+      expect(screen.queryByPlaceholderText('期望值')).not.toBeInTheDocument()
+      expect(screen.queryByDisplayValue('stale-mpart')).not.toBeInTheDocument()
+    })
+    expect(screen.getByText('multipart.token 存在')).toBeInTheDocument()
+  })
+
+  it('multipart: switching tier clears opposing fields', async () => {
+    renderMatching(false, {
+      bodyTier: 'whole',
+      bodyMode: 'CONTAINS',
+      bodyValue: 'hello-mpart',
+      bodyAssertGroups: [],
+      multipartFields: [],
+    })
+    const user = await openBodyTab()
+    expect(screen.getByDisplayValue('hello-mpart')).toBeInTheDocument()
+
+    await user.click(screen.getByText('Multipart 字段'))
+    expect(screen.queryByDisplayValue('hello-mpart')).not.toBeInTheDocument()
+    expect(screen.getByTestId('body-multipart-add')).toBeInTheDocument()
+
+    await user.click(screen.getByTestId('body-multipart-add'))
+    await user.type(screen.getByPlaceholderText('字段名'), 'token')
+    expect(await screen.findByText('multipart.token 存在')).toBeInTheDocument()
+
+    await user.click(screen.getByText('路径断言'))
+    expect(screen.queryByText('multipart.token 存在')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('body-multipart-add')).not.toBeInTheDocument()
+    expect(
+      screen.getByText(/未添加路径断言 — 点击下方添加断言或添加 OR 组/),
+    ).toBeInTheDocument()
+
+    await user.click(screen.getByText('Multipart 字段'))
+    expect(screen.queryByPlaceholderText('$.user.id')).not.toBeInTheDocument()
+    expect(
+      screen.getByText(/未添加 Multipart 字段规则 — 点击「添加字段」/),
+    ).toBeInTheDocument()
   })
 
   it('body assert: select 路径断言, add row, see Chinese summary', async () => {

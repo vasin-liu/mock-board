@@ -85,6 +85,11 @@ type BranchFormValues = {
   bodyAssertGroups?: Array<
     Array<{ path?: string; op?: import('../api/endpoints').JsonAssertOp; value?: string }>
   >
+  multipartFields?: Array<{
+    name?: string
+    op?: import('../api/endpoints').MultipartFieldOp
+    value?: string
+  }>
   responseBodyMode?: ResponseBodyMode
   delayMs?: number | null
   faultMode?: FaultMode | null
@@ -237,6 +242,7 @@ function createDefaultBranch(): BranchFormValues {
     bodyTier: '',
     bodyMode: '',
     bodyAssertGroups: [],
+    multipartFields: [],
     responseBodyMode: 'static',
   }
 }
@@ -287,6 +293,7 @@ function branchToForm(branch: ResponseBranch): BranchFormValues {
     bodyMode: bodyForm.bodyMode,
     bodyValue: bodyForm.bodyValue,
     bodyAssertGroups: bodyForm.bodyAssertGroups ?? [],
+    multipartFields: bodyForm.multipartFields ?? [],
     responseBodyMode: branch.bodyMode ?? 'static',
     delayMs: branch.delayMs ?? undefined,
     faultMode: branch.faultMode ?? undefined,
@@ -327,6 +334,7 @@ function buildBranchPayload(branch: BranchFormValues): ResponseBranch {
       branch.bodyMode,
       branch.bodyValue,
       branch.bodyAssertGroups,
+      branch.multipartFields,
     ),
     statusCode: branch.statusCode,
     contentType: branch.contentType,
@@ -556,6 +564,17 @@ export function EndpointDrawer({
         )
         if (!hasValidAssert) {
           message.error('路径断言模式下至少添加一条有效断言（路径不能为空）')
+          return
+        }
+      }
+      if (branch.bodyTier === 'multipart') {
+        const hasValidField = (branch.multipartFields ?? []).some((row) =>
+          row.name?.trim(),
+        )
+        if (!hasValidField) {
+          message.error(
+            'Multipart 字段模式下至少添加一条有效字段规则（字段名不能为空）',
+          )
           return
         }
       }

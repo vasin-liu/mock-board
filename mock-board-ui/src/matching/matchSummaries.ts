@@ -1,4 +1,9 @@
-import type { HeaderMatchType, JsonAssertOp, QueryMatchType } from '../api/endpoints'
+import type {
+  HeaderMatchType,
+  JsonAssertOp,
+  MultipartFieldOp,
+  QueryMatchType,
+} from '../api/endpoints'
 
 const OP_VERB: Record<JsonAssertOp, string> = {
   EXISTS: '存在',
@@ -8,6 +13,14 @@ const OP_VERB: Record<JsonAssertOp, string> = {
   EQ: '等于',
   CONTAINS: '包含',
   REGEX: '正则',
+}
+
+/** Locked MPART-06 / D-03 multipart summary verbs — Chinese Studio only. */
+const MULTIPART_OP_VERB: Record<MultipartFieldOp, string> = {
+  PRESENT: '存在',
+  EQUALS: '等于',
+  CONTAINS: '包含',
+  FILENAME_EQUALS: '文件名等于',
 }
 
 /** Locked D-07 Q/H summary verbs — separate from matchingHelp shortLabels (精确 ≠ 精确值). */
@@ -114,4 +127,31 @@ export function summarizeQueryRule(row: NamedMatchRow): string {
 /** Header rule summary: `header.{name} {verb}[…]` (QH-03 / D-07). */
 export function summarizeHeaderRule(row: NamedMatchRow): string {
   return summarizeNamedMatchRule('header', row)
+}
+
+/** True when multipart field op requires a value field (D-02). */
+export function needsMultipartValueField(op?: MultipartFieldOp): boolean {
+  return op === 'EQUALS' || op === 'CONTAINS' || op === 'FILENAME_EQUALS'
+}
+
+/**
+ * Chinese per-row multipart field summary (MPART-06 / D-03).
+ * Blank name → （请填写字段名）; locked verbs 存在/等于/包含/文件名等于;
+ * value ops quote truncated preview; empty value → verb only without quotes.
+ */
+export function summarizeMultipartField(row: {
+  name?: string
+  op?: MultipartFieldOp
+  value?: string
+}): string {
+  if (!row.name?.trim()) {
+    return '（请填写字段名）'
+  }
+  const prefix = `multipart.${row.name.trim()}`
+  const op = row.op ?? 'PRESENT'
+  const verb = MULTIPART_OP_VERB[op]
+  if (needsMultipartValueField(op) && row.value) {
+    return `${prefix} ${verb} "${truncatePreview(row.value)}"`
+  }
+  return `${prefix} ${verb}`
 }

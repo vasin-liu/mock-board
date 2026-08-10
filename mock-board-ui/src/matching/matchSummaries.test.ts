@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
+  needsMultipartValueField,
   summarizeBodyAssert,
   summarizeBodyAssertGroup,
   summarizeBodyAssertGroups,
   summarizeHeaderRule,
+  summarizeMultipartField,
   summarizeQueryRule,
   truncatePreview,
 } from './matchSummaries'
@@ -138,5 +140,67 @@ describe('summarizeQueryRule / summarizeHeaderRule (QH-03)', () => {
     expect(summarizeHeaderRule({ name: 'X-Req', value: '1' })).toBe(
       'header.X-Req 精确 = "1"',
     )
+  })
+})
+
+describe('needsMultipartValueField / summarizeMultipartField (MPART-06 / D-03)', () => {
+  it('needsMultipartValueField is true only for EQUALS|CONTAINS|FILENAME_EQUALS', () => {
+    expect(needsMultipartValueField('EQUALS')).toBe(true)
+    expect(needsMultipartValueField('CONTAINS')).toBe(true)
+    expect(needsMultipartValueField('FILENAME_EQUALS')).toBe(true)
+    expect(needsMultipartValueField('PRESENT')).toBe(false)
+    expect(needsMultipartValueField(undefined)).toBe(false)
+  })
+
+  it('returns blank-name placeholder', () => {
+    expect(summarizeMultipartField({ name: '', op: 'PRESENT' })).toBe(
+      '（请填写字段名）',
+    )
+    expect(summarizeMultipartField({ name: '   ', op: 'EQUALS' })).toBe(
+      '（请填写字段名）',
+    )
+    expect(summarizeMultipartField({ op: 'PRESENT' })).toBe('（请填写字段名）')
+  })
+
+  it('emits locked PRESENT verb', () => {
+    expect(summarizeMultipartField({ name: 'token', op: 'PRESENT' })).toBe(
+      'multipart.token 存在',
+    )
+  })
+
+  it('quotes truncated value for EQUALS / CONTAINS / FILENAME_EQUALS', () => {
+    expect(
+      summarizeMultipartField({ name: 'token', op: 'EQUALS', value: 'abc' }),
+    ).toBe('multipart.token 等于 "abc"')
+    expect(
+      summarizeMultipartField({ name: 'note', op: 'CONTAINS', value: 'mid' }),
+    ).toBe('multipart.note 包含 "mid"')
+    expect(
+      summarizeMultipartField({
+        name: 'file',
+        op: 'FILENAME_EQUALS',
+        value: 'a.pdf',
+      }),
+    ).toBe('multipart.file 文件名等于 "a.pdf"')
+  })
+
+  it('omits quotes when value-needing ops have empty value', () => {
+    expect(summarizeMultipartField({ name: 'token', op: 'EQUALS', value: '' })).toBe(
+      'multipart.token 等于',
+    )
+    expect(summarizeMultipartField({ name: 'note', op: 'CONTAINS' })).toBe(
+      'multipart.note 包含',
+    )
+    expect(
+      summarizeMultipartField({ name: 'file', op: 'FILENAME_EQUALS', value: '' }),
+    ).toBe('multipart.file 文件名等于')
+  })
+
+  it('truncates long value previews at 24 chars', () => {
+    const long = 'abcdefghijklmnopqrstuvwxyz'
+    expect(truncatePreview(long)).toBe('abcdefghijklmnopqrstuvwx…')
+    expect(
+      summarizeMultipartField({ name: 'x', op: 'EQUALS', value: long }),
+    ).toBe('multipart.x 等于 "abcdefghijklmnopqrstuvwx…"')
   })
 })

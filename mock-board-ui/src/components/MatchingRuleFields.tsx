@@ -20,11 +20,14 @@ import type {
   BodyRule,
   HeaderMatchType,
   JsonAssertOp,
+  MultipartFieldOp,
+  MultipartFieldRule,
   QueryMatchType,
 } from '../api/endpoints'
 import {
   HEADER_MATCH_TYPE_HELP,
   JSON_ASSERT_OP_HELP,
+  MULTIPART_FIELD_OP_HELP,
   QUERY_MATCH_TYPE_HELP,
   formatTooltipTitle,
   getBodyTabHelp,
@@ -34,9 +37,11 @@ import {
 } from '../matching/matchingHelp'
 import {
   needsAssertValueField,
+  needsMultipartValueField,
   summarizeBodyAssert,
   summarizeBodyAssertGroup,
   summarizeHeaderRule,
+  summarizeMultipartField,
   summarizeQueryRule,
 } from '../matching/matchSummaries'
 import { MatchingRulesHelp } from './MatchingRulesHelp'
@@ -50,9 +55,9 @@ export type BodyMode =
   | 'EMPTY_BODY'
 
 /** Form-only tier — not on the wire (D-01 / D-13). */
-export type BodyTier = '' | 'whole' | 'path_assert'
+export type BodyTier = '' | 'whole' | 'path_assert' | 'multipart'
 
-export { needsAssertValueField }
+export { needsAssertValueField, needsMultipartValueField }
 
 const QUERY_TYPE_ORDER: QueryMatchType[] = ['EXACT', 'REGEX', 'PRESENT', 'ABSENT']
 const ASSERT_OP_ORDER: JsonAssertOp[] = [
@@ -63,6 +68,12 @@ const ASSERT_OP_ORDER: JsonAssertOp[] = [
   'EQ',
   'CONTAINS',
   'REGEX',
+]
+const MULTIPART_OP_ORDER: MultipartFieldOp[] = [
+  'PRESENT',
+  'EQUALS',
+  'CONTAINS',
+  'FILENAME_EQUALS',
 ]
 
 type HelpSelectOption<T extends string> = {
@@ -111,11 +122,20 @@ export const BODY_MODE_OPTIONS = [
 ]
 
 export const ASSERT_OP_OPTIONS = optionsFromHelp(ASSERT_OP_ORDER, JSON_ASSERT_OP_HELP)
+export const MULTIPART_FIELD_OP_OPTIONS = optionsFromHelp(
+  MULTIPART_OP_ORDER,
+  MULTIPART_FIELD_OP_HELP,
+)
 
 const MAX_ASSERT_GROUPS = 8
 const MAX_ASSERT_ROWS = 32
 
 type AssertRowForm = { path?: string; op?: JsonAssertOp; value?: string }
+type MultipartFieldRowForm = {
+  name?: string
+  op?: MultipartFieldOp
+  value?: string
+}
 
 function normalizeAssertGroups(
   groups?: Array<Array<AssertRowForm>>,
@@ -134,6 +154,33 @@ function normalizeAssertGroups(
         }),
     )
     .filter((group) => group.length > 0)
+}
+
+function normalizeMultipartFields(
+  fields?: MultipartFieldRowForm[],
+): MultipartFieldRule[] {
+  return (fields ?? [])
+    .filter((row) => row.name?.trim())
+    .map((row) => {
+      const op = row.op ?? 'PRESENT'
+      const rule: MultipartFieldRule = { name: row.name!.trim(), op }
+      if (needsMultipartValueField(op) && row.value !== undefined) {
+        rule.value = row.value
+      }
+      return rule
+    })
+}
+
+function multipartFieldsFormChanged(
+  prefix: (string | number)[],
+  prev: Record<string, unknown>,
+  cur: Record<string, unknown>,
+): boolean {
+  const idx = prefix[1] as number
+  type BranchSlice = { multipartFields?: unknown }
+  const prevFields = (prev.responses as BranchSlice[] | undefined)?.[idx]?.multipartFields
+  const curFields = (cur.responses as BranchSlice[] | undefined)?.[idx]?.multipartFields
+  return JSON.stringify(prevFields) !== JSON.stringify(curFields)
 }
 
 function bodyAssertGroupsFormChanged(
@@ -378,6 +425,7 @@ export function BodyRuleFields({
   const bodyModePath = [...prefix, 'bodyMode']
   const bodyValuePath = [...prefix, 'bodyValue']
   const bodyAssertGroupsPath = [...prefix, 'bodyAssertGroups']
+  const multipartFieldsPath = [...prefix, 'multipartFields']
   const bodyTier = Form.useWatch(bodyTierPath, form) as BodyTier | undefined
   const bodyMode = Form.useWatch(bodyModePath, form) as BodyMode | '' | undefined
   const bodyAssertGroups = Form.useWatch(bodyAssertGroupsPath, form) as
@@ -394,15 +442,22 @@ export function BodyRuleFields({
     form.setFieldValue(bodyModePath, '')
     form.setFieldValue(bodyValuePath, undefined)
     form.setFieldValue(bodyAssertGroupsPath, [])
+    form.setFieldValue(multipartFieldsPath, [])
   }
 
   const onTierChange = (next: BodyTier) => {
     form.setFieldValue(bodyTierPath, next)
     if (next === 'whole') {
       form.setFieldValue(bodyAssertGroupsPath, [])
+      form.setFieldValue(multipartFieldsPath, [])
     } else if (next === 'path_assert') {
       form.setFieldValue(bodyModePath, '')
       form.setFieldValue(bodyValuePath, undefined)
+      form.setFieldValue(multipartFieldsPath, [])
+    } else if (next === 'multipart') {
+      form.setFieldValue(bodyModePath, '')
+      form.setFieldValue(bodyValuePath, undefined)
+      form.setFieldValue(bodyAssertGroupsPath, [])
     }
   }
 
@@ -414,12 +469,13 @@ export function BodyRuleFields({
     ])
     form.setFieldValue(bodyModePath, '')
     form.setFieldValue(bodyValuePath, undefined)
+    form.setFieldValue(multipartFieldsPath, [])
   }
 
   return (
     <>
       <Typography.Paragraph type="secondary" style={{ marginBottom: 16 }}>
-        未配置 Body 条件时不按 Body 过滤；multipart 请求不支持 Body 匹配
+        未配置 Body 条件时不按 Body 过滤；Multipart 字段规则按部件名匹配（非整段原文）
       </Typography.Paragraph>
 
       <Form.Item label="Body 匹配方式" style={{ marginBottom: 8 }}>
@@ -430,6 +486,7 @@ export function BodyRuleFields({
           options={[
             { label: '整段 Body', value: 'whole' },
             { label: '路径断言', value: 'path_assert' },
+            { label: 'Multipart 字段', value: 'multipart' },
           ]}
           disabled={disabled}
           onChange={(v) => onTierChange(v as BodyTier)}
@@ -783,6 +840,140 @@ export function BodyRuleFields({
           </div>
         </>
       ) : null}
+
+      {bodyTier === 'multipart' ? (
+        <>
+          <Typography.Paragraph type="secondary" style={{ marginBottom: 16 }}>
+            多条字段规则为「且」；同名多部件时取第一个部件
+          </Typography.Paragraph>
+          <div data-testid="body-multipart-fields">
+            <Form.List name={multipartFieldsPath}>
+              {(fields, { add, remove }) => (
+                <>
+                  {fields.length === 0 ? (
+                    <Typography.Text type="secondary">
+                      未添加 Multipart 字段规则 — 点击「添加字段」
+                    </Typography.Text>
+                  ) : null}
+                  {fields.map((field) => (
+                    <div key={field.key} style={{ marginBottom: 16 }}>
+                      <Flex gap={12} align="center">
+                        <Form.Item
+                          {...field}
+                          name={[field.name, 'name']}
+                          rules={[{ required: true, message: '请输入字段名' }]}
+                          style={{ flex: 1, marginBottom: 0 }}
+                        >
+                          <Input
+                            placeholder="字段名"
+                            aria-label="字段名"
+                            disabled={disabled}
+                          />
+                        </Form.Item>
+                        <Form.Item
+                          noStyle
+                          shouldUpdate={(prev, cur) =>
+                            multipartFieldsFormChanged(prefix, prev, cur)
+                          }
+                        >
+                          {({ getFieldValue, setFieldValue }) => {
+                            const op = (getFieldValue([
+                              ...multipartFieldsPath,
+                              field.name,
+                              'op',
+                            ]) ?? 'PRESENT') as MultipartFieldOp
+                            const showValue = needsMultipartValueField(op)
+                            const valuePlaceholder =
+                              op === 'FILENAME_EQUALS' ? '期望文件名' : '期望值'
+                            return (
+                              <>
+                                <Form.Item
+                                  {...field}
+                                  name={[field.name, 'op']}
+                                  initialValue="PRESENT"
+                                  style={{ width: 140, marginBottom: 0 }}
+                                >
+                                  <Select
+                                    placeholder="操作符"
+                                    options={MULTIPART_FIELD_OP_OPTIONS}
+                                    optionRender={helpOptionRender}
+                                    disabled={disabled}
+                                    onChange={(nextOp: MultipartFieldOp) => {
+                                      if (!needsMultipartValueField(nextOp)) {
+                                        setFieldValue(
+                                          [...multipartFieldsPath, field.name, 'value'],
+                                          undefined,
+                                        )
+                                      }
+                                    }}
+                                  />
+                                </Form.Item>
+                                {showValue ? (
+                                  <Form.Item
+                                    {...field}
+                                    name={[field.name, 'value']}
+                                    rules={[{ required: true, message: '请输入值' }]}
+                                    style={{ flex: 1, marginBottom: 0 }}
+                                  >
+                                    <Input
+                                      disabled={disabled}
+                                      placeholder={valuePlaceholder}
+                                      aria-label={valuePlaceholder}
+                                    />
+                                  </Form.Item>
+                                ) : null}
+                              </>
+                            )
+                          }}
+                        </Form.Item>
+                        <Button
+                          type="text"
+                          danger
+                          icon={<DeleteOutlined />}
+                          aria-label="删除条件"
+                          disabled={disabled}
+                          onClick={() => remove(field.name)}
+                        />
+                      </Flex>
+                      <Form.Item
+                        noStyle
+                        shouldUpdate={(prev, cur) =>
+                          multipartFieldsFormChanged(prefix, prev, cur)
+                        }
+                      >
+                        {({ getFieldValue }) => {
+                          const row = getFieldValue([
+                            ...multipartFieldsPath,
+                            field.name,
+                          ]) as MultipartFieldRowForm | undefined
+                          return (
+                            <Typography.Text
+                              type="secondary"
+                              style={{ display: 'block', marginTop: 8 }}
+                            >
+                              {summarizeMultipartField(row ?? {})}
+                            </Typography.Text>
+                          )
+                        }}
+                      </Form.Item>
+                    </div>
+                  ))}
+                  <Button
+                    type="dashed"
+                    block
+                    icon={<PlusOutlined />}
+                    disabled={disabled}
+                    data-testid="body-multipart-add"
+                    onClick={() => add({ name: '', op: 'PRESENT' })}
+                  >
+                    添加字段
+                  </Button>
+                </>
+              )}
+            </Form.List>
+          </div>
+        </>
+      ) : null}
     </>
   )
 }
@@ -878,6 +1069,7 @@ export function buildBodyRule(
   bodyMode?: BodyMode | '',
   bodyValue?: string,
   bodyAssertGroups?: Array<Array<AssertRowForm>>,
+  multipartFields?: MultipartFieldRowForm[],
 ): BodyRule | undefined {
   if (!bodyTier) {
     return undefined
@@ -892,7 +1084,13 @@ export function buildBodyRule(
     }
     return { type: 'JSON_ASSERT', assertGroups: normalized }
   }
-  // whole tier — never emit JSON_ASSERT
+  if (bodyTier === 'multipart') {
+    return {
+      type: 'MULTIPART_FIELDS',
+      multipartFields: normalizeMultipartFields(multipartFields),
+    }
+  }
+  // whole tier — never emit JSON_ASSERT / MULTIPART_FIELDS
   if (!bodyMode) {
     return undefined
   }
@@ -911,6 +1109,7 @@ export function bodyRuleToForm(bodyRule?: BodyRule | null): {
   bodyMode?: BodyMode | ''
   bodyValue?: string
   bodyAssertGroups?: BodyAssert[][]
+  multipartFields?: MultipartFieldRule[]
 } {
   if (!bodyRule) {
     return {
@@ -918,6 +1117,7 @@ export function bodyRuleToForm(bodyRule?: BodyRule | null): {
       bodyMode: '',
       bodyValue: undefined,
       bodyAssertGroups: undefined,
+      multipartFields: undefined,
     }
   }
   if (bodyRule.type === 'JSON_ASSERT') {
@@ -930,6 +1130,16 @@ export function bodyRuleToForm(bodyRule?: BodyRule | null): {
       bodyMode: '',
       bodyValue: undefined,
       bodyAssertGroups: groups,
+      multipartFields: undefined,
+    }
+  }
+  if (bodyRule.type === 'MULTIPART_FIELDS') {
+    return {
+      bodyTier: 'multipart',
+      bodyMode: '',
+      bodyValue: undefined,
+      bodyAssertGroups: undefined,
+      multipartFields: bodyRule.multipartFields ?? [],
     }
   }
   if (bodyRule.value === null && bodyRule.type === 'JSON_EQUAL') {
