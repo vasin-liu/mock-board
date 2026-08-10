@@ -17,7 +17,7 @@
 
 ### Try-match (TRY)
 
-- [ ] **TRY-01**: Try-match evaluate path accepts multipart samples and uses the same match semantics as the live mock plane
+- [x] **TRY-01**: Try-match evaluate path accepts multipart samples and uses the same match semantics as the live mock plane
 
 ### Call-log Near-Miss (LOGN)
 
@@ -64,7 +64,7 @@
 | MPART-04 | Phase 23 | Complete |
 | MPART-05 | Phase 23 | Complete |
 | MPART-06 | Phase 24 | Pending |
-| TRY-01 | Phase 24 | Pending |
+| TRY-01 | Phase 24 | Complete |
 | LOGN-01 | Phase 25 | Pending |
 | LOGN-02 | Phase 25 | Pending |
 | LOGN-03 | Phase 25 | Pending |

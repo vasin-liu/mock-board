@@ -150,7 +150,7 @@ Plans:
 
 **Wave 3** *(blocked on Wave 2 evaluate path)*
 
-- [ ] 24-05-PLAN.md — TryMatchPanel multipart parts builder UI
+- [x] 24-05-PLAN.md — TryMatchPanel multipart parts builder UI
 
 **Wave 4** *(blocked on Wave 3)*
 
