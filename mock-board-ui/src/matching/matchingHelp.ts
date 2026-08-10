@@ -1,5 +1,10 @@
 import { createElement, type ReactNode } from 'react'
-import type { HeaderMatchType, JsonAssertOp, QueryMatchType } from '../api/endpoints'
+import type {
+  HeaderMatchType,
+  JsonAssertOp,
+  MultipartFieldOp,
+  QueryMatchType,
+} from '../api/endpoints'
 
 export type HelpEntry = {
   shortLabel?: string
@@ -115,6 +120,35 @@ export const HEADER_MATCH_TYPE_HELP: Record<HeaderMatchType, HelpEntry> = {
   },
 }
 
+/** Multipart field ops — 1:1 with engine MultipartFieldOp (D-03, D-11). */
+export const MULTIPART_FIELD_OP_HELP: Record<MultipartFieldOp, HelpEntry> = {
+  PRESENT: {
+    shortLabel: '存在',
+    definition: '部件名存在即可（文本或文件部件均算）。',
+    positive: '字段 token 为文本部件或文件部件均命中',
+    negative: '请求中无该部件名不命中',
+  },
+  EQUALS: {
+    shortLabel: '等于',
+    definition: '仅文本部件；与 textValue 完全相等；文件部件不命中。',
+    positive: 'token 文本值等于 "abc" 命中',
+    negative: '值不同、文件部件或其它字段名不命中',
+  },
+  CONTAINS: {
+    shortLabel: '包含',
+    definition:
+      '仅文本部件子串包含；禁止理解为对整段 multipart MIME / boundary 原文做 CONTAINS。',
+    positive: 'note 文本含 "mid"（如 pre-mid-post）命中',
+    negative: '无子串或文件部件不命中',
+  },
+  FILENAME_EQUALS: {
+    shortLabel: '文件名等于',
+    definition: '仅文件部件；submittedFilename 精确相等；文本部件不命中。',
+    positive: 'file 提交文件名等于 "a.pdf" 命中',
+    negative: '文件名不同或文本部件不命中',
+  },
+}
+
 function section(title: string, lines: string[]): ReactNode {
   return createElement(
     'div',
@@ -161,12 +195,13 @@ export function getHeaderTabHelp(): ReactNode {
   )
 }
 
-/** Body tab Collapse body (HELP-01 topics + critical callouts). */
+/** Body tab Collapse body (HELP-01 topics + multipart MPART-06 / D-04). */
 export function getBodyTabHelp(): ReactNode {
   return helpShell(
-    section('整段 Body vs 路径断言', [
+    section('三种 Body 匹配方式', [
       '「整段 Body」：对整个请求体做 JSON 相等/子集、子串、正则或空 Body 等匹配。',
       '「路径断言」：按 JSONPath 逐条断言（线缆 type=JSON_ASSERT）。',
+      '「Multipart 字段」：按部件名匹配字段规则（线缆 type=MULTIPART_FIELDS），非整段原文。',
       '未配置 Body 条件时不按 Body 过滤。',
     ]),
     section('条件关系', [
@@ -174,10 +209,13 @@ export function getBodyTabHelp(): ReactNode {
       '同一断言组内多条为「且」；不同断言组之间为「或」（组内且、组间或）。',
       'Query / Header 条件仍为「且」，不会变成「或」。',
       '仅配置一个断言组且保存时，线缆与 v2.1 单组 asserts[] 兼容。',
-    ]),
-    section('multipart 与限制', [
-      'multipart 请求不支持 Body 匹配。',
       '最多 8 个 OR 组，全部组合计最多 32 条断言；REGEX 断言值最长 512 字符（与后台校验一致）。',
+    ]),
+    section('Multipart 字段', [
+      '多条字段规则为「且」（AND）；同名多部件时取第一个部件（first-part-wins）。',
+      '仅按部件名匹配；算子仅 PRESENT / EQUALS / CONTAINS / FILENAME_EQUALS（正反例见算子下拉提示）。',
+      '上限：最多 32 个部件；单部件文本/值不超过 64KiB；合计不超过请求 Body 上限；超限为软未命中（soft miss），不抛 HTTP 413。',
+      '不做文件二进制内容相等；不对整段 multipart MIME / boundary 原文做 CONTAINS；Studio 不支持粘贴原始 MIME。',
     ]),
     section('旧版 JSON_PATH vs EXISTS vs NOT_EMPTY', [
       '旧版 JSON_PATH（路径非空）在 [] / {} / "" 上未命中，与 EXISTS 不同：EXISTS 对空集合/空字符串仍算存在。',
