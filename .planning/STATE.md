@@ -2,9 +2,9 @@
 gsd_state_version: 1.0
 milestone: v2.4
 milestone_name: Multipart Matching + Log Near-Miss
-status: executing
-last_updated: "2026-08-10T14:31:27.910Z"
-last_activity: 2026-08-10 -- Phase 24 execution started
+status: planning
+last_updated: "2026-08-10T14:33:00.000Z"
+last_activity: 2026-08-10 -- Phase 24 context gathered
 progress:
   total_phases: 3
   completed_phases: 1
@@ -20,14 +20,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-08-08)
 
 **Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
-**Current focus:** Phase 24
+**Current focus:** Phase 24 — Matching Studio + Try-match Multipart
 
 ## Current Position
 
-Phase: 24 — EXECUTING
-Plan: 1 of ?
-Status: Executing Phase 24
-Last activity: 2026-08-10 -- Phase 24 execution started
+Phase: 24 (Matching Studio + Try-match Multipart) — CONTEXT GATHERED
+Plan: TBD
+Status: Ready for planning
+Last activity: 2026-08-10 -- Phase 24 context gathered
 
 ## Accumulated Context
 
@@ -40,6 +40,7 @@ v2.4 scoping decisions:
 - MATCH-F04 this milestone = multipart field-name only (not text/XML raw)
 - MATCH-F08-LOG = isomorphic panel near-miss via recompute (not persist on request_log)
 - Phase order: engine → Studio/try-match → call-log near-miss (23→24→25)
+- [Phase 24]: Studio bodyTier `multipart` + structured TryMatch `Sample.parts`; FILENAME_CONTAINS still deferred; no NearMissSection extract
 - [Phase 23]: Deferred FILENAME_CONTAINS to Phase 24 (D-09 discretion)
 - [Phase 23]: BodyMatcher MULTIPART_FIELDS temporarily soft-misses until plan 04
 - [Phase 23]: AttributionBuilder unchanged until plan 05 dedicated multipart summary
