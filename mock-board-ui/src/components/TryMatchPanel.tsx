@@ -36,8 +36,8 @@ import {
   type TryMatchSamplePart,
 } from '../api/tryMatch'
 
-/** Plan 06 flips when TryMatchLiveSender supports real multipart (D-10 interim). */
-const LIVE_MULTIPART_SUPPORTED = false
+/** Backend TryMatchLiveSender sends real MultiValueMap multipart when parts present (D-10). */
+const LIVE_MULTIPART_SUPPORTED = true
 
 const MULTIPART_LIVE_DISABLE_REASON =
   'Multipart 样本暂不支持真发；请先运行试匹配，或改用原文 Body'

@@ -816,7 +816,7 @@ describe('TryMatchPanel', () => {
       expect(rawCall.sample.body).toBe('{"ok":true}')
     })
 
-    it('live CTA disabled with honesty Tooltip when named parts present', async () => {
+    it('live CTA enabled with named parts when saved + clean (multipart live supported)', async () => {
       renderPanel({
         endpointId: 'ep-live',
         formDirty: false,
@@ -837,20 +837,44 @@ describe('TryMatchPanel', () => {
       fireEvent.change(screen.getByLabelText('部件名'), { target: { value: 'file1' } })
 
       await waitFor(() => {
+        expect(screen.getByTestId('try-match-live')).toBeEnabled()
+      })
+
+      fireEvent.click(screen.getByTestId('try-match-live'))
+      await waitFor(() => {
+        expect(screen.getByRole('dialog')).toBeInTheDocument()
+      })
+      const dialog = screen.getByRole('dialog')
+      expect(within(dialog).getByText('确认真发到 Mock 面')).toBeInTheDocument()
+      expect(within(dialog).getByText(/真发仅使用已保存配置/)).toBeInTheDocument()
+
+      expect(screen.queryByText('Multipart 样本暂不支持真发；请先运行试匹配，或改用原文 Body')).not.toBeInTheDocument()
+      expect(screen.queryByTestId('NearMissSection')).not.toBeInTheDocument()
+    })
+
+    it('live CTA still gated by endpointId / formDirty when parts present', async () => {
+      renderPanel({
+        endpointId: undefined,
+        formDirty: false,
+        defaultMethod: 'POST',
+        defaultPath: '/api/upload',
+      })
+
+      fireEvent.click(screen.getByText('Multipart 部件'))
+      await waitFor(() => {
+        expect(screen.getByTestId('try-match-parts-add')).toBeInTheDocument()
+      })
+      fireEvent.click(screen.getByTestId('try-match-parts-add'))
+      fireEvent.change(screen.getByLabelText('部件名'), { target: { value: 'file1' } })
+
+      await waitFor(() => {
         expect(screen.getByTestId('try-match-live')).toBeDisabled()
       })
-
-      // Ant Design Tooltip on disabled button: title lives on wrapping span
       const liveWrap = screen.getByTestId('try-match-live').parentElement
-      expect(liveWrap).toBeTruthy()
       fireEvent.mouseEnter(liveWrap!)
       await waitFor(() => {
-        expect(
-          screen.getByText('Multipart 样本暂不支持真发；请先运行试匹配，或改用原文 Body'),
-        ).toBeInTheDocument()
+        expect(screen.getByText('请先保存接口后再真发（仅已保存配置）')).toBeInTheDocument()
       })
-
-      expect(screen.queryByTestId('NearMissSection')).not.toBeInTheDocument()
     })
 
     it('keeps near-miss section inline under try-match-near-misses (no extract)', async () => {
