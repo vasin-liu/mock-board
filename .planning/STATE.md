@@ -2,9 +2,9 @@
 gsd_state_version: 1.0
 milestone: v2.4
 milestone_name: Multipart Matching + Log Near-Miss
-status: phase_complete_awaiting_uat
-last_updated: "2026-08-10T18:16:31.000Z"
-last_activity: 2026-08-11 -- Phase 24 verification passed (3/3); ready for Phase 25
+status: planning
+last_updated: "2026-08-12T00:00:00.000Z"
+last_activity: 2026-08-12 -- Phase 25 context gathered
 progress:
   total_phases: 3
   completed_phases: 2
@@ -20,14 +20,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-08-08)
 
 **Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
-**Current focus:** Phase 25 — Call-log Near-Miss (Phase 24 verified; optional UAT)
+**Current focus:** Phase 25 — Call-log Near-Miss
 
 ## Current Position
 
-Phase: 25 (Call-log Near-Miss) — ready to plan/discuss
-Plan: Not started
-Status: Phase 24 complete (verification passed 3/3); awaiting optional UAT; ready for next phase
-Last activity: 2026-08-11 -- Phase 24 verification passed (3/3); ready for Phase 25
+Phase: 25 (Call-log Near-Miss) — CONTEXT GATHERED
+Plan: TBD
+Status: Ready for planning
+Last activity: 2026-08-12 -- Phase 25 context gathered
 
 ## Accumulated Context
 
@@ -62,6 +62,7 @@ v2.4 scoping decisions:
 - [Phase 23]: bodyCost counts MULTIPART_FIELDS failedBody.size() like JSON_ASSERT (A1)
 - [Phase 23]: Cap under test is multipart-max-parts=1 via nested DynamicPropertySource; Boot multipart max stays default so container does not 413 first
 - [Phase 23]: requestMetrics must null-check rawBytes — multipart Parts path intentionally leaves rawBytes null
+- [Phase 25]: Extract NearMissSection; diagnose-from-log recompute; honesty Alerts; never persist / BranchSelector
 
 ### Deferred Items
 
@@ -92,7 +93,7 @@ v2.4 scoping decisions:
 
 ## Session Continuity
 
-Last session: 2026-08-10T18:16:31.000Z
+Last session: 2026-08-11T22:56:57.448Z
 
 ## Performance Metrics
 
