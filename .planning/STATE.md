@@ -2,13 +2,13 @@
 gsd_state_version: 1.0
 milestone: v2.4
 milestone_name: Multipart Matching + Log Near-Miss
-status: planning
-last_updated: "2026-08-12T00:00:00.000Z"
-last_activity: 2026-08-12 -- Phase 25 context gathered
+status: Ready for execution
+last_updated: "2026-08-11T23:46:55.925Z"
+last_activity: 2026-08-12 -- Phase 25 planned (5 plans)
 progress:
   total_phases: 3
   completed_phases: 2
-  total_plans: 14
+  total_plans: 19
   completed_plans: 14
   percent: 67
 ---
@@ -24,10 +24,10 @@ See: .planning/PROJECT.md (updated 2026-08-08)
 
 ## Current Position
 
-Phase: 25 (Call-log Near-Miss) — CONTEXT GATHERED
-Plan: TBD
-Status: Ready for planning
-Last activity: 2026-08-12 -- Phase 25 context gathered
+Phase: 25 (Call-log Near-Miss) — PLANNED
+Plan: 25-01 ready
+Status: Ready for execution
+Last activity: 2026-08-12 -- Phase 25 planned (5 plans)
 
 ## Accumulated Context
 
@@ -88,12 +88,12 @@ v2.4 scoping decisions:
 
 ## Next Actions
 
-1. `/gsd-discuss-phase 25` or `/gsd-plan-phase 25` — Call-log Near-Miss
+1. `/gsd-execute-phase 25` — Call-log Near-Miss (5 plans)
 2. Optional: `/gsd-verify-work 24` — operator UAT for Matching Studio multipart UX
 
 ## Session Continuity
 
-Last session: 2026-08-11T22:56:57.448Z
+Last session: 2026-08-12 — Phase 25 PLAN.md files written (25-01…25-05)
 
 ## Performance Metrics
 
