@@ -21,9 +21,9 @@
 
 ### Call-log Near-Miss (LOGN)
 
-- [ ] **LOGN-01**: Call-log detail shows near-miss isomorphic with the try-match panel (shared UI component)
-- [ ] **LOGN-02**: Near-miss is recomputed on expand (not persisted on `request_log`) and never changes `BranchSelector` / live winners
-- [ ] **LOGN-03**: When snapshot is missing, truncated, or multipart-opaque, UI shows an honesty warning instead of implying a complete diagnosis
+- [x] **LOGN-01**: Call-log detail shows near-miss isomorphic with the try-match panel (shared UI component)
+- [x] **LOGN-02**: Near-miss is recomputed on expand (not persisted on `request_log`) and never changes `BranchSelector` / live winners
+- [x] **LOGN-03**: When snapshot is missing, truncated, or multipart-opaque, UI shows an honesty warning instead of implying a complete diagnosis
 
 ## Future Requirements
 
@@ -65,9 +65,9 @@
 | MPART-05 | Phase 23 | Complete |
 | MPART-06 | Phase 24 | Complete |
 | TRY-01 | Phase 24 | Complete |
-| LOGN-01 | Phase 25 | Pending |
-| LOGN-02 | Phase 25 | Pending |
-| LOGN-03 | Phase 25 | Pending |
+| LOGN-01 | Phase 25 | Complete |
+| LOGN-02 | Phase 25 | Complete |
+| LOGN-03 | Phase 25 | Complete |
 
 **Coverage:**
 

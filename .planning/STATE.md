@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.4
 milestone_name: Multipart Matching + Log Near-Miss
 status: executing
-last_updated: "2026-08-12T00:20:22.779Z"
-last_activity: 2026-08-12 -- Completed 25-01 NearMissSection extract
+last_updated: "2026-08-12T01:31:02.106Z"
+last_activity: 2026-08-12 -- Completed 25-04 CallLogs expand near-miss + honesty Alert
 progress:
   total_phases: 3
-  completed_phases: 1
+  completed_phases: 3
   total_plans: 21
-  completed_plans: 16
-  percent: 76
+  completed_plans: 21
+  percent: 100
 ---
 
 # Project State
@@ -25,9 +25,9 @@ See: .planning/PROJECT.md (updated 2026-08-08)
 ## Current Position
 
 Phase: 25 (Call-log Near-Miss) — IN PROGRESS
-Plan: 25-01 + 25-02 complete; next 25-03 (diagnose-from-log)
+Plan: 25-01…25-05 plans complete; next phase verify
 Status: Executing
-Last activity: 2026-08-12 -- Completed 25-01 NearMissSection extract (+ 25-02 already done)
+Last activity: 2026-08-12 -- Completed 25-04 CallLogs expand near-miss + honesty Alert
 
 ## Accumulated Context
 
@@ -65,6 +65,7 @@ v2.4 scoping decisions:
 - [Phase 25]: Extract NearMissSection; diagnose-from-log recompute; honesty Alerts; never persist / BranchSelector
 - [Phase 25 plan 02]: SnapshotBodyReconstructor detects kind=multipart before string path; Result.multipartOpaque for overflow/file/valueTruncated/A5 parse fail; file parts force textValue=null
 - [Phase 25]: NearMissSection extracted to shared module; TryMatch imports it — LOGN-01 / Pitfall 7 — CallLogs must reuse same List chrome in plan 04
+- [Phase 25 plan 04]: CallLogs expand always getLogNearMiss; honesty Alert + NearMissSection(log-near-misses); refetch every expand; no client rank
 
 ### Deferred Items
 

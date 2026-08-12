@@ -87,7 +87,7 @@ Phase artifacts: [milestones/v2.3-phases/](milestones/v2.3-phases/)
 
 - [x] **Phase 23: Multipart Engine + Model** — Parse capped multipart parts; field-name match + Chinese diagnose; IMEX additive fail-loud (completed 2026-08-09)
 - [x] **Phase 24: Matching Studio + Try-match Multipart** — Configure multipart field rules in Studio; evaluate samples match live semantics (completed 2026-08-10)
-- [ ] **Phase 25: Call-log Near-Miss** — Log detail shows panel-isomorphic near-miss via recompute + honesty warnings
+- [x] **Phase 25: Call-log Near-Miss** — Log detail shows panel-isomorphic near-miss via recompute + honesty warnings (completed 2026-08-12)
 
 ## Phase Details
 
@@ -178,15 +178,15 @@ Plans:
 **Wave 2** *(25-02 parallel with wave 1 completion; 25-03 blocked on 25-02)*
 
 - [x] 25-02-PLAN.md — SnapshotBodyReconstructor multipart summary → BodySnapshot (D-08)
-- [ ] 25-03-PLAN.md — diagnose-from-log API + NearMissDiagnostics recompute (LOGN-02/03)
+- [x] 25-03-PLAN.md — diagnose-from-log API + NearMissDiagnostics recompute (LOGN-02/03)
 
 **Wave 3** *(blocked on 25-01 + 25-03)*
 
-- [ ] 25-04-PLAN.md — CallLogs expand diagnose + honesty Alert + Vitest (LOGN-01/02/03)
+- [x] 25-04-PLAN.md — CallLogs expand diagnose + honesty Alert + Vitest (LOGN-01/02/03)
 
 **Wave 4** *(blocked on 25-03)*
 
-- [ ] 25-05-PLAN.md — Regression: BranchSelector golden + try-match near-miss + no-persist freeze
+- [x] 25-05-PLAN.md — Regression: BranchSelector golden + try-match near-miss + no-persist freeze
 
 **UI hint**: yes
 
@@ -201,7 +201,7 @@ Plans:
 | 20–22 | v2.3 | 18/18 | Complete | 2026-08-06 |
 | 23 | v2.4 | 8/8 | Complete   | 2026-08-09 |
 | 24 | v2.4 | 6/6 | Complete    | 2026-08-10 |
-| 25 | v2.4 | 2/5 | In Progress|  |
+| 25 | v2.4 | 5/5 | Complete   | 2026-08-12 |
 
 ---
 *Last updated: 2026-08-12 — Phase 25 in progress (25-01 + 25-02 complete)*
