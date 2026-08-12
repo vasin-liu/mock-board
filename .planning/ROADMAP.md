@@ -7,7 +7,7 @@
 - ✅ **v2.1 Matching UX + JSON Body Asserts** — Phases 13–16 ([shipped 2026-07-30](milestones/v2.1-ROADMAP.md))
 - ✅ **v2.2 Matching Studio** — Phases 17–19 ([shipped 2026-08-04](milestones/v2.2-ROADMAP.md))
 - ✅ **v2.3 Matching Debug Depth** — Phases 20–22 ([shipped 2026-08-06](milestones/v2.3-ROADMAP.md))
-- 🚧 **v2.4 Multipart Matching + Log Near-Miss** — Phases 23–25 (in planning)
+- ✅ **v2.4 Multipart Matching + Log Near-Miss** — Phases 23–25 ([shipped 2026-08-12](milestones/v2.4-ROADMAP.md))
 
 ## Phases
 
@@ -83,13 +83,23 @@ Phase artifacts: [milestones/v2.3-phases/](milestones/v2.3-phases/)
 
 </details>
 
-### v2.4 Multipart Matching + Log Near-Miss (active)
+<details>
+<summary>✅ v2.4 Multipart Matching + Log Near-Miss (Phases 23–25) — SHIPPED 2026-08-12</summary>
 
-- [x] **Phase 23: Multipart Engine + Model** — Parse capped multipart parts; field-name match + Chinese diagnose; IMEX additive fail-loud (completed 2026-08-09)
-- [x] **Phase 24: Matching Studio + Try-match Multipart** — Configure multipart field rules in Studio; evaluate samples match live semantics (completed 2026-08-10)
-- [x] **Phase 25: Call-log Near-Miss** — Log detail shows panel-isomorphic near-miss via recompute + honesty warnings (completed 2026-08-12)
+- [x] Phase 23: Multipart Engine + Model (8/8) — completed 2026-08-09
+- [x] Phase 24: Matching Studio + Try-match Multipart (6/6) — completed 2026-08-10
+- [x] Phase 25: Call-log Near-Miss (5/5) — completed 2026-08-12
+
+Full details: [milestones/v2.4-ROADMAP.md](milestones/v2.4-ROADMAP.md) · Requirements: [milestones/v2.4-REQUIREMENTS.md](milestones/v2.4-REQUIREMENTS.md)
+
+Phase artifacts: [milestones/v2.4-phases/](milestones/v2.4-phases/)
+
+</details>
 
 ## Phase Details
+
+<details>
+<summary>v2.4 phase details (archived — see milestones/v2.4-ROADMAP.md)</summary>
 
 ### Phase 23: Multipart Engine + Model
 
@@ -190,6 +200,8 @@ Plans:
 
 **UI hint**: yes
 
+</details>
+
 ## Progress
 
 | Phase | Milestone | Plans | Status | Completed |
@@ -199,9 +211,7 @@ Plans:
 | 13–16 | v2.1 | 16/16 | Complete | 2026-07-30 |
 | 17–19 | v2.2 | 14/14 | Complete | 2026-08-04 |
 | 20–22 | v2.3 | 18/18 | Complete | 2026-08-06 |
-| 23 | v2.4 | 8/8 | Complete   | 2026-08-09 |
-| 24 | v2.4 | 6/6 | Complete    | 2026-08-10 |
-| 25 | v2.4 | 5/5 | Complete   | 2026-08-12 |
+| 23–25 | v2.4 | 19/19 | Complete | 2026-08-12 |
 
 ---
-*Last updated: 2026-08-12 — Phase 25 plans 01–05 complete (verify next)*
+*Last updated: 2026-08-12 — v2.4 shipped (Phases 23–25)*

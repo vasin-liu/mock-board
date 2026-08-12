@@ -1,5 +1,24 @@
 # Milestones
 
+## v2.4 Multipart Matching + Log Near-Miss (Shipped: 2026-08-12)
+
+**Phases completed:** 3 phases (23–25), 19 plans, 37 tasks  
+**Closeout:** verified_closeout (all phase VERIFICATIONs passed 3/3+4/4+3/3; open-artifact audit clear; formal milestone audit not run)  
+**Git range:** `v2.3` → `v2.4` — 90 commits · 132 files · +16,883 / −1,376  
+**Timeline:** 2026-08-08 → 2026-08-12 (~4 days)
+
+**Key accomplishments:**
+
+- Multipart Engine — capped Parts parse; `MULTIPART_FIELDS` + PRESENT/EQUALS/CONTAINS/FILENAME_EQUALS; Chinese diagnose; soft-miss over-cap; IMEX schemaVersion 1 fail-loud
+- Matching Studio — Body tier「Multipart 字段」+ Chinese op help/summaries; try-match `Sample.parts` evaluate parity + real MultiValueMap live send
+- Call-log Near-Miss — shared `NearMissSection`; `GET /api/logs/{id}/near-miss` recompute; honesty Alerts for absent/truncated/multipart-opaque; never BranchSelector / never persist
+
+**Tech debt carried:** OPS-F01 podman; IMEX-F01 multi-sibling MERGE; MATCH-F04-EXT text/raw/XML; MATCH-F05/F07; FILENAME_CONTAINS; LOGN-F01 persist near-miss; NEAR-F01 mock 404 near-miss; historical config versioning for log diagnose
+
+See [milestones/v2.4-ROADMAP.md](milestones/v2.4-ROADMAP.md), [milestones/v2.4-REQUIREMENTS.md](milestones/v2.4-REQUIREMENTS.md), [milestones/v2.4-phases/](milestones/v2.4-phases/).
+
+---
+
 ## v2.3 Matching Debug Depth (Shipped: 2026-08-06)
 
 **Phases completed:** 3 phases (20–22), 18 plans, 36 tasks  

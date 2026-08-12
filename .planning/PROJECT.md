@@ -2,7 +2,7 @@
 
 ## What This Is
 
-mock-board 是一个面向开发团队和 QA 的第三方接口模拟与响应服务。使用者通过可视化 Matching Studio 配置 REST/HTTP 接口：按 method、path、query、header、body 多维匹配（含 `JSON_ASSERT` 路径断言与 OR 组），在多个响应分支间确定性命中，返回静态、Handlebars 模板或 GraalJS 脚本动态响应，并可注入延迟、错误码与扩展故障（超时/RST/畸形）。抽屉内试匹配支持粘贴样例、调用日志快照回放、near-miss 解释，以及带确认的本机 mock 面真发。配置持久化到 H2 或 PostgreSQL 供团队共享，保存后即时生效无需重启；支持版本化 JSON 导入导出与 OpenAPI 3.x 批量生成端点草稿。
+mock-board 是一个面向开发团队和 QA 的第三方接口模拟与响应服务。使用者通过可视化 Matching Studio 配置 REST/HTTP 接口：按 method、path、query、header、body 多维匹配（含 `JSON_ASSERT` 路径断言 / OR 组，以及 `MULTIPART_FIELDS` 表单字段规则），在多个响应分支间确定性命中，返回静态、Handlebars 模板或 GraalJS 脚本动态响应，并可注入延迟、错误码与扩展故障（超时/RST/畸形）。抽屉内试匹配支持粘贴样例、multipart 部件样本、调用日志快照回放、near-miss 解释，以及带确认的本机 mock 面真发（含真实 multipart）。调用日志详情可按需重算与试匹配同构的 near-miss，并在快照不完整时给出中文诚实提示。配置持久化到 H2 或 PostgreSQL 供团队共享，保存后即时生效无需重启；支持版本化 JSON 导入导出与 OpenAPI 3.x 批量生成端点草稿。
 
 ## Core Value
 
@@ -10,19 +10,15 @@ mock-board 是一个面向开发团队和 QA 的第三方接口模拟与响应�
 
 ## Current State
 
-**Shipped v2.3 (2026-08-06):** Matching Debug Depth — Phases 20–22, 18 plans, 12/12 requirements, verified_closeout (phase VERIFICATIONs; formal milestone audit skipped).
+**Shipped v2.4 (2026-08-12):** Multipart Matching + Log Near-Miss — Phases 23–25, 19 plans, 10/10 requirements, verified_closeout (phase VERIFICATIONs; open-artifact audit clear; formal milestone audit skipped).
 
-Delivered on top of v2.2: optional request snapshots (default off, redact + truncate), panel near-miss with Chinese failed-rule summaries (`BranchSelector` unchanged), confirmed live send via separate `/try-match/live` while evaluate stays dry.
+Delivered on top of v2.3: capped multipart Parts parse + field-name match with Chinese diagnose; Matching Studio multipart rules + try-match `Sample.parts` parity + live MultiValueMap send; Call Logs expand isomorphic near-miss via recompute + honesty Alerts (`BranchSelector` / persist unchanged).
 
-Prior: **v2.2 (2026-08-04)** Matching Studio; **v2.1 (2026-07-30)** Matching UX + JSON body asserts; **v2.0 (2026-07-29)** Production Power; **v1.0 (2026-07-01)** REST/HTTP MVP.
+Prior: **v2.3 (2026-08-06)** Matching Debug Depth; **v2.2 (2026-08-04)** Matching Studio; **v2.1 (2026-07-30)** Matching UX + JSON body asserts; **v2.0 (2026-07-29)** Production Power; **v1.0 (2026-07-01)** REST/HTTP MVP.
 
-## Current Milestone: v2.4 Multipart Matching + Log Near-Miss
+## Current Milestone
 
-**Goal:** 支持按 multipart 表单字段匹配请求，并在调用日志详情中复用试匹配面板的 near-miss 诊断，让「配规则 → 查日志排错」更完整。
-
-**Target features:**
-- MATCH-F04 — `multipart/form-data` 按字段名匹配（文件上传场景）
-- MATCH-F08-LOG — 调用日志详情展示与试匹配面板同构的 near-miss（失败规则中文摘要）
+**Awaiting next milestone** — run `/gsd-new-milestone` to define v2.5+ scope.
 
 ## Requirements
 
@@ -54,11 +50,14 @@ Prior: **v2.2 (2026-08-04)** Matching Studio; **v2.1 (2026-07-30)** Matching UX 
 - ✓ 调用日志可选 request snapshot，body 截断存储（TRY-F01 / SNAP-*）—— v2.3 (Phase 20)
 - ✓ 试匹配结果展示 near-miss 分支与失败断言摘要（MATCH-F08，仅面板）—— v2.3 (Phase 21)
 - ✓ 试匹配默认 dry-run；带确认的面板「真发」到本服务 mock 面（MATCH-F06 / LIVE-*）—— v2.3 (Phase 22)
+- ✓ multipart/form-data 按字段名匹配（MATCH-F04 字段规则）—— v2.4 (Phases 23–24)
+- ✓ Matching Studio multipart 规则 + 中文帮助/摘要 —— v2.4 (Phase 24)
+- ✓ 试匹配 multipart `Sample.parts` 与 live 语义一致 + 真发 multipart —— v2.4 (Phase 24)
+- ✓ 调用日志详情同构 near-miss（重算 + 诚实提示）—— v2.4 (Phase 25)
 
 ### Active
 
-- multipart/form-data 按字段名匹配（MATCH-F04 本里程碑范围）—— v2.4
-- 调用日志详情内 near-miss，与试匹配面板同构（MATCH-F08-LOG）—— v2.4
+*(None — define next milestone via `/gsd-new-milestone`.)*
 
 ### Out of Scope
 
@@ -68,13 +67,16 @@ Prior: **v2.2 (2026-08-04)** Matching Studio; **v2.1 (2026-07-30)** Matching UX 
 - 直接嵌入 MockServer/WireMock —— 自研引擎保持演进自由
 - 未沙箱脚本 —— 共享服务器等同 RCE 风险
 - 实时多人协同编辑 —— 用持久化 + 导入导出替代
-- text / raw / XML 非 JSON body 匹配 —— MATCH-F04 本里程碑仅 multipart；其余仍 Future
-- OpenAPI → JSON_ASSERT 草稿 —— MATCH-F05 仍 Future
-- 完整布尔 AST / 嵌套 OR-AND —— MATCH-F07 仍 Future
-- Always-on near-miss in mock 404 bodies —— NEAR-F01 仍 Future
+- text / raw / XML 非 JSON body 匹配 —— MATCH-F04-EXT Future
+- OpenAPI → JSON_ASSERT 草稿 —— MATCH-F05 Future
+- 完整布尔 AST / 嵌套 OR-AND —— MATCH-F07 Future
+- Always-on near-miss in mock 404 bodies —— NEAR-F01 Future
+- Persist near-miss on `request_log` —— LOGN-F01 rejected for v2.4
+- FILENAME_CONTAINS / 二进制文件内容相等 —— Future / anti-feature
 - 强制 Flyway 改写历史 `JSON_PATH` —— 兼容保留 + 可选 UI 转换（已交付）
 - Podman 本地镜像构建 / IMEX multi-sibling MERGE UX —— OPS-F01 / IMEX-F01 结转
 - 代理转发 / 录制回放 / 状态机 —— 新能力轨道
+- Historical config versioning for「请求当时」near-miss —— Future
 
 ## Context
 
@@ -88,9 +90,11 @@ Prior: **v2.2 (2026-08-04)** Matching Studio; **v2.1 (2026-07-30)** Matching UX 
 
 **Shipped v2.3 (2026-08-06):** 3 phases (20–22), 18 plans, verified_closeout; snapshot + near-miss + confirmed live send. Git range `v2.2`→`v2.3`: 130 commits · 111 files · +16,292/−822.
 
+**Shipped v2.4 (2026-08-12):** 3 phases (23–25), 19 plans, verified_closeout; multipart field match + Studio/try-match + log near-miss. Git range `v2.3`→`v2.4`: 90 commits · 132 files · +16,883/−1,376.
+
 **Stack:** JDK 21, Spring Boot 4.1, Spring MVC + virtual threads, JPA/H2 + PostgreSQL profile, Flyway, Handlebars, GraalJS, React 19 + Ant Design 6 + Vite 8, Vitest + Playwright.
 
-**Architecture:** 双端口隔离（admin / mock），不可变 `RoutingTable` 快照，GraalJS 沙箱脚本 bulkhead，异步故障调度，版本化 IMEX + OpenAPI import → 单次 `RouteRegistry.rebuild`；`JSON_ASSERT`（含 OR 组）与 legacy `JSON_PATH` 并存；试匹配复用 `matchContext` + `AttributionBuilder`（evaluate 不写日志）；near-miss 仅 evaluate 路径；live send 经 loopback RestClient 走完整 mock 面。
+**Architecture:** 双端口隔离（admin / mock），不可变 `RoutingTable` 快照，GraalJS 沙箱脚本 bulkhead，异步故障调度，版本化 IMEX + OpenAPI import → 单次 `RouteRegistry.rebuild`；`JSON_ASSERT`（含 OR 组）与 `MULTIPART_FIELDS` 与 legacy `JSON_PATH` 并存；试匹配复用 `matchContext` + `AttributionBuilder`（evaluate 不写日志）；panel near-miss 与 Call Logs diagnose-from-log 共用 `NearMissDiagnostics` + `NearMissSection`（永不改 `BranchSelector`）；live send 经 loopback RestClient（含真实 multipart）。
 
 ## Constraints
 
@@ -98,7 +102,7 @@ Prior: **v2.2 (2026-08-04)** Matching Studio; **v2.1 (2026-07-30)** Matching UX 
 - **Engine**: 自研 Mock 引擎，借鉴 WireMock/Mockoon
 - **Storage**: H2 本地默认；PostgreSQL 生产可切换（已交付）
 - **Deployment**: 服务器部署 + DB 共享配置
-- **Scope**: REST/HTTP（v1–v2.4）；v2.4 聚焦 multipart 字段匹配 + 日志 near-miss；不做 F05/F07/NEAR-F01
+- **Scope**: REST/HTTP（v1–v2.4）；不做 F05/F07/NEAR-F01/LOGN-F01
 
 ## Key Decisions
 
@@ -127,6 +131,13 @@ Prior: **v2.2 (2026-08-04)** Matching Studio; **v2.1 (2026-07-30)** Matching UX 
 | Snapshot default off + redact Auth/Cookie | 共享部署密钥与 DB 体积 | ✓ Good — SNAP-02/04 |
 | Near-miss only on evaluate; never BranchSelector | 诊断不得改变线上命中 | ✓ Good — NEAR-03/04 |
 | Separate `/try-match/live` + confirm + saved-only | SSRF/副作用可控；草稿不真发 | ✓ Good — LIVE-01..04 |
+| v2.4 = engine → Studio/try-match → log near-miss | 引擎先于 UI；日志诊断依赖 multipart diagnose + snapshot honesty | ✓ Good — shipped |
+| Multipart via servlet Parts; zero new MIME deps | STACK；mime4j 仅逃生舱 | ✓ Good — Phase 23 |
+| Soft-miss over-cap (never mock 413 as primary) | 不破坏既有 upload 契约 | ✓ Good — MPART-04 |
+| Try-match structured `Sample.parts` (not raw MIME paste) | 避免 mime4j；与 live Parts 同形 | ✓ Good — TRY-01 |
+| Live multipart = real MultiValueMap or honesty disable | 禁止假 string body | ✓ Good — Phase 24 D-10 |
+| Log near-miss = recompute + shared NearMissSection | 反持久化；反 UI 分叉 | ✓ Good — LOGN-01/02 |
+| Honesty Alert for absent/truncated/multipart-opaque | 不假装完整诊断 | ✓ Good — LOGN-03 |
 
 ## Evolution
 
@@ -146,4 +157,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-08-08 — milestone v2.4 started*
+*Last updated: 2026-08-12 after v2.4 milestone*
