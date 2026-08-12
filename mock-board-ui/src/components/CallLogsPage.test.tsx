@@ -10,7 +10,13 @@ import { CallLogsPage } from './CallLogsPage'
 
 vi.mock('../api/logs', async () => {
   const actual = await vi.importActual<typeof logsApi>('../api/logs')
-  return { ...actual, listLogs: vi.fn(), clearLogs: vi.fn(), getLog: vi.fn() }
+  return {
+    ...actual,
+    listLogs: vi.fn(),
+    clearLogs: vi.fn(),
+    getLog: vi.fn(),
+    getLogNearMiss: vi.fn(),
+  }
 })
 
 vi.mock('../api/endpoints', async () => {
@@ -75,6 +81,10 @@ describe('CallLogsPage', () => {
       page: 0,
       size: 20,
       retentionLimit: 10_000,
+    })
+    vi.mocked(logsApi.getLogNearMiss).mockResolvedValue({
+      nearMisses: [],
+      warnings: [],
     })
   })
 
@@ -389,6 +399,149 @@ describe('CallLogsPage', () => {
         await screen.findByText('快照详情加载失败，请收起后重试'),
       ).toBeInTheDocument()
       expect(screen.queryByTestId('log-request-snapshot-body')).not.toBeInTheDocument()
+    })
+  })
+
+  // Phase 25 — Call Logs expand near-miss diagnose + honesty (LOGN-01/02/03)
+  describe('Phase 25 call-log near-miss expand', () => {
+    const nearMissCandidate = {
+      endpointId: 'ep-1',
+      branchId: 'branch-runner-up',
+      branchName: '接近分支',
+      branchListIndex: 2,
+      distance: 3,
+      failedQuery: ['tier EXACT gold'],
+      failedHeader: [] as string[],
+      failedBody: [] as { summary?: string }[],
+    }
+
+    async function expandFirstRow() {
+      const user = userEvent.setup()
+      renderPage()
+      await screen.findByText('/users')
+      const expandButton = document.querySelector('.ant-table-row-expand-icon') as HTMLElement
+      await user.click(expandButton)
+      return user
+    }
+
+    it('expand always calls getLogNearMiss even when requestSnapshotPresent=false', async () => {
+      vi.mocked(logsApi.listLogs).mockResolvedValue({
+        content: [
+          {
+            ...sampleLog,
+            requestSnapshotPresent: false,
+          },
+        ],
+        totalElements: 1,
+        page: 0,
+        size: 20,
+        retentionLimit: 10_000,
+      })
+
+      await expandFirstRow()
+
+      await waitFor(() => {
+        expect(logsApi.getLogNearMiss).toHaveBeenCalledWith('log-1')
+      })
+      expect(logsApi.getLog).not.toHaveBeenCalled()
+    })
+
+    it('candidates mount NearMissSection under log-near-misses with title 接近命中的分支', async () => {
+      vi.mocked(logsApi.getLogNearMiss).mockResolvedValue({
+        nearMisses: [nearMissCandidate],
+        warnings: [],
+      })
+
+      await expandFirstRow()
+
+      expect(await screen.findByTestId('log-near-misses')).toBeInTheDocument()
+      expect(screen.getByText('接近命中的分支')).toBeInTheDocument()
+      expect(screen.getByText('接近分支')).toBeInTheDocument()
+      expect(screen.getByTestId('log-near-miss-config-drift')).toHaveTextContent(
+        '接近命中按当前接口配置重新计算；日志中的历史命中分支不变。',
+      )
+    })
+
+    it.each([
+      {
+        label: 'absent',
+        warnings: [
+          '该调用未保存完整请求快照（快照默认关闭或缺失）。\n接近命中仅基于方法/路径等可用维度，不能视为完整 Body 诊断。',
+        ],
+      },
+      {
+        label: 'truncated',
+        warnings: [
+          '请求快照 Body 已截断。\n接近命中勿视为完整 Body 诊断；可用维度仍会尽力展示。',
+        ],
+      },
+      {
+        label: 'multipart-opaque',
+        warnings: [
+          'multipart 快照仅为摘要（或含文件部件/溢出）。\nBody 字段诊断可能不完整，请勿当作完整断言结果。',
+        ],
+      },
+    ])('honesty triad — $label warnings show log-near-miss-honesty', async ({ warnings }) => {
+      vi.mocked(logsApi.getLogNearMiss).mockResolvedValue({
+        nearMisses: [nearMissCandidate],
+        warnings,
+      })
+
+      await expandFirstRow()
+
+      const alert = await screen.findByTestId('log-near-miss-honesty')
+      expect(alert).toHaveTextContent('接近命中诊断不完整')
+      expect(alert).toHaveTextContent(warnings[0]!.split('\n')[0]!)
+      // May coexist with List
+      expect(screen.getByTestId('log-near-misses')).toBeInTheDocument()
+    })
+
+    it('empty nearMisses + warnings → Alert alone, no empty List chrome', async () => {
+      vi.mocked(logsApi.getLogNearMiss).mockResolvedValue({
+        nearMisses: [],
+        warnings: [
+          '该调用未保存完整请求快照（快照默认关闭或缺失）。\n接近命中仅基于方法/路径等可用维度，不能视为完整 Body 诊断。',
+        ],
+      })
+
+      await expandFirstRow()
+
+      expect(await screen.findByTestId('log-near-miss-honesty')).toBeInTheDocument()
+      expect(screen.queryByTestId('log-near-misses')).not.toBeInTheDocument()
+      expect(screen.queryByText('接近命中的分支')).not.toBeInTheDocument()
+      expect(screen.queryByText('暂无接近命中')).not.toBeInTheDocument()
+    })
+
+    it('empty nearMisses + empty warnings → neither Alert nor section', async () => {
+      vi.mocked(logsApi.getLogNearMiss).mockResolvedValue({
+        nearMisses: [],
+        warnings: [],
+      })
+
+      await expandFirstRow()
+
+      await waitFor(() => {
+        expect(logsApi.getLogNearMiss).toHaveBeenCalled()
+      })
+      expect(await screen.findByTestId('log-near-miss-config-drift')).toBeInTheDocument()
+      expect(screen.queryByTestId('log-near-miss-honesty')).not.toBeInTheDocument()
+      expect(screen.queryByTestId('log-near-misses')).not.toBeInTheDocument()
+      expect(screen.queryByText('接近命中的分支')).not.toBeInTheDocument()
+    })
+
+    it('does not show distance in expand near-miss DOM', async () => {
+      vi.mocked(logsApi.getLogNearMiss).mockResolvedValue({
+        nearMisses: [nearMissCandidate],
+        warnings: [],
+      })
+
+      await expandFirstRow()
+
+      const section = await screen.findByTestId('log-near-misses')
+      expect(section).not.toHaveTextContent('distance')
+      expect(section).not.toHaveTextContent('距离')
+      expect(section).not.toHaveTextContent('得分')
+      expect(section.textContent).not.toMatch(/\b3\b/)
     })
   })
 })
