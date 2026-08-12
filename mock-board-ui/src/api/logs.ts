@@ -1,3 +1,5 @@
+import type { NearMissCandidate } from './tryMatch'
+
 export type LogOutcome =
   | 'matched'
   | 'catchall'
@@ -78,6 +80,12 @@ export type ListLogsParams = {
   to?: string
 }
 
+/** Diagnose-from-log near-miss (LOGN-02/03) — same NearMissCandidate shape as try-match. */
+export type LogNearMissResponse = {
+  nearMisses: NearMissCandidate[]
+  warnings: string[]
+}
+
 function buildQuery(params: ListLogsParams): string {
   const search = new URLSearchParams()
   if (params.page != null) {
@@ -120,6 +128,15 @@ export async function getLog(id: string): Promise<RequestLogEntry> {
     throw new Error(`getLog failed: ${res.status}`)
   }
   return res.json() as Promise<RequestLogEntry>
+}
+
+/** Lazy diagnose-from-log near-miss (LOGN-02) — refetch every expand; never persist. */
+export async function getLogNearMiss(id: string): Promise<LogNearMissResponse> {
+  const res = await fetch(`/api/logs/${id}/near-miss`)
+  if (!res.ok) {
+    throw new Error(`getLogNearMiss failed: ${res.status}`)
+  }
+  return res.json() as Promise<LogNearMissResponse>
 }
 
 export async function clearLogs(): Promise<void> {

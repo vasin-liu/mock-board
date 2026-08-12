@@ -1,5 +1,6 @@
 import { DeleteOutlined, ReloadOutlined } from '@ant-design/icons'
 import {
+  Alert,
   App,
   Button,
   Col,
@@ -26,13 +27,16 @@ import { listEndpoints, type Endpoint } from '../api/endpoints'
 import {
   clearLogs,
   getLog,
+  getLogNearMiss,
   listLogs,
   type ListLogsParams,
   type LogOutcome,
   type RenderFailureKind,
   type RequestLogEntry,
 } from '../api/logs'
+import type { NearMissCandidate } from '../api/tryMatch'
 import { METHOD_COLORS } from './EndpointTable'
+import { NearMissSection } from './NearMissSection'
 
 const OUTCOME_LABELS: Record<LogOutcome, string> = {
   matched: '正常命中',
@@ -96,6 +100,12 @@ function LogExpandPanel({
   const [snapshotLoading, setSnapshotLoading] = useState(snapshotPresent)
   const [snapshotError, setSnapshotError] = useState(false)
 
+  const [nearMisses, setNearMisses] = useState<NearMissCandidate[]>([])
+  const [nearMissWarnings, setNearMissWarnings] = useState<string[]>([])
+  const [nearMissLoading, setNearMissLoading] = useState(true)
+  const [nearMissError, setNearMissError] = useState(false)
+  const [nearMissReady, setNearMissReady] = useState(false)
+
   useEffect(() => {
     if (!snapshotPresent) return
     let cancelled = false
@@ -117,6 +127,33 @@ function LogExpandPanel({
       cancelled = true
     }
   }, [record.id, snapshotPresent])
+
+  // Always lazy-fetch diagnose on expand (independent of snapshotPresent); refetch every mount (D-04).
+  useEffect(() => {
+    let cancelled = false
+    setNearMissLoading(true)
+    setNearMissError(false)
+    setNearMissReady(false)
+    setNearMisses([])
+    setNearMissWarnings([])
+    void getLogNearMiss(record.id)
+      .then((res) => {
+        if (cancelled) return
+        setNearMisses(res.nearMisses ?? [])
+        setNearMissWarnings(res.warnings ?? [])
+        setNearMissLoading(false)
+        setNearMissReady(true)
+      })
+      .catch(() => {
+        if (cancelled) return
+        setNearMissError(true)
+        setNearMissLoading(false)
+        setNearMissReady(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [record.id])
 
   const matchedRules = [
     ...(attr?.matchedQueryRules ?? []).map((r) => `Query: ${r}`),
@@ -371,6 +408,48 @@ function LogExpandPanel({
           <Typography.Paragraph>{attr.explanation}</Typography.Paragraph>
         </>
       ) : null}
+
+      <div style={{ marginTop: 24 }}>
+        {nearMissLoading ? (
+          <Space>
+            <Spin size="small" />
+            <Typography.Text type="secondary">加载接近命中…</Typography.Text>
+          </Space>
+        ) : null}
+        {nearMissError ? (
+          <Typography.Text type="danger">
+            接近命中诊断加载失败，请收起后重试
+          </Typography.Text>
+        ) : null}
+        {nearMissReady ? (
+          <>
+            {nearMissWarnings.length > 0 ? (
+              <Alert
+                type="warning"
+                showIcon
+                data-testid="log-near-miss-honesty"
+                message="接近命中诊断不完整"
+                description={
+                  <span style={{ whiteSpace: 'pre-line' }}>
+                    {nearMissWarnings.join('\n')}
+                  </span>
+                }
+                style={{ marginBottom: 8 }}
+              />
+            ) : null}
+            <Typography.Text
+              type="secondary"
+              data-testid="log-near-miss-config-drift"
+              style={{ display: 'block', marginBottom: nearMisses.length > 0 ? 8 : 0 }}
+            >
+              接近命中按当前接口配置重新计算；日志中的历史命中分支不变。
+            </Typography.Text>
+            {nearMisses.length > 0 ? (
+              <NearMissSection nearMisses={nearMisses} data-testid="log-near-misses" />
+            ) : null}
+          </>
+        ) : null}
+      </div>
     </div>
   )
 }
