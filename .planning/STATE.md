@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.4
 milestone_name: Multipart Matching + Log Near-Miss
 status: executing
-last_updated: "2026-08-12T00:16:36.821Z"
-last_activity: 2026-08-12 -- Completed 25-02 SnapshotBodyReconstructor
+last_updated: "2026-08-12T00:20:22.779Z"
+last_activity: 2026-08-12 -- Completed 25-01 NearMissSection extract
 progress:
   total_phases: 3
   completed_phases: 1
   total_plans: 21
   completed_plans: 16
-  percent: 33
+  percent: 76
 ---
 
 # Project State
@@ -25,7 +25,7 @@ See: .planning/PROJECT.md (updated 2026-08-08)
 ## Current Position
 
 Phase: 25 (Call-log Near-Miss) — IN PROGRESS
-Plan: 25-02 complete; 25-01 still pending; next 25-03 (depends on 02)
+Plan: 25-01 + 25-02 complete; next 25-03 (diagnose-from-log)
 Status: Executing
 Last activity: 2026-08-12 -- Completed 25-02 SnapshotBodyReconstructor
 
@@ -64,6 +64,7 @@ v2.4 scoping decisions:
 - [Phase 23]: requestMetrics must null-check rawBytes — multipart Parts path intentionally leaves rawBytes null
 - [Phase 25]: Extract NearMissSection; diagnose-from-log recompute; honesty Alerts; never persist / BranchSelector
 - [Phase 25 plan 02]: SnapshotBodyReconstructor detects kind=multipart before string path; Result.multipartOpaque for overflow/file/valueTruncated/A5 parse fail; file parts force textValue=null
+- [Phase 25]: NearMissSection extracted to shared module; TryMatch imports it — LOGN-01 / Pitfall 7 — CallLogs must reuse same List chrome in plan 04
 
 ### Deferred Items
 
@@ -89,7 +90,7 @@ v2.4 scoping decisions:
 
 ## Next Actions
 
-1. `/gsd-execute-phase 25` — remaining plans (25-01 extract UI; 25-03 diagnose API now unblocked by 02)
+1. `/gsd-execute-phase 25` — next: 25-03 diagnose-from-log (uses SnapshotBodyReconstructor)
 2. Optional: `/gsd-verify-work 24` — operator UAT for Matching Studio multipart UX
 
 ## Session Continuity
