@@ -138,7 +138,9 @@ public class TryMatchService {
     }
 
     /**
-     * Panel-only near-miss ranking (D-01/D-02/D-04). Sole call site for {@link NearMissDiagnostics}.
+     * Panel-only near-miss ranking (D-01/D-02/D-04). One of two admin call sites for
+     * {@link NearMissDiagnostics} — Phase 25 {@link RequestLogNearMissService} is the second
+     * (diagnose-from-log). Never imported into mock dispatch / {@code BranchSelector}.
      *
      * <p>Live Stage-1 miss → empty endpoint list. Live hit → Stage-1 selected endpoint only.
      * Draft/endpoint → scoped table endpoints (diagnose even on path miss).

@@ -1,5 +1,6 @@
 package com.mockboard.admin;
 
+import com.mockboard.admin.dto.LogNearMissResponse;
 import com.mockboard.admin.dto.RequestLogPageResponse;
 import com.mockboard.admin.dto.RequestLogResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -25,9 +26,11 @@ import java.util.UUID;
 public class RequestLogController {
 
     private final RequestLogService service;
+    private final RequestLogNearMissService nearMissService;
 
-    public RequestLogController(RequestLogService service) {
+    public RequestLogController(RequestLogService service, RequestLogNearMissService nearMissService) {
         this.service = service;
+        this.nearMissService = nearMissService;
     }
 
     @GetMapping
@@ -44,6 +47,12 @@ public class RequestLogController {
     @GetMapping("/{id}")
     public RequestLogResponse get(@PathVariable UUID id) {
         return service.get(id);
+    }
+
+    /** Lazy diagnose-from-log near-miss (LOGN-02/03) — recompute only; never persists. */
+    @GetMapping("/{id}/near-miss")
+    public LogNearMissResponse nearMiss(@PathVariable UUID id) {
+        return nearMissService.diagnose(id);
     }
 
     @DeleteMapping
