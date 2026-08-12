@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v2.4
 milestone_name: Multipart Matching + Log Near-Miss
-status: Ready for execution
-last_updated: "2026-08-11T23:46:55.925Z"
-last_activity: 2026-08-12 -- Phase 25 planned (5 plans)
+status: executing
+last_updated: "2026-08-12T00:16:36.821Z"
+last_activity: 2026-08-12 -- Completed 25-02 SnapshotBodyReconstructor
 progress:
   total_phases: 3
-  completed_phases: 2
-  total_plans: 19
-  completed_plans: 14
-  percent: 67
+  completed_phases: 1
+  total_plans: 21
+  completed_plans: 16
+  percent: 33
 ---
 
 # Project State
@@ -24,10 +24,10 @@ See: .planning/PROJECT.md (updated 2026-08-08)
 
 ## Current Position
 
-Phase: 25 (Call-log Near-Miss) — PLANNED
-Plan: 25-01 ready
-Status: Ready for execution
-Last activity: 2026-08-12 -- Phase 25 planned (5 plans)
+Phase: 25 (Call-log Near-Miss) — IN PROGRESS
+Plan: 25-02 complete; 25-01 still pending; next 25-03 (depends on 02)
+Status: Executing
+Last activity: 2026-08-12 -- Completed 25-02 SnapshotBodyReconstructor
 
 ## Accumulated Context
 
@@ -63,6 +63,7 @@ v2.4 scoping decisions:
 - [Phase 23]: Cap under test is multipart-max-parts=1 via nested DynamicPropertySource; Boot multipart max stays default so container does not 413 first
 - [Phase 23]: requestMetrics must null-check rawBytes — multipart Parts path intentionally leaves rawBytes null
 - [Phase 25]: Extract NearMissSection; diagnose-from-log recompute; honesty Alerts; never persist / BranchSelector
+- [Phase 25 plan 02]: SnapshotBodyReconstructor detects kind=multipart before string path; Result.multipartOpaque for overflow/file/valueTruncated/A5 parse fail; file parts force textValue=null
 
 ### Deferred Items
 
@@ -88,12 +89,12 @@ v2.4 scoping decisions:
 
 ## Next Actions
 
-1. `/gsd-execute-phase 25` — Call-log Near-Miss (5 plans)
+1. `/gsd-execute-phase 25` — remaining plans (25-01 extract UI; 25-03 diagnose API now unblocked by 02)
 2. Optional: `/gsd-verify-work 24` — operator UAT for Matching Studio multipart UX
 
 ## Session Continuity
 
-Last session: 2026-08-12 — Phase 25 PLAN.md files written (25-01…25-05)
+Last session: 2026-08-12T00:16:36.703Z
 
 ## Performance Metrics
 
@@ -107,3 +108,5 @@ Last session: 2026-08-12 — Phase 25 PLAN.md files written (25-01…25-05)
 | Phase 23 P04 | 75min | 2 tasks | 5 files |
 | Phase 23 P08 | 50min | 2 tasks | 2 files |
 | Phase 24 verify | — | 3/3 | Maven + Vitest green |
+| Phase 25 P02 | 18min | 2 tasks | SnapshotBodyReconstructor + tests |
+| Phase 25 P01 | 25 | 2 tasks | 4 files |

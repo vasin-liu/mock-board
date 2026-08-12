@@ -173,11 +173,11 @@ Plans:
 Plans:
 **Wave 1**
 
-- [ ] 25-01-PLAN.md — Extract NearMissSection + TryMatch import (LOGN-01)
+- [x] 25-01-PLAN.md — Extract NearMissSection + TryMatch import (LOGN-01)
 
 **Wave 2** *(25-02 parallel with wave 1 completion; 25-03 blocked on 25-02)*
 
-- [ ] 25-02-PLAN.md — SnapshotBodyReconstructor multipart summary → BodySnapshot (D-08)
+- [x] 25-02-PLAN.md — SnapshotBodyReconstructor multipart summary → BodySnapshot (D-08)
 - [ ] 25-03-PLAN.md — diagnose-from-log API + NearMissDiagnostics recompute (LOGN-02/03)
 
 **Wave 3** *(blocked on 25-01 + 25-03)*
@@ -201,7 +201,7 @@ Plans:
 | 20–22 | v2.3 | 18/18 | Complete | 2026-08-06 |
 | 23 | v2.4 | 8/8 | Complete   | 2026-08-09 |
 | 24 | v2.4 | 6/6 | Complete    | 2026-08-10 |
-| 25 | v2.4 | 0/5 | Planned | — |
+| 25 | v2.4 | 2/5 | In Progress|  |
 
 ---
 *Last updated: 2026-08-12 — Phase 25 planned (5 plans)*
