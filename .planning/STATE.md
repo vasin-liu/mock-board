@@ -2,9 +2,9 @@
 gsd_state_version: 1.0
 milestone: v2.4
 milestone_name: Multipart Matching + Log Near-Miss
-status: executing
-last_updated: "2026-08-12T01:31:02.106Z"
-last_activity: 2026-08-12 -- Completed 25-04 CallLogs expand near-miss + honesty Alert
+status: phase_complete
+last_updated: "2026-08-12T01:58:42Z"
+last_activity: 2026-08-12 -- Phase 25 verification passed (3/3); milestone closeout ready
 progress:
   total_phases: 3
   completed_phases: 3
@@ -20,14 +20,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-08-08)
 
 **Core value:** 打开 UI 就能新建一个接口——设匹配规则 + 多响应分支 + 延迟/错误,保存后立即可调通。
-**Current focus:** Phase 25 — Call-log Near-Miss
+**Current focus:** v2.4 milestone closeout (Phases 23–25 verified)
 
 ## Current Position
 
-Phase: 25 (Call-log Near-Miss) — IN PROGRESS
-Plan: 25-01…25-05 plans complete; next phase verify
-Status: Executing
-Last activity: 2026-08-12 -- Completed 25-04 CallLogs expand near-miss + honesty Alert
+Phase: 25 (Call-log Near-Miss) — **verified passed 3/3**
+Plan: 25-01…25-05 complete; verification complete
+Status: Phase complete — milestone closeout ready
+Last activity: 2026-08-12 -- Phase 25 verification passed (3/3); milestone closeout ready
 
 ## Accumulated Context
 
@@ -66,13 +66,14 @@ v2.4 scoping decisions:
 - [Phase 25 plan 02]: SnapshotBodyReconstructor detects kind=multipart before string path; Result.multipartOpaque for overflow/file/valueTruncated/A5 parse fail; file parts force textValue=null
 - [Phase 25]: NearMissSection extracted to shared module; TryMatch imports it — LOGN-01 / Pitfall 7 — CallLogs must reuse same List chrome in plan 04
 - [Phase 25 plan 04]: CallLogs expand always getLogNearMiss; honesty Alert + NearMissSection(log-near-misses); refetch every expand; no client rank
+- [Phase 25 verify]: 3/3 roadmap truths passed — isomorphic NearMissSection, recompute≠BranchSelector/no-persist, honesty triad
 
 ### Deferred Items
 
 | Category | Item | Status |
 |----------|------|--------|
 | in_milestone | MATCH-F04 multipart field-name | v2.4 Phases 23–24 (verified) |
-| in_milestone | MATCH-F08-LOG call-log near-miss | v2.4 Phase 25 |
+| in_milestone | MATCH-F08-LOG call-log near-miss | v2.4 Phase 25 (verified) |
 | future | MATCH-F04-EXT text/raw/XML body | deferred |
 | future | MATCH-F05 OpenAPI → JSON_ASSERT drafts | deferred |
 | future | MATCH-F07 Full boolean AST / nested OR-AND | deferred |
@@ -88,15 +89,16 @@ v2.4 scoping decisions:
 - v2.3 archived to `milestones/v2.3-*` + `milestones/v2.3-phases/`
 - v2.4 roadmap: Phases 23–25 (10/10 requirements mapped)
 - Phase 24 verified 2026-08-10 — MPART-01/06 + TRY-01 complete
+- Phase 25 verified 2026-08-12 — LOGN-01/02/03 complete; v2.4 closeout ready
 
 ## Next Actions
 
-1. `/gsd-execute-phase 25` — next: 25-03 diagnose-from-log (uses SnapshotBodyReconstructor)
-2. Optional: `/gsd-verify-work 24` — operator UAT for Matching Studio multipart UX
+1. `/gsd-complete-milestone` (or milestone closeout) — v2.4 Phases 23–25 all verified
+2. Optional: `/gsd-verify-work 25` — operator UAT for CallLogs expand near-miss + honesty
 
 ## Session Continuity
 
-Last session: 2026-08-12T00:16:36.703Z
+Last session: 2026-08-12T01:58:42Z
 
 ## Performance Metrics
 
@@ -112,3 +114,4 @@ Last session: 2026-08-12T00:16:36.703Z
 | Phase 24 verify | — | 3/3 | Maven + Vitest green |
 | Phase 25 P02 | 18min | 2 tasks | SnapshotBodyReconstructor + tests |
 | Phase 25 P01 | 25 | 2 tasks | 4 files |
+| Phase 25 verify | — | 3/3 | Maven + Vitest green; milestone closeout ready |

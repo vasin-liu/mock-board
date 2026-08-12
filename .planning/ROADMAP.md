@@ -204,4 +204,4 @@ Plans:
 | 25 | v2.4 | 5/5 | Complete   | 2026-08-12 |
 
 ---
-*Last updated: 2026-08-12 — Phase 25 in progress (25-01 + 25-02 complete)*
+*Last updated: 2026-08-12 — Phase 25 plans 01–05 complete (verify next)*
