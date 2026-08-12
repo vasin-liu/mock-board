@@ -481,7 +481,7 @@ describe('TryMatchPanel', () => {
     })
   })
 
-  // Phase 21 — near-miss List + Chinese copy (D-09/D-10/D-11)
+  // Phase 21 — near-miss evaluate→section smoke (isomorphic List cases live in NearMissSection.test)
   describe('Phase 21 near-miss', () => {
     const draftConfig = () => ({
       method: 'GET',
@@ -490,8 +490,23 @@ describe('TryMatchPanel', () => {
       config: { responses: [{ id: 'vip', enabled: true, isDefault: false }] },
     })
 
-    async function runWithNearMisses(overrides: Partial<TryMatchResponse> = {}) {
-      postTryMatch.mockResolvedValue(draftHitResponse(overrides))
+    it('evaluate with nearMisses → mounts shared section under try-match-near-misses', async () => {
+      postTryMatch.mockResolvedValue(
+        draftHitResponse({
+          nearMisses: [
+            {
+              endpointId: 'ep-1',
+              branchId: 'runner-up',
+              branchName: '接近分支 A',
+              branchListIndex: 2,
+              distance: 1.999,
+              failedQuery: ['tier=gold'],
+              failedHeader: [],
+              failedBody: [],
+            },
+          ],
+        }),
+      )
       renderPanel({ getDraftConfig: draftConfig })
       fillMethodPath('GET', '/api/pay')
       fireEvent.click(screen.getByTestId('try-match-run'))
@@ -501,59 +516,24 @@ describe('TryMatchPanel', () => {
       await waitFor(() => {
         expect(screen.getByTestId('try-match-run')).not.toHaveClass('ant-btn-loading')
       })
-    }
 
-    it('nearMisses length > 0 shows section title and branch label under try-match-near-misses', async () => {
-      await runWithNearMisses({
-        nearMisses: [
-          {
-            endpointId: 'ep-1',
-            branchId: 'runner-up',
-            branchName: '接近分支 A',
-            branchListIndex: 2,
-            distance: 1.999,
-            failedQuery: ['tier=gold'],
-            failedHeader: [],
-            failedBody: [],
-          },
-        ],
-      })
-
-      const section = screen.getByTestId('try-match-near-misses')
+      const section = await screen.findByTestId('try-match-near-misses')
       expect(section).toBeInTheDocument()
       expect(within(section).getByText('接近命中的分支')).toBeInTheDocument()
       expect(within(section).getByText('接近分支 A')).toBeInTheDocument()
       expect(within(section).getByText('#2')).toBeInTheDocument()
       expect(screen.getByText('试匹配（不发真实请求）')).toBeInTheDocument()
       expect(screen.getByTestId('try-match-run')).toBeInTheDocument()
-      expect(within(section).queryByRole('button', { name: /发送|推荐|运行/ })).not.toBeInTheDocument()
     })
 
-    it('OR body summary containing 组间或 and/or 组内且 is visible', async () => {
-      const orSummary = '组间或：最接近的一组仍失败（组内且）$.tier EQ vip'
-      await runWithNearMisses({
-        nearMisses: [
-          {
-            endpointId: 'ep-1',
-            branchId: 'or-branch',
-            branchName: 'OR 分支',
-            branchListIndex: 1,
-            distance: 2.5,
-            failedQuery: [],
-            failedHeader: [],
-            failedBody: [{ summary: orSummary, type: 'JSON_ASSERT', groupIndex: 0 }],
-          },
-        ],
+    it('empty or omitted nearMisses → section absent after evaluate', async () => {
+      postTryMatch.mockResolvedValue(draftHitResponse({ nearMisses: [] }))
+      renderPanel({ getDraftConfig: draftConfig })
+      fillMethodPath('GET', '/api/pay')
+      fireEvent.click(screen.getByTestId('try-match-run'))
+      await waitFor(() => {
+        expect(screen.getByTestId('try-match-result')).toBeInTheDocument()
       })
-
-      const section = screen.getByTestId('try-match-near-misses')
-      expect(section).toHaveTextContent('组间或')
-      expect(section).toHaveTextContent('组内且')
-      expect(section).toHaveTextContent(orSummary)
-    })
-
-    it('empty or omitted nearMisses → section absent', async () => {
-      await runWithNearMisses({ nearMisses: [] })
       expect(screen.queryByTestId('try-match-near-misses')).not.toBeInTheDocument()
 
       cleanup()
@@ -565,29 +545,6 @@ describe('TryMatchPanel', () => {
         expect(screen.getByTestId('try-match-result')).toBeInTheDocument()
       })
       expect(screen.queryByTestId('try-match-near-misses')).not.toBeInTheDocument()
-    })
-
-    it('numeric distance not shown in UI', async () => {
-      await runWithNearMisses({
-        nearMisses: [
-          {
-            endpointId: 'ep-1',
-            branchId: 'dist-branch',
-            branchName: '接近分支',
-            branchListIndex: 3,
-            distance: 1.999,
-            failedQuery: ['q=1'],
-            failedHeader: ['X-A=*'],
-            failedBody: [{ summary: 'body fail', type: 'JSON_EQUAL' }],
-          },
-        ],
-      })
-
-      const section = screen.getByTestId('try-match-near-misses')
-      expect(section).not.toHaveTextContent('1.999')
-      expect(section).not.toHaveTextContent('距离')
-      expect(section).not.toHaveTextContent('得分')
-      expect(section).not.toHaveTextContent('匹配分数')
     })
   })
 
@@ -849,7 +806,6 @@ describe('TryMatchPanel', () => {
       expect(within(dialog).getByText(/真发仅使用已保存配置/)).toBeInTheDocument()
 
       expect(screen.queryByText('Multipart 样本暂不支持真发；请先运行试匹配，或改用原文 Body')).not.toBeInTheDocument()
-      expect(screen.queryByTestId('NearMissSection')).not.toBeInTheDocument()
     })
 
     it('live CTA still gated by endpointId / formDirty when parts present', async () => {
@@ -877,7 +833,7 @@ describe('TryMatchPanel', () => {
       })
     })
 
-    it('keeps near-miss section inline under try-match-near-misses (no extract)', async () => {
+    it('shared NearMissSection still mounts under try-match-near-misses after extract', async () => {
       postTryMatch.mockResolvedValue(
         draftHitResponse({
           nearMisses: [
