@@ -27,7 +27,7 @@ See: .planning/PROJECT.md (updated 2026-08-08)
 Phase: 25 (Call-log Near-Miss) — IN PROGRESS
 Plan: 25-01 + 25-02 complete; next 25-03 (diagnose-from-log)
 Status: Executing
-Last activity: 2026-08-12 -- Completed 25-02 SnapshotBodyReconstructor
+Last activity: 2026-08-12 -- Completed 25-01 NearMissSection extract (+ 25-02 already done)
 
 ## Accumulated Context
 
